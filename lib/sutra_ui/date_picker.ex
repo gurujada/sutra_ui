@@ -113,22 +113,17 @@ defmodule SutraUI.DatePicker do
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.ColocatedHook
   alias SutraUI.DateRules
+  alias SutraUI.Labels
   alias SutraUI.Time, as: SutraTime
 
   @day_presets ~w(today tomorrow next_monday end_of_week)a
   @range_presets ~w(last_7_days last_30_days this_month)a
-  @labels %{
-    today: "Today",
-    tomorrow: "Tomorrow",
-    next_monday: "Next Monday",
-    end_of_week: "End of week",
-    end_of_month: "End of month",
-    last_7_days: "Last 7 days",
-    last_30_days: "Last 30 days",
-    this_week: "This week",
-    this_month: "This month",
-    last_month: "Last month"
-  }
+  # Each preset's key and its label's key, built here so no atom has to exist at run time.
+  @preset_labels Map.new(
+                   ~w(today tomorrow next_monday end_of_week end_of_month last_7_days
+                      last_30_days this_week this_month last_month),
+                   &{&1, String.to_atom("preset_" <> &1)}
+                 )
 
   # ── date ─────────────────────────────────────────────────────────────────
 
@@ -417,7 +412,12 @@ defmodule SutraUI.DatePicker do
   attr(:step, :integer, default: nil, doc: "Minute step of the time part")
   attr(:week_start, :integer, default: 1)
   attr(:locale, :string, default: nil)
-  attr(:hint_label, :string, default: "your time", doc: "The words after the viewer's time")
+
+  attr(:hint_label, :string,
+    default: nil,
+    doc: "The words after the viewer's time (default \"your time\")"
+  )
+
   attr(:disabled, :boolean, default: false)
   attr(:class, :any, default: nil)
   attr(:rest, :global, include: ~w(required form phx-change aria-invalid aria-describedby))
@@ -514,7 +514,8 @@ defmodule SutraUI.DatePicker do
         :"data-week-start" => assigns[:week_start] || 1,
         :"data-locale" => assigns[:locale] || Application.get_env(:sutra_ui, :locale) || "en-GB",
         :"data-step" => assigns[:step] || rules.step,
-        :"data-hint-label" => assigns[:hint_label]
+        :"data-hint-label" => assigns[:hint_label],
+        :"data-labels" => Labels.browser(:dates)
       }
 
     assigns = assign(assigns, id: id, wrapper: wrapper, min: map["min"], max: map["max"])
@@ -598,14 +599,14 @@ defmodule SutraUI.DatePicker do
   defp presets(list, _kind) when is_list(list), do: Enum.map(list, &preset/1)
 
   defp preset(key) when is_atom(key) or is_binary(key),
-    do: %{"key" => to_string(key), "label" => Map.get(@labels, to_atom(key), to_string(key))}
+    do: %{"key" => to_string(key), "label" => preset_label(key)}
 
   defp preset({key, label}), do: %{"key" => to_string(key), "label" => label}
 
   defp preset(%{key: key} = map) do
     base = %{
       "key" => to_string(key),
-      "label" => map[:label] || Map.get(@labels, to_atom(key), to_string(key))
+      "label" => map[:label] || preset_label(key)
     }
 
     if Map.has_key?(map, :value), do: Map.put(base, "value", preset_value(map.value)), else: base
@@ -618,8 +619,10 @@ defmodule SutraUI.DatePicker do
 
   defp preset_value(%{start: a, end: b}), do: preset_value({a, b})
 
-  defp to_atom(key) when is_atom(key), do: key
-  defp to_atom(key), do: Enum.find(Map.keys(@labels), &(Atom.to_string(&1) == key))
+  defp preset_label(key) do
+    key = to_string(key)
+    if label = @preset_labels[key], do: Labels.get(label), else: key
+  end
 
   # ── values ──
 

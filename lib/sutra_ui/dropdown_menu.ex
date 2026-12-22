@@ -106,7 +106,7 @@ defmodule SutraUI.DropdownMenu do
     `dropdown_separator/1`, and `dropdown_label/1`)
   """
   attr(:id, :string, required: true, doc: "Unique identifier (required for hook)")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for the container")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for the container")
 
   attr(:side, :string,
     default: "bottom",
@@ -120,12 +120,12 @@ defmodule SutraUI.DropdownMenu do
     doc: "Popover alignment"
   )
 
-  attr(:trigger_class, :string,
+  attr(:trigger_class, :any,
     default: nil,
     doc: "Additional CSS classes for the trigger button"
   )
 
-  attr(:menu_class, :string, default: nil, doc: "Additional CSS classes for the menu")
+  attr(:menu_class, :any, default: nil, doc: "Additional CSS classes for the menu")
 
   attr(:chevron, :boolean,
     default: true,
@@ -536,7 +536,7 @@ defmodule SutraUI.DropdownMenu do
   attr(:variant, :string, default: "default", values: ~w(default destructive))
   attr(:disabled, :boolean, default: false)
   attr(:shortcut, :string, default: nil, doc: "Keyboard shortcut to display")
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
 
   attr(:rest, :global)
 
@@ -572,7 +572,7 @@ defmodule SutraUI.DropdownMenu do
       <.dropdown_separator />
       <.dropdown_item><a href="/logout">Logout</a></.dropdown_item>
   """
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
 
   def dropdown_separator(assigns) do
     ~H"""
@@ -589,7 +589,7 @@ defmodule SutraUI.DropdownMenu do
       <.dropdown_item><a href="/profile">Profile</a></.dropdown_item>
       <.dropdown_item><a href="/settings">Settings</a></.dropdown_item>
   """
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
 
   slot(:inner_block, required: true)
 

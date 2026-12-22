@@ -212,4 +212,32 @@ defmodule SutraUI.PaginationTest do
       assert html =~ ~s(aria-label="Go to next page")
     end
   end
+
+  describe "pagination/1 without a total" do
+    test "shows previous, the current page as text and next" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <SutraUI.Pagination.pagination page={3} has_next on_page_change="go" />
+        """)
+
+      assert html =~ ~r/<span[^>]*aria-current="page"[^>]*aria-label="Page 3"[^>]*>\s*3\s*</
+      assert html =~ ~s(phx-value-page="2")
+      assert html =~ ~s(phx-value-page="4")
+      refute html =~ "pagination-ellipsis"
+      refute html =~ "disabled"
+    end
+
+    test "next is disabled on the last page and previous on the first" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <SutraUI.Pagination.pagination page={1} />
+        """)
+
+      assert html |> String.split(~r/<button/) |> tl() |> Enum.all?(&(&1 =~ ~r/^[^>]* disabled/))
+    end
+  end
 end

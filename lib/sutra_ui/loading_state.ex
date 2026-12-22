@@ -39,8 +39,8 @@ defmodule SutraUI.LoadingState do
   * `class` - Additional CSS classes.
   """
   attr(:message, :string,
-    default: "Loading...",
-    doc: "Loading message text"
+    default: nil,
+    doc: "Loading message text (default \"Loading...\")"
   )
 
   attr(:wrap_card, :boolean,
@@ -66,14 +66,14 @@ defmodule SutraUI.LoadingState do
         <:content>
           <div class="loading-state">
             <.spinner size={@spinner_size} />
-            <span class="loading-state-message">{@message}</span>
+            <span class="loading-state-message">{@message || SutraUI.Labels.get(:loading_message)}</span>
           </div>
         </:content>
       </.card>
     <% else %>
       <div class={["loading-state", @class]}>
         <.spinner size={@spinner_size} />
-        <span class="loading-state-message">{@message}</span>
+        <span class="loading-state-message">{@message || SutraUI.Labels.get(:loading_message)}</span>
       </div>
     <% end %>
     """

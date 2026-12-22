@@ -59,7 +59,7 @@ defmodule SutraUI.Carousel do
   attr(:show_indicators, :boolean, default: true, doc: "Whether to show navigation indicators")
   attr(:show_arrows, :boolean, default: true, doc: "Whether to show prev/next arrow buttons")
   attr(:loop, :boolean, default: false, doc: "Whether to loop back to first slide after last")
-  attr(:item_class, :string, default: nil, doc: "Additional CSS classes for each carousel item")
+  attr(:item_class, :any, default: nil, doc: "Additional CSS classes for each carousel item")
 
   attr(:gap, :string,
     default: nil,
@@ -77,12 +77,12 @@ defmodule SutraUI.Carousel do
     doc: "Tailwind height class (e.g., 'h-72'); not a CSS length, like `gap`"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for the carousel container")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for the carousel container")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   slot :item, required: true, doc: "Carousel items" do
-    attr(:class, :string, doc: "Additional CSS classes for this specific item")
+    attr(:class, :any, doc: "Additional CSS classes for this specific item")
   end
 
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
@@ -103,7 +103,7 @@ defmodule SutraUI.Carousel do
         class={["carousel-viewport", @gap]}
         tabindex="0"
         role="region"
-        aria-label="Carousel"
+        aria-label={SutraUI.Labels.get(:carousel)}
         aria-roledescription="carousel"
       >
         <%= for {item, index} <- Enum.with_index(@item) do %>
@@ -113,7 +113,7 @@ defmodule SutraUI.Carousel do
             class={["carousel-item", @item_class, item[:class]]}
             role="group"
             aria-roledescription="slide"
-            aria-label={"Slide #{index + 1} of #{@item_count}"}
+            aria-label={SutraUI.Labels.get(:slide, index: index + 1, count: @item_count)}
           >
             {render_slot([item])}
           </div>
@@ -124,7 +124,7 @@ defmodule SutraUI.Carousel do
         :if={@show_arrows && @item_count > 1}
         type="button"
         class="carousel-prev"
-        aria-label="Previous slide"
+        aria-label={SutraUI.Labels.get(:previous_slide)}
         data-carousel-prev
         disabled={!@loop}
       >
@@ -149,7 +149,7 @@ defmodule SutraUI.Carousel do
         :if={@show_arrows && @item_count > 1}
         type="button"
         class="carousel-next"
-        aria-label="Next slide"
+        aria-label={SutraUI.Labels.get(:next_slide)}
         data-carousel-next
       >
         <svg
@@ -176,7 +176,7 @@ defmodule SutraUI.Carousel do
             data-carousel-indicator={index}
             class={["carousel-indicator", index == 0 && "carousel-indicator-active"]}
             role="tab"
-            aria-label={"Go to slide #{index + 1}"}
+            aria-label={SutraUI.Labels.get(:go_to_slide, index: index + 1)}
             aria-selected={if index == 0, do: "true", else: "false"}
           />
         <% end %>

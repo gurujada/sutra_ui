@@ -2,8 +2,8 @@ defmodule SutraUI.Calendar do
   @moduledoc """
   A monthly calendar grid for date selection.
 
-  Renders a single month with prev/next navigation. Designed to be composed
-  into date pickers or used standalone. Date state stays in the parent
+  Renders a single month with prev/next navigation, for a calendar that stays on the page.
+  For a form field, use `SutraUI.DatePicker`, which has its own calendar. Date state stays in the parent
   LiveView; the component emits plain LiveView events.
 
   ## Examples
@@ -47,8 +47,8 @@ defmodule SutraUI.Calendar do
   * `disabled_dates` - List of `Date` structs or ISO strings to disable.
   * `rules` - A `SutraUI.DateRules` (or keyword list): its min, max, disabled dates and weekdays
     disable days, the same rules `SutraUI.DateRules.validate/4` checks on the server.
-  * `week_start` - First weekday, where `0` is Sunday and `6` is Saturday.
-    Defaults to `0`.
+  * `week_start` - First weekday: `1` is Monday and `7` is Sunday, as in the date pickers
+    (`0` is Sunday too). Defaults to Sunday.
   * `select_event` - LiveView event emitted on date click with `phx-value-date`.
   * `nav_event` - LiveView event emitted on prev/next with `phx-value-year` and
     `phx-value-month`.
@@ -108,8 +108,8 @@ defmodule SutraUI.Calendar do
 
   attr(:week_start, :integer,
     default: 0,
-    values: [0, 1, 2, 3, 4, 5, 6],
-    doc: "First weekday: 0 = Sunday, 1 = Monday, ... 6 = Saturday"
+    values: [0, 1, 2, 3, 4, 5, 6, 7],
+    doc: "First weekday: 1 = Monday ... 7 = Sunday, as in the date pickers; 0 is Sunday too"
   )
 
   attr(:select_event, :string,
@@ -174,7 +174,7 @@ defmodule SutraUI.Calendar do
         <button
           type="button"
           class="calendar-nav-btn"
-          aria-label="Previous month"
+          aria-label={SutraUI.Labels.get(:previous_month)}
           disabled={is_nil(@nav_event)}
           phx-click={@nav_event}
           phx-value-year={@prev.year}
@@ -198,7 +198,7 @@ defmodule SutraUI.Calendar do
         <button
           type="button"
           class="calendar-nav-btn"
-          aria-label="Next month"
+          aria-label={SutraUI.Labels.get(:next_month)}
           disabled={is_nil(@nav_event)}
           phx-click={@nav_event}
           phx-value-year={@next.year}
@@ -303,7 +303,7 @@ defmodule SutraUI.Calendar do
 
   defp weekday_labels(week_start) do
     labels = ~w(Sun Mon Tue Wed Thu Fri Sat)
-    {head, tail} = Enum.split(labels, week_start)
+    {head, tail} = Enum.split(labels, rem(week_start, 7))
     tail ++ head
   end
 

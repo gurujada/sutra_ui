@@ -63,5 +63,11 @@ defmodule SutraUI.HoverCardTest do
 
       assert html =~ ".HoverCard"
     end
+
+    test "is placed by fit and stays open through a patch" do
+      source = File.read!("lib/sutra_ui/hover_card.ex")
+      assert source =~ ~s(import {fit} from "sutra_ui/fit")
+      refute source =~ ~r/this\.(trigger|content)\.setAttribute/
+    end
   end
 end

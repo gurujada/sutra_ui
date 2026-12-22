@@ -1,4 +1,48 @@
-/* sutra_ui commands source-hash:4b3aadede24e1aa7 (built by mix assets.build; do not edit) */
+/* sutra_ui commands source-hash:1d893d2d887b674e (built by mix assets.build; do not edit) */
+
+// assets/js/shared/labels.js
+function labels(defaults, json) {
+  let own = {};
+  try {
+    own = JSON.parse(json || "{}") ?? {};
+  } catch {
+  }
+  return (key2, values = {}) => String(own[key2] ?? defaults[key2] ?? key2).replace(/%\{(\w+)\}/g, (mark, name) => name in values ? String(values[name]) : mark);
+}
+
+// assets/js/commands/labels.js
+var ENGLISH = {
+  command_placeholder: "Type a command or search...",
+  command_empty: "No results found.",
+  command_palette: "Command palette",
+  commands: "Commands",
+  palette_trail: "Where you are",
+  palette_open: "Open the command palette",
+  keyboard_shortcuts: "Keyboard shortcuts",
+  recent: "Recent",
+  more: "More",
+  destructive: "(destructive)",
+  cancel: "Cancel",
+  confirm_key: "confirm",
+  back_key: "go back",
+  type_then_enter: "Type, then press Enter",
+  type_value_enter: "Type a value and press Enter",
+  type_value: "Type a value first",
+  searching: "Searching\u2026",
+  results_none: "No results",
+  results_one: "1 result",
+  results: "%{count} results",
+  unavailable: "Not available",
+  command_failed: "That did not work",
+  search_failed: "Search failed",
+  command_gone: "That is no longer available",
+  not_allowed: "You are not allowed to do that",
+  pick_choice: "Pick one of the choices",
+  pick_result: "Pick one of the results",
+  text_too_long: "Use at most %{count} characters"
+};
+var words = (json) => labels(ENGLISH, json);
+var english = words();
 
 // assets/js/commands/match.js
 var PREFIX = 6;
@@ -49,8 +93,8 @@ function wordClass(word, token) {
   return 0;
 }
 function score(query, title, keywords = []) {
-  const words = tokens(query);
-  if (words.length === 0) return 0;
+  const words2 = tokens(query);
+  if (words2.length === 0) return 0;
   const titleTokens = tokens(title);
   const pool = [
     ...titleTokens.map((token) => ({ token, keyword: false })),
@@ -59,7 +103,7 @@ function score(query, title, keywords = []) {
   let from = 0;
   let total = 0;
   let firstAtStart = false;
-  for (const [n, word] of words.entries()) {
+  for (const [n, word] of words2.entries()) {
     let best = null;
     for (const cls of [PREFIX, INFIX, TYPO]) {
       for (let i = from; i < pool.length; i++) {
@@ -102,6 +146,7 @@ function initial() {
     waiting: null
   };
 }
+var say = (ctx) => ctx?.t ?? english;
 function page(state) {
   return state.stack[state.stack.length - 1];
 }
@@ -147,7 +192,7 @@ function rows(state, ctx) {
   if (p?.type === "ask") return askRows(state, p, query);
   if (p?.type === "shortcuts") {
     const withKeys = ctx.actions.filter((a) => a.shortcut);
-    const open = { id: "sutra:open", title: "Open the command palette", shortcut: ctx.openShortcut, inert: true };
+    const open = { id: "sutra:open", title: say(ctx)("palette_open"), shortcut: ctx.openShortcut, inert: true };
     return [...ctx.openShortcut ? [{ type: "item", action: open }] : [], ...withKeys.map((a) => ({ type: "item", action: a }))];
   }
   const actions = p ? p.actions : ctx.actions;
@@ -156,13 +201,13 @@ function rows(state, ctx) {
     if (!p && ctx.recent?.length) {
       const recent = ctx.recent.map((id) => actions.find((a) => a.id === id)).filter(Boolean);
       if (recent.length) {
-        out.push({ type: "heading", id: "section:recent", title: "Recent" });
+        out.push({ type: "heading", id: "section:recent", title: say(ctx)("recent") });
         for (const action of recent) out.push({ type: "item", action, recent: true });
       }
     }
     const recentIds = new Set(out.filter((r) => r.type === "item").map((r) => r.action.id));
     const rest = actions.filter((a) => !recentIds.has(a.id));
-    return out.concat(grouped(rest, p ? null : out.length ? "More" : null));
+    return out.concat(grouped(rest, p ? null : out.length ? say(ctx)("more") : null));
   }
   const ranked = rank(query, actions, itemText);
   out.push(...grouped(ranked, null));
@@ -212,13 +257,14 @@ function activeItem(state, ctx) {
 }
 function announcement(state, ctx) {
   if (state.status) return state.status;
+  const t = say(ctx);
   const p = page(state);
   const count = items(state, ctx).length;
   const searching = Object.values(state.results).some((r) => r.loading);
-  if (p?.type === "ask" && p.arg.type === "text") return p.arg.label || "Type a value and press Enter";
-  if (searching && count === 0) return "Searching";
-  if (count === 0) return "No results";
-  return count === 1 ? "1 result" : `${count} results`;
+  if (p?.type === "ask" && p.arg.type === "text") return p.arg.label || t("type_value_enter");
+  if (searching && count === 0) return t("searching");
+  if (count === 0) return t("results_none");
+  return count === 1 ? t("results_one") : t("results", { count });
 }
 function move(state, ctx, delta) {
   const list = items(state, ctx);
@@ -285,7 +331,7 @@ function choose(state, ctx, row) {
   const action = row.action;
   if (action.inert) return { state, effects: [] };
   if (action.disabled) {
-    const reason = typeof action.disabled === "string" ? action.disabled : "Not available";
+    const reason = typeof action.disabled === "string" ? action.disabled : say(ctx)("unavailable");
     return { state: { ...state, status: `${action.title}: ${reason}` }, effects: [] };
   }
   if (row.freeText) return proceed(state, ctx, action, { [action.free_text]: state.query }, false);
@@ -323,7 +369,7 @@ function step(state, event, ctx) {
     case "open": {
       const base = { ...initial(), open: true };
       if (event.page === "shortcuts") {
-        return { state: { ...base, stack: [{ type: "shortcuts", title: "Keyboard shortcuts" }] }, effects: [] };
+        return { state: { ...base, stack: [{ type: "shortcuts", title: say(ctx)("keyboard_shortcuts") }] }, effects: [] };
       }
       return { state: base, effects: [] };
     }
@@ -363,7 +409,7 @@ function step(state, event, ctx) {
     case "timeout":
       return { state: { ...state, waiting: null }, effects: [] };
     case "failed":
-      return { state: { ...state, status: event.message || "That did not work", confirm: null }, effects: [] };
+      return { state: { ...state, status: event.message || say(ctx)("command_failed"), confirm: null }, effects: [] };
     case "key":
       return key(state, event, ctx);
     default:
@@ -393,7 +439,7 @@ function key(state, e, ctx) {
       if (p?.type === "ask" && p.arg.type === "text") {
         const value = state.query.trim();
         if (!value && p.arg.required !== false) {
-          return handled({ state: { ...state, status: "Type a value first" }, effects: [] });
+          return handled({ state: { ...state, status: say(ctx)("type_value") }, effects: [] });
         }
         const args = { ...p.args, [p.arg.name]: value };
         const base = { ...state, stack: state.stack.slice(0, -1), query: "", active: 0, status: null };
@@ -659,6 +705,7 @@ var CommandPalette = {
   },
   // ---- data ------------------------------------------------------------------------------
   readData() {
+    this.t = words(this.el.dataset.labels);
     this.actions = parseJSON(this.el.dataset.actions, []);
     this.sources = parseJSON(this.el.dataset.sources, []);
     this.openShortcut = this.el.dataset.shortcut || "mod+k";
@@ -669,7 +716,7 @@ var CommandPalette = {
     ].filter((b) => b.chords.length > 0);
   },
   ctx() {
-    return { actions: this.actions, sources: this.sources, recent: this.recent ?? [], openShortcut: this.openShortcut };
+    return { actions: this.actions, sources: this.sources, recent: this.recent ?? [], openShortcut: this.openShortcut, t: this.t };
   },
   recentKey() {
     return `sutra-ui:commands:recent:${this.el.id}`;
@@ -876,23 +923,23 @@ var CommandPalette = {
         "data-palette-confirm-yes": true,
         text: action.confirm_label || action.title
       });
-      const no = el("button", { type: "button", class: "btn-outline", "data-palette-confirm-no": true, text: "Cancel" });
+      const no = el("button", { type: "button", class: "btn-outline", "data-palette-confirm-no": true, text: this.t("cancel") });
       const line = el("p", { class: "command-palette-confirm-message", "data-tone": action.tone }, [
         danger ? alertIcon("command-palette-icon") : null,
         el("span", { text: message })
       ]);
       const keys = el("p", { class: "command-palette-confirm-keys" }, [
         kbd("enter"),
-        document.createTextNode(" confirm "),
+        document.createTextNode(` ${this.t("confirm_key")} `),
         kbd("escape"),
-        document.createTextNode(" go back")
+        document.createTextNode(` ${this.t("back_key")}`)
       ]);
       this.confirmEl.replaceChildren(line, el("div", { class: "command-palette-confirm-buttons" }, [no, yes]), keys);
     }
     const p = state.stack[state.stack.length - 1];
     const text = p?.type === "ask" && p.arg.type === "text";
     this.hint.hidden = !text;
-    if (text) this.hint.textContent = "Type, then press Enter";
+    if (text) this.hint.textContent = this.t("type_then_enter");
     this.list.replaceChildren();
     let group = null;
     let index = 0;
@@ -910,7 +957,7 @@ var CommandPalette = {
     const loading = Object.values(state.results).some((r) => r.loading);
     const empty = index === 0 && !text && !confirming;
     this.list.dataset.empty = loading ? "searching" : empty ? "empty" : "list";
-    this.list.dataset.emptyText = loading ? "Searching\u2026" : this.el.dataset.emptyText || "No results found.";
+    this.list.dataset.emptyText = loading ? this.t("searching") : this.el.dataset.emptyText || this.t("command_empty");
     this.paintActive(true);
     this.announce(announcement(state, ctx));
   },
@@ -940,7 +987,7 @@ var CommandPalette = {
       node.setAttribute("aria-describedby", reasonId);
     } else if (row.recent && action.section) body.append(el("span", { class: "command-palette-reason", text: action.section }));
     node.append(body);
-    if (action.tone === "danger") node.append(el("span", { class: "sr-only", text: "(destructive)" }));
+    if (action.tone === "danger") node.append(el("span", { class: "sr-only", text: this.t("destructive") }));
     if (action.badge) node.append(el("span", { class: "command-palette-badge", text: action.badge }));
     if (action.shortcut) node.append(kbd(action.shortcut));
     if (action.children?.length) node.append(el("span", { class: "command-palette-more", text: "\u203A", "aria-hidden": "true" }));

@@ -35,6 +35,9 @@ defmodule SutraUI.Activity do
         </.activity_item>
       </.activity>
 
+  For events that already happened, use `SutraUI.Timeline`: the same marker and line, with a
+  time over each entry and no status.
+
   ## Attributes
 
   * `compact` - Reduces spacing for dense surfaces. Defaults to `false`.
@@ -45,6 +48,7 @@ defmodule SutraUI.Activity do
   The `:item` slot accepts:
 
   * `status` - One of `pending`, `running`, `complete`, `error`. Defaults to `pending`.
+  * `time` - Short text at the end of the row, such as a duration or a time.
   * `id` - Optional DOM id, useful when rendering LiveView streams.
   * `class` - Additional classes for the item.
 
@@ -59,7 +63,8 @@ defmodule SutraUI.Activity do
   ## Accessibility
 
   - Renders an ordered list with a default `aria-label="Activity"`.
-  - Default markers and connector lines are decorative.
+  - Each status is an icon, a colour and a screen-reader word ("Done"), never colour alone.
+    Markers and connector lines are decorative.
   - Pass your own `aria-label` or `aria-labelledby` when the surrounding page
     needs a more specific accessible name.
   """
@@ -76,6 +81,7 @@ defmodule SutraUI.Activity do
 
   slot :item do
     attr(:status, :string, values: ~w(pending running complete error), doc: "Item status")
+    attr(:time, :string, doc: "Short text at the end of the row")
     attr(:id, :string, doc: "Optional DOM id")
     attr(:class, :any, doc: "Additional classes for the item")
   end
@@ -96,6 +102,7 @@ defmodule SutraUI.Activity do
         :for={item <- @item}
         id={item[:id]}
         status={item[:status] || "pending"}
+        time={item[:time]}
         class={item[:class]}
         marker={@marker}
         marker_context={item}
@@ -107,7 +114,7 @@ defmodule SutraUI.Activity do
     """
   end
 
-  defp activity_attrs(rest), do: Map.put_new(rest, :"aria-label", "Activity")
+  defp activity_attrs(rest), do: Map.put_new(rest, :"aria-label", SutraUI.Labels.get(:activity))
 
   attr(:id, :string, default: nil, doc: "Optional DOM id")
 
@@ -117,6 +124,7 @@ defmodule SutraUI.Activity do
     doc: "Item status"
   )
 
+  attr(:time, :string, default: nil, doc: "Short text at the end of the row")
   attr(:class, :any, default: nil, doc: "Additional classes for the item")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
@@ -130,6 +138,7 @@ defmodule SutraUI.Activity do
     <.activity_row
       id={@id}
       status={@status}
+      time={@time}
       class={@class}
       marker={@marker}
       marker_context={%{status: @status}}
@@ -142,6 +151,7 @@ defmodule SutraUI.Activity do
 
   attr(:id, :string, default: nil)
   attr(:status, :string, default: "pending")
+  attr(:time, :string, default: nil)
   attr(:class, :any, default: nil)
   attr(:marker, :any, default: [])
   attr(:marker_context, :any, default: nil)
@@ -161,15 +171,42 @@ defmodule SutraUI.Activity do
         <%= if @marker != [] do %>
           {render_slot(@marker, @marker_context || %{status: @status})}
         <% else %>
-          <span class="activity-dot"></span>
+          <span class="activity-marker-icon"><.status_icon status={@status} /></span>
         <% end %>
         <span class="activity-line" aria-hidden="true"></span>
       </div>
 
       <div class="activity-content">
+        <span class="sr-only">{status_word(@status)}: </span>
         {render_slot(@inner_block)}
       </div>
+      <span :if={@time} class="activity-time">{@time}</span>
     </li>
     """
   end
+
+  defp status_icon(%{status: "pending"} = assigns), do: ~H|<span class="activity-dot"></span>|
+
+  defp status_icon(assigns) do
+    ~H"""
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path :if={@status == "running"} d="M21 12a9 9 0 1 1-6.219-8.56" />
+      <path :if={@status == "complete"} d="M20 6 9 17l-5-5" />
+      <path :if={@status == "error"} d="M18 6 6 18M6 6l12 12" />
+    </svg>
+    """
+  end
+
+  defp status_word("running"), do: SutraUI.Labels.get(:status_running)
+  defp status_word("complete"), do: SutraUI.Labels.get(:status_complete)
+  defp status_word("error"), do: SutraUI.Labels.get(:status_error)
+  defp status_word(_pending), do: SutraUI.Labels.get(:status_pending)
 end

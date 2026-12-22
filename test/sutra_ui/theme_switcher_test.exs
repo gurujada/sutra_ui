@@ -242,4 +242,11 @@ defmodule SutraUI.ThemeSwitcherTest do
       assert html =~ ~s(<script nonce="abc123">)
     end
   end
+
+  test "switches without an injected <style>, which a strict CSP blocks" do
+    source = File.read!("lib/sutra_ui/theme_switcher.ex")
+    refute source =~ "createElement('style')"
+    assert source =~ "setAttribute('data-theme-switching'"
+    assert File.read!("priv/static/sutra_ui.css") =~ "[data-theme-switching] *"
+  end
 end

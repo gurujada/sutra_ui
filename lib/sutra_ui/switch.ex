@@ -53,7 +53,7 @@ defmodule SutraUI.Switch do
   attr(:value, :string, default: "true", doc: "The value to submit when checked")
   attr(:checked, :boolean, default: false, doc: "Whether the switch is checked")
   attr(:disabled, :boolean, default: false, doc: "Whether the switch is disabled")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include:

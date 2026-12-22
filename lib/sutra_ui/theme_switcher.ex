@@ -95,12 +95,12 @@ defmodule SutraUI.ThemeSwitcher do
     doc: "Position of the tooltip relative to the button"
   )
 
-  attr(:icon_class, :string,
+  attr(:icon_class, :any,
     default: "size-4",
     doc: "CSS class for icon sizing (e.g., size-4, size-5)"
   )
 
-  attr(:class, :string,
+  attr(:class, :any,
     default: nil,
     doc: "Additional CSS classes"
   )
@@ -120,7 +120,7 @@ defmodule SutraUI.ThemeSwitcher do
       phx-hook=".ThemeSwitcher"
       data-tooltip={@tooltip}
       data-side={@tooltip_side}
-      aria-label={@tooltip || "Toggle theme"}
+      aria-label={@tooltip || SutraUI.Labels.get(:toggle_theme)}
       class={[button_class(@variant, @size), @class]}
       {@rest}
     >
@@ -168,7 +168,15 @@ defmodule SutraUI.ThemeSwitcher do
           this.clickHandler = () => {
             const isDark = document.documentElement.classList.contains('dark');
             const newTheme = isDark ? 'light' : 'dark';
+
+            // Switch with transitions off. Otherwise elements with colour transitions,
+            // such as table rows and buttons, fade into the new theme after the page.
+            // An attribute and a rule in sutra_ui.css, not a <style>: `style-src 'self'` blocks that.
+            const root = document.documentElement;
+            root.setAttribute('data-theme-switching', '');
             window.dispatchEvent(new CustomEvent('sutra-ui:set-theme', { detail: { theme: newTheme } }));
+            getComputedStyle(document.body).color;
+            setTimeout(() => root.removeAttribute('data-theme-switching'), 1);
           };
 
           this.el.addEventListener('click', this.clickHandler);

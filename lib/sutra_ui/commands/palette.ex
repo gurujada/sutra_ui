@@ -1,7 +1,10 @@
 defmodule SutraUI.Commands.Palette do
   @moduledoc """
-  The command palette: a dialog with a search box and a list of actions, opened with a
-  shortcut (`mod+k` by default) or a button.
+  The command palette: the app's Cmd+K. One per app, in the layout: a dialog with a search box
+  and a list of actions, opened with a shortcut (`mod+k` by default) or a button.
+
+  For a searchable menu inside one page, written in HEEx, use `SutraUI.Command`; its docs
+  compare the two.
 
   It is built on the div-based `SutraUI.Dialog` (so it shows in a screen share) with the look
   of `SutraUI.Command`. The server renders the shell and the actions as JSON; the browser
@@ -62,14 +65,22 @@ defmodule SutraUI.Commands.Palette do
   )
 
   attr(:placeholder, :string,
-    default: "Type a command or search...",
-    doc: "Search box placeholder"
+    default: nil,
+    doc: "Search box placeholder (default \"Type a command or search...\")"
   )
 
-  attr(:empty_text, :string, default: "No results found.", doc: "Shown when nothing matches")
-  attr(:label, :string, default: "Command palette", doc: "Accessible name of the dialog")
+  attr(:empty_text, :string,
+    default: nil,
+    doc: "Shown when nothing matches (default \"No results found.\")"
+  )
+
+  attr(:label, :string,
+    default: nil,
+    doc: "Accessible name of the dialog (default \"Command palette\")"
+  )
+
   attr(:show, :boolean, default: false, doc: "Render the palette open")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for the panel")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for the panel")
   attr(:rest, :global, doc: "Additional HTML attributes for the root")
 
   def command_palette(assigns) do
@@ -102,7 +113,8 @@ defmodule SutraUI.Commands.Palette do
       data-actions={@wire}
       data-sources={@wire_sources}
       data-shortcut={@shortcut}
-      data-empty-text={@empty_text}
+      data-labels={SutraUI.Labels.browser(:commands)}
+      data-empty-text={@empty_text || SutraUI.Labels.get(:command_empty)}
       {@rest}
     >
       <div id={"#{@id}-shell"} phx-update="ignore">
@@ -130,24 +142,24 @@ defmodule SutraUI.Commands.Palette do
               <input
                 type="text"
                 role="combobox"
-                aria-label={@label}
+                aria-label={@label || SutraUI.Labels.get(:command_palette)}
                 aria-expanded="true"
                 aria-controls={"#{@id}-list"}
                 aria-autocomplete="list"
                 aria-haspopup="listbox"
-                placeholder={@placeholder}
+                placeholder={@placeholder || SutraUI.Labels.get(:command_placeholder)}
                 autocomplete="off"
                 autocorrect="off"
                 spellcheck="false"
               />
             </header>
-            <nav data-palette-trail aria-label="Where you are" hidden></nav>
+            <nav data-palette-trail aria-label={SutraUI.Labels.get(:palette_trail)} hidden></nav>
             <div
               id={"#{@id}-list"}
               role="listbox"
-              aria-label="Commands"
+              aria-label={SutraUI.Labels.get(:commands)}
               data-empty={if @visible == [], do: "empty", else: "list"}
-              data-empty-text={@empty_text}
+              data-empty-text={@empty_text || SutraUI.Labels.get(:command_empty)}
             >
               <.initial_rows id={@id} actions={@visible} />
             </div>
@@ -240,7 +252,7 @@ defmodule SutraUI.Commands.Palette do
           class="command-palette-reason"
         >{@action.disabled}</span>
       </span>
-      <span :if={@action.tone == :danger} class="sr-only">(destructive)</span>
+      <span :if={@action.tone == :danger} class="sr-only">{SutraUI.Labels.get(:destructive)}</span>
       <span :if={@action.badge} class="command-palette-badge">{@action.badge}</span>
       <span :if={@action.shortcut} class="command-palette-keys" aria-hidden="true">
         <kbd :for={cap <- shortcut_caps(@action.shortcut)}>{cap}</kbd>

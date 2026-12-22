@@ -1,12 +1,5 @@
 # Changelog
 
-### Unreleased
-
-- **alert**: Mix tone text with the card foreground to keep info, success and warning readable against the card in the default light and dark themes.
-- **alert, badge, toast**: `unstyled` opts into a caller-styled shell. Unstyled alerts and toasts render their direct inner block and accept `as="p"` or `as="div"`; unstyled toasts leave controls and lifecycle to the caller.
-- **alert**: Added info, success and warning variants, optional title and action slot. The default announcement role is now `status`; destructive alerts retain `alert`, and callers can override the role.
-- **toast**: Standalone toasts accept `close={false}` for persistent notices whose action owns their lifecycle.
-
 All notable changes to Sutra UI will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
@@ -14,8 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
 ### Added
 
+- **activity**: `time` on a row (a duration or a time at its end)
+- **tree_item**: `navigate` and `patch`, beside `href`
+- **calendar**: `week_start={7}` is Sunday, as in the date pickers (`0` still is too)
+- **every component**: `class` and the other class attributes take a list or a string; the older components took only a string
+- **labels**: `SutraUI.Labels` holds every word the components write themselves ("Close", "Previous month", "Uploading…"), including the ones the date pickers and the command palette draw in the browser. Change them once with `config :sutra_ui, labels: %{close: "Cerrar"}`, or name a function (`labels: {MyAppWeb.SutraLabels, :label}`) to translate with Gettext in each request's locale. Attributes still win
+- **input_otp**: `field`, `label`, `description` and `errors`, drawing the same field group as `<.input>`; `id` and `name` come from the field. Without them the slots render alone
+- **pagination**: `total_pages` is optional. Without it pass `has_next`, and the component shows previous, the current page and next, so a page needs no count query
+- **mix sutra_ui.install**: merges the extracted hooks into the LiveSocket in `assets/js/app.js`, says what to add when esbuild has no `NODE_PATH` for them, and names what goes in the layouts (`toast_group`, `confirm_host`, `theme_script`). `--no-js` skips it. A file it does not recognise is left alone and the lines to add are printed
+- **alert, badge, toast**: `unstyled` opts into a caller-styled shell. Unstyled alerts and toasts render their direct inner block and accept `as="p"` or `as="div"`; unstyled toasts leave controls and lifecycle to the caller.
+- **toast**: Standalone toasts accept `close={false}` for persistent notices whose action owns their lifecycle.
 - **date_picker, date_range_picker, time_picker, datetime_picker** (`SutraUI.DatePicker`): a segmented field in the app's locale order, day-month-year by default (`config :sutra_ui, locale: "en-IN"`, or the `locale` attribute; never the viewer's browser; `<html lang>` only names the months and weekdays), the current day, month and year marked in the calendar, with the words of `SutraUI.Time` ("20 Oct 2026 – 26 Oct 2026 · 7 days") (digits fill a segment and move on, arrow keys step it, `Backspace` clears, paste reads a whole value, the number keyboard on phones) and a calendar in a div-based popover (so it shows in a screen share; a bottom sheet below 640 px) with months and years to jump to, presets and, for a range, its length as it is drawn. The browser's own `<input type="date|time|datetime-local">` is the posted field and the whole picker until the extracted `.DatePicker` hook (`sutra_ui/dates`) mounts, so forms work without JavaScript; the hook fires the input's own `input` and `change`, so `phx-change` and `used_input?` work as with any input. Posts `2027-03-15`, `name[start]`/`name[end]` (key names configurable), `09:00` (optional step) and `2027-03-15T09:00:00+05:30`
 - **datetime_picker zones**: the wall time is shown and posted in its required `zone` with that moment's offset. A clock change is shown, never guessed: a skipped time posts nothing and says so; a repeated hour is a choice in a warning tone, with full-size buttons "01:30 EDT (−04:00)" and "01:30 EST (−05:00)". The viewer's time is added as a hint when the browser's zone differs ("Thu 22:30 your time"), as for `local_time`
 - **presets**: day presets `today`, `tomorrow`, `next_monday`, `end_of_week`, `end_of_month`; range presets `last_7_days`, `last_30_days`, `this_week`, `this_month`, `last_month`; apps add their own with a value. `preset_key` on a range picker also posts `name[preset]` with the key, so a filter's shared link stays relative
@@ -46,8 +51,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **command_palette, command_dialog**: on the popover surface instead of the page background, 36 px rows (44 px on phones), more room above each heading. An action's icon is 16 px whatever size its icon class sets. The command menu starts with its first item active, so Enter works at once
+- **date pickers, calendar**: today is a dot under the number instead of a box; the popup is as wide as its calendar, not as the field; the parts of the field are evenly spaced; presets are quiet buttons, four of them two by two
+- **input_otp**: one even line between slots. **segmented**: the active option looks like an active tab. **file_upload**: a 1 px dashed edge. **input**: the label sits 6 px above every kind of input
+- **activity, timeline**: one look. The same marker, line and text; Activity shows each status as an icon (a spinner, a check, a cross) and a screen-reader word, where it was a coloured dot; a pending row is muted. An entry without an icon has a plain dot, with no circle around it. `p` inside a row is muted
+- **response**: line height, headings and tables follow the rest of the library (headings no longer reach page-title size in a chat). While Markdown streams the cursor follows the last word instead of sitting on a line below it. Custom content keeps normal white space
+- **calendar**: looks like the date pickers' calendar: borderless arrows, refused days struck through
+- **context_menu**: the danger item, labels, icons and opening animation match `dropdown_menu`; a submenu opens to the left when there is no room on the right
+- **hover_card**: placed like `popover`: it flips and shifts to stay on screen and is not clipped by a scrolling ancestor. Its hook is now extracted, so it needs the merged `phoenix-colocated/sutra_ui` hooks; `nonce` is unused
+- **input_otp, file_upload**: OTP slots are as high as inputs (36 px, 40 px on phones); the upload's progress bar, remove button and error text match `progress`, `button` and field errors
+- **docs**: the command menu (`command`, `command_dialog`) and the command palette (`command_palette`) are told apart, with a table in `SutraUI.Command`
+- **phones**: below 640 px buttons, inputs, selects, dropdown triggers, pagination, the date pickers and the close buttons of dialogs, toasts and flashes are 40 px high. Checkboxes and switches look the same but take a tap in a 40 px area, and a label with one inside is 40 px high. Your own `h-*` and `size-*` classes still win
+- **theme**: the colour and radius tokens are declared with `@theme inline`, so a theme scoped to an element (`.theme-paper { --primary: … }`) reaches Tailwind's colour utilities inside it. Utilities now compile to `var(--primary)`; `var(--color-primary)` in your own CSS still works, with the page's theme; use `var(--primary)` to follow a scoped one. JavaScript that read `--color-primary` from the page should read `--primary`
+- **input_otp**: the posted input is an unseen text input, no longer `type="hidden"`: LiveView counts a hidden input as used at once, so an untouched code showed its error. Tests that select `input[type=hidden]` should select it by name
+- **command_palette**: long titles and reasons wrap instead of being cut off
+- **skeleton**: its screen-reader label is "Loading" (was "Loading..."), the same label as `spinner`
+- **alert**: Added info, success and warning variants, optional title and action slot. The default announcement role is now `status`; destructive alerts retain `alert`, and callers can override the role.
 - **date_picker, date_range_picker, time_picker, datetime_picker**: draw the same field group as `<.input>` (`fieldset mb-5 gap-1.5`): a visible `label` that focuses the picker, `description`, `errors` (and a `field`'s errors once used), `aria-invalid` and `aria-describedby`. New `description`, `errors` and `bare` attributes; `bare` renders the control alone for custom layouts (the pickers used to draw no label at all, so pass `bare` where you drew your own)
-- **input** (breaking): `<.input type="date">`, `type="time"` and `type="datetime-local"` with a `zone` render the pickers (new `zone`, `rules` and `locale` attributes; `min`/`max` become the rules, `step` in seconds becomes minutes). `native` keeps the browser's control, and a `datetime-local` without a `zone` stays native, because a wall time needs a place
+- **input** (breaking): `<.input type="date">`, `type="time"` and `type="datetime-local"` with a `zone` render the pickers (new `zone`, `rules` and `locale` attributes; `min`/`max` become the rules, `step` in seconds becomes minutes). `native` keeps the browser's control, and a `datetime-local` without a `zone` stays native, because a wall time needs a place. A date, time or select input with neither `id` nor `name` also stays native
 - **date_range_picker**: at least 20rem wide (never more than its container), so both dates sit on one line; in a narrower container the dates stack, the dash leading the second
 - **response**: uses MDEx's `auto_close` instead of the deprecated `streaming` option (requires `mdex ~> 0.14`)
 
@@ -69,11 +90,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **css**: rules no component used: `.button-group`, `.field-error`, `.field-label`, `.field-horizontal`, `.field-vertical`, `.fieldset-legend`, `.fieldset-description`, `.fieldset-fields`, `.fieldset-base`, `.activity-header`, `.activity-description` and `.dropdown-menu-group-title`
 - **skeleton, carousel**: The CSS-length form of `width`, `height` and `gap` (`"200px"`, `"1rem"`, `"auto"`), deprecated in 0.4.1, is gone together with `SutraUI.Dimension`: it rendered an inline `style=`. Pass Tailwind classes (`w-48`, `h-72`, `gap-4`, or `w-[200px]`). No component renders a `style=` attribute any more, so `style-src 'self'` works everywhere
 - **command_dialog**: the `.CommandDialog` hook (see Changed)
 
 ### Fixed
 
+- **input_otp**: a code filled in by a phone (from the SMS) or a password manager kept only its first digit; it is now spread over the slots. A digit typed over another replaces it
+- **confirm_dialog**: a field in the dialog kept the text typed the last time it was open
+- **stepper**: the line of a vertical stepper ran 4 px beside its markers
+- **avatar_group**: faces covered each other's initials
+- **hover_card, context_menu**: an open card or menu closed when the LiveView updated
+- **tree_view**: a LiveView update folded the folders the person had opened
+- **date pickers**: the focused part of the field (day, month, hour) has a clear focus ring, not only a tint
+- **alert**: Mix tone text with the card foreground to keep info, success and warning readable against the card in the default light and dark themes.
+- **theme_switcher**: Switches theme with CSS transitions paused, so table rows, buttons and inputs change with the rest of the page instead of fading in from the old theme's colours. It works under `style-src 'self'`
 - **datetime_picker**: a repeated hour pending a choice showed the red error border and `aria-invalid`. It is a warning now (warning border, no `aria-invalid`) until the choice is made; only the skipped time is an error
 - **select**: A required select that fails the browser's validation left focus on the hidden `<select>`. The trigger now takes focus, is marked `aria-invalid` and shows the browser's message under it (`role="alert"`, `aria-describedby`); the message clears when a value is chosen. The browser's own bubble cannot be kept: it closes as soon as focus leaves the `<select>`, so it is replaced rather than moved
 - **dialog**: An open dialog closed itself when a parent re-render patched its class (see Changed)
@@ -100,13 +131,16 @@ Breaking changes, in the order an app meets them:
 9. **Pickers**: `SutraUI.Calendar` stays as the server-driven month grid and the pickers do not use it. Replace hand-made date `<input>`s with `date_picker` and friends. A datetime now posts an ISO 8601 string with an offset: read it with `SutraUI.Time.parse_datetime/3` (a form without JavaScript posts the wall time `2027-03-15T09:00`, which it also reads). Configure a time zone database (`tz`) for zones
 10. **tabs**: `default_value` is no longer required when `value` is given; a call must not mix `patch` and `navigate` tabs
 11. **filter_bar**: plan the move to LiveTable 0.5 filters; it is removed in 0.6
-10. **Name clashes**: `use SutraUI` now imports `command_palette/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
-11. **CSP details** (see the Content-Security-Policy section of the JavaScript Hooks guide): `nonce` is needed on `command_dialog` and goes on the `live_component` call of `SutraUI.LiveSelect`; LiveViews get the nonce through the session (first render) and connect params (after live navigation), with the plug and `on_mount` code in the guide; a strict `style-src 'self'` also rules out external fonts and stylesheets and inline `style=` in your own markup
-12. **confirm_dialog `values`**: sent with the event, not as hidden inputs (no more "input named id" warning); a field of your own in the dialog must not be named `id`
+12. **Name clashes**: `use SutraUI` now imports `command_palette/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
+13. **CSP details** (see the Content-Security-Policy section of the JavaScript Hooks guide): `nonce` is needed on `command_dialog` and goes on the `live_component` call of `SutraUI.LiveSelect`; LiveViews get the nonce through the session (first render) and connect params (after live navigation), with the plug and `on_mount` code in the guide; a strict `style-src 'self'` also rules out external fonts and stylesheets and inline `style=` in your own markup
+14. **confirm_dialog `values`**: sent with the event, not as hidden inputs (no more "input named id" warning); a field of your own in the dialog must not be named `id`
+15. **Phone sizes**: controls are 40 px high below 640 px (see Changed); drop your own overrides for that, and check dense toolbars
 
 New in 0.5 with nothing to migrate, but named so that code written against drafts matches: `badge` takes `appearance` (not `style`), `relative_time` takes `length` (`:long` or `:short`).
 
 ## [0.4.1] - 2026-10-28
+
+Tagged on GitHub only; on Hex these changes ship in 0.5.0.
 
 ### Added
 

@@ -166,17 +166,17 @@ defmodule SutraUI.Select do
   )
 
   attr(:search_placeholder, :string,
-    default: "Search...",
-    doc: "Placeholder text for the search input"
+    default: nil,
+    doc: "Placeholder text for the search input (default \"Search...\")"
   )
 
   attr(:empty_message, :string,
-    default: "No results found",
-    doc: "Message when no results match search"
+    default: nil,
+    doc: "Message when no results match search (default \"No results found\")"
   )
 
-  attr(:trigger_class, :string, default: nil, doc: "Additional CSS classes for trigger button")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for main container")
+  attr(:trigger_class, :any, default: nil, doc: "Additional CSS classes for trigger button")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for main container")
   attr(:disabled, :boolean, default: false, doc: "Whether the select is disabled")
 
   attr(:rest, :global,
@@ -205,7 +205,7 @@ defmodule SutraUI.Select do
   end
 
   def select(%{options: options, native: true} = assigns) when is_list(options) do
-    assigns = assigns |> require_id() |> assign_items()
+    assigns = assigns |> derive_id() |> assign_items()
 
     ~H"""
     <select
@@ -270,7 +270,12 @@ defmodule SutraUI.Select do
       <div id={"#{@id}-popover"} class="select-popover" data-popover aria-hidden="true">
         <div class="select-sheet-head">
           <span class="select-sheet-title">{@label || @prompt}</span>
-          <button type="button" class="select-sheet-close" data-select-close aria-label="Close">
+          <button
+            type="button"
+            class="select-sheet-close"
+            data-select-close
+            aria-label={SutraUI.Labels.get(:close)}
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -305,8 +310,8 @@ defmodule SutraUI.Select do
           <input
             type="text"
             value=""
-            placeholder={@search_placeholder}
-            aria-label={@search_placeholder}
+            placeholder={@search_placeholder || SutraUI.Labels.get(:search)}
+            aria-label={@search_placeholder || SutraUI.Labels.get(:search)}
             autocomplete="off"
             autocorrect="off"
             spellcheck="false"
@@ -323,7 +328,7 @@ defmodule SutraUI.Select do
           aria-orientation="vertical"
           aria-multiselectable={@multiple && "true"}
           aria-label={@label}
-          data-empty={@empty_message}
+          data-empty={@empty_message || SutraUI.Labels.get(:no_results)}
         >
           <div
             :if={@prompt && !@multiple}
@@ -361,14 +366,18 @@ defmodule SutraUI.Select do
   def select(assigns), do: custom_select(assigns)
 
   # The id names the `<select>` and everything around it; without one it comes from the name.
-  defp require_id(%{id: nil, name: name} = assigns) when is_binary(name) and name != "" do
+  defp derive_id(%{id: nil, name: name} = assigns) when is_binary(name) and name != "" do
     assign(assigns, :id, String.replace(name, ~r/[^A-Za-z0-9_-]+/, "_"))
   end
 
-  defp require_id(%{id: nil}),
-    do: raise(ArgumentError, "SutraUI.Select needs an `id`, a `name` or a `field`")
+  defp derive_id(assigns), do: assigns
 
-  defp require_id(assigns), do: assigns
+  defp require_id(assigns) do
+    case derive_id(assigns) do
+      %{id: nil} -> raise ArgumentError, "SutraUI.Select needs an `id`, a `name` or a `field`"
+      assigns -> assigns
+    end
+  end
 
   attr(:prompt, :string, default: nil)
   attr(:multiple, :boolean, default: false)
@@ -571,7 +580,7 @@ defmodule SutraUI.Select do
           <%= if @trigger != [] do %>
             {render_slot(@trigger)}
           <% else %>
-            {@selected_label || @value || "Select..."}
+            {@selected_label || @value || SutraUI.Labels.get(:select_placeholder)}
           <% end %>
         </span>
         <%= if @searchable do %>
@@ -633,7 +642,7 @@ defmodule SutraUI.Select do
             <input
               type="text"
               value=""
-              placeholder={@search_placeholder}
+              placeholder={@search_placeholder || SutraUI.Labels.get(:search)}
               autocomplete="off"
               autocorrect="off"
               spellcheck="false"
@@ -651,7 +660,7 @@ defmodule SutraUI.Select do
           class="select-listbox"
           aria-orientation="vertical"
           aria-labelledby={"#{@id}-trigger"}
-          data-empty={@empty_message}
+          data-empty={@empty_message || SutraUI.Labels.get(:no_results)}
         >
           {render_slot(@inner_block)}
         </div>
@@ -681,7 +690,7 @@ defmodule SutraUI.Select do
   attr(:value, :string, required: true, doc: "The value of this option")
   attr(:label, :string, default: nil, doc: "The display label (optional)")
   attr(:disabled, :boolean, default: false, doc: "Whether this option is disabled")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 
@@ -715,7 +724,7 @@ defmodule SutraUI.Select do
   """
 
   attr(:label, :string, required: true, doc: "The group label")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 

@@ -139,7 +139,32 @@ defmodule SutraUI.TreeViewTest do
 
       assert html =~ ~s(aria-disabled="true")
       refute html =~ ~s(href="/secret")
-      assert html =~ ~s(tabindex="-1")
+      assert html =~ ~r/<button[^>]* disabled/
+    end
+
+    test "a leaf links with navigate and patch" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <TreeView.tree_item label="a" navigate="/a" />
+        <TreeView.tree_item label="b" patch="/b" />
+        """)
+
+      assert html =~ ~r/<a href="\/a" data-phx-link="redirect"/
+      assert html =~ ~r/<a href="\/b" data-phx-link="patch"/
+      refute html =~ "<button"
+    end
+
+    test "a patch from the server leaves a folder as the person left it" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(
+          ~H|<TreeView.tree_item label="d"><TreeView.tree_item label="f" /></TreeView.tree_item>|
+        )
+
+      assert html =~ ~r/<details[^>]*phx-mounted="[^"]*ignore_attrs[^"]*open/
     end
 
     test "renders chevron for collapsible nodes" do

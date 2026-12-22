@@ -211,6 +211,24 @@ Define dark mode overrides inside `.dark`:
 }
 ```
 
+## A theme for part of a page
+
+Set the variables on any class or element. Components and Tailwind's colour utilities inside it
+follow:
+
+```css
+.theme-paper {
+  --background: oklch(0.98 0.01 85);
+  --primary: oklch(0.45 0.12 40);
+}
+```
+
+```heex
+<section class="theme-paper bg-background">
+  <.button>In the paper theme</.button>
+</section>
+```
+
 ## Per-Component Customization
 
 You can override styles for specific components using CSS:

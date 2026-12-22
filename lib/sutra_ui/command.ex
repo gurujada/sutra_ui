@@ -1,9 +1,21 @@
 defmodule SutraUI.Command do
   @moduledoc """
-  A command palette component for fast keyboard-driven navigation and actions.
+  A command menu: a searchable list you write in HEEx, in the page (`command/1`) or in a dialog
+  that a button opens (`command_dialog/1`).
 
-  Command palettes provide a searchable, keyboard-navigable list of commands
-  or options. They can be used inline or as a modal dialog.
+  ## Command menu or command palette?
+
+  | | `command/1`, `command_dialog/1` (this module) | `command_palette/1` (`SutraUI.Commands.Palette`) |
+  |---|---|---|
+  | What it is | A searchable menu: a list with a search box | The app's Cmd+K |
+  | Where it goes | In a page, or in a dialog a button opens | Once, in the layout |
+  | Items | You write them in HEEx, with `phx-click` or links | Data: `SutraUI.Commands.Action`s, from your `SutraUI.Commands` module or a list |
+  | Opens with | A button (`show_command_dialog/2`) | `mod+k`, or a button (`show_palette/2`) |
+  | Search | Filters the items on the page | The same, plus searches on your server |
+  | Also has | | Shortcuts, pages, arguments, confirmation, recent actions |
+
+  To pick one of a few things in one place, use the menu. To reach anything in the app from
+  anywhere, use the palette.
 
   ## Examples
 
@@ -19,8 +31,9 @@ defmodule SutraUI.Command do
         </.command_group>
       </.command>
 
-      # Modal command palette (Cmd+K style)
-      <.command_dialog id="cmd-palette">
+      # The same menu in a dialog
+      <.button phx-click={show_command_dialog("go-to")}>Go to…</.button>
+      <.command_dialog id="go-to">
         <.command_group heading="Navigation">
           <.command_item id="home" keywords={["index", "main"]}>Home</.command_item>
           <.command_item id="settings" keywords={["preferences", "config"]}>Settings</.command_item>
@@ -41,21 +54,21 @@ defmodule SutraUI.Command do
   alias Phoenix.LiveView.ColocatedHook
 
   @doc """
-  Renders an inline command menu.
+  Renders a command menu in the page.
   """
   attr(:id, :string, required: true, doc: "Unique identifier for the command")
 
   attr(:placeholder, :string,
-    default: "Type a command or search...",
-    doc: "Search input placeholder"
+    default: nil,
+    doc: "Search input placeholder (default \"Type a command or search...\")"
   )
 
   attr(:empty_text, :string,
-    default: "No results found.",
-    doc: "Text shown when no results match"
+    default: nil,
+    doc: "Text shown when no results match (default \"No results found.\")"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 
@@ -90,7 +103,7 @@ defmodule SutraUI.Command do
         </svg>
         <input
           type="text"
-          placeholder={@placeholder}
+          placeholder={@placeholder || SutraUI.Labels.get(:command_placeholder)}
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
@@ -102,7 +115,12 @@ defmodule SutraUI.Command do
           phx-debounce="100"
         />
       </header>
-      <div id={"#{@id}-menu"} role="menu" aria-label="Commands" data-empty={@empty_text}>
+      <div
+        id={"#{@id}-menu"}
+        role="menu"
+        aria-label={SutraUI.Labels.get(:commands)}
+        data-empty={@empty_text || SutraUI.Labels.get(:command_empty)}
+      >
         {render_slot(@inner_block)}
       </div>
     </div>
@@ -116,6 +134,7 @@ defmodule SutraUI.Command do
           this.activeIndex = -1;
           
           this.refreshItems();
+          this.markFirst();
           
           // Search/filter
           this.searchHandler = (e) => this.handleSearch(e.target.value);
@@ -138,6 +157,7 @@ defmodule SutraUI.Command do
 
         updated() {
           this.refreshItems();
+          this.markFirst();
         },
 
         destroyed() {
@@ -146,6 +166,14 @@ defmodule SutraUI.Command do
           this.menu?.removeEventListener('click', this.menuClickHandler);
         },
         
+        // Enter always has something to choose. Only the class: scrolling here would move the page.
+        markFirst() {
+          const visible = this.getVisibleItems();
+          if (visible.some((item) => item.classList.contains('active'))) return;
+          this.activeIndex = visible.length ? Math.min(Math.max(this.activeIndex, 0), visible.length - 1) : -1;
+          visible[this.activeIndex]?.classList.add('active');
+        },
+
         refreshItems() {
           this.items = Array.from(this.el.querySelectorAll('[role="menuitem"]'));
         },
@@ -249,26 +277,25 @@ defmodule SutraUI.Command do
   end
 
   @doc """
-  Renders a modal command dialog (Cmd+K style) on the div-based `SutraUI.Dialog`, so it shows
+  Renders the command menu in a dialog, on the div-based `SutraUI.Dialog`, so it shows
   in a screen share. Open and close it with `show_command_dialog/2` and `hide_command_dialog/2`.
 
-  For a palette with shortcuts, pages, arguments and server search, see
-  `SutraUI.Commands.Palette`.
+  It has no shortcut of its own. For the app's Cmd+K, use `SutraUI.Commands.Palette`.
   """
   attr(:id, :string, required: true, doc: "Unique identifier for the command dialog")
   attr(:show, :boolean, default: false, doc: "Whether the dialog starts open")
 
   attr(:placeholder, :string,
-    default: "Type a command or search...",
-    doc: "Search input placeholder"
+    default: nil,
+    doc: "Search input placeholder (default \"Type a command or search...\")"
   )
 
   attr(:empty_text, :string,
-    default: "No results found.",
-    doc: "Text shown when no results match"
+    default: nil,
+    doc: "Text shown when no results match (default \"No results found.\")"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 
@@ -302,7 +329,7 @@ defmodule SutraUI.Command do
   attr(:id, :string, required: true, doc: "Unique identifier for the item")
   attr(:keywords, :list, default: [], doc: "Additional search keywords")
   attr(:disabled, :boolean, default: false, doc: "Whether the item is disabled")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(phx-click phx-value-id),
@@ -336,7 +363,7 @@ defmodule SutraUI.Command do
   Renders a command group with an optional heading.
   """
   attr(:heading, :string, default: nil, doc: "Group heading text")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 
@@ -356,7 +383,7 @@ defmodule SutraUI.Command do
   @doc """
   Renders a separator between command items or groups.
   """
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   def command_separator(assigns) do

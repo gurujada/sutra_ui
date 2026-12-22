@@ -66,7 +66,7 @@ Sutra UI components are designed with WCAG 2.1 Level AA criteria in mind:
 | `Escape` | Close dialog |
 | `Tab` | Cycle through focusable elements (trapped) |
 
-#### Command Palette and `command_dialog`
+#### Command palette
 
 | Key | Action |
 |-----|--------|
@@ -76,8 +76,8 @@ Sutra UI components are designed with WCAG 2.1 Level AA criteria in mind:
 | `Escape` | Back one step (page, argument, confirmation), then close |
 | `?` | List the shortcuts |
 
-Shortcuts such as `g h` are never typed into text fields. `command_dialog` is the same div-based
-dialog without shortcuts, pages or server search; `Escape` closes it.
+Shortcuts such as `g h` are never typed into text fields. In the command menu (`command`,
+`command_dialog`) the arrow keys and `Enter` do the same, and `Escape` closes the dialog.
 
 #### Date and time pickers
 
@@ -313,7 +313,7 @@ variant is one line of text with its action as a button.
 <.input_otp id="mfa-code" name="code" groups={[3, 3]} />
 ```
 
-<!-- Each slot has an accessible digit label and the hidden input carries the submitted value -->
+<!-- Each slot has an accessible digit label and an unseen input carries the submitted value -->
 
 ### Calendar
 

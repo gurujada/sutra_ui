@@ -102,7 +102,7 @@ defmodule SutraUI.Slider do
   attr(:value, :any, default: 50, doc: "Current value")
   attr(:name, :string, default: nil, doc: "Form input name")
   attr(:disabled, :boolean, default: false, doc: "Whether the slider is disabled")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include:

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { words } from "./labels.js";
 import * as c from "./core.js";
 
 test("parse accepts real days only", () => {
@@ -116,3 +117,9 @@ test("a repeated hour is a warning until chosen; a skipped time is an error", ()
   assert.deepEqual(c.fieldTone({ server: true, resolutionKind: "ambiguous" }), { invalid: true, warning: false });
 });
 
+test("the words of a refusal and a length can be the app's own", () => {
+  const t = words(JSON.stringify({ at_most_days: "Máximo %{count} días", days: "%{count} días" }));
+  assert.equal(c.reasonWords("too_long", { maxLength: 14 }, t), "Máximo 14 días");
+  assert.equal(c.lengthWords(7, t), "7 días");
+  assert.equal(c.lengthWords(1, t), "1 day");
+});

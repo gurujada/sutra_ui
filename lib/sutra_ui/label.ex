@@ -44,7 +44,7 @@ defmodule SutraUI.Label do
   """
 
   attr(:for, :string, default: nil, doc: "The id of the form element this label is for")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
   slot(:inner_block, required: true, doc: "The label content")
 

@@ -6,6 +6,7 @@
 
 import { announcement, initial, placeholder, reduce, rows, trail } from "./model.js";
 import * as keys from "./keys.js";
+import { words } from "./labels.js";
 
 export { score, rank, normalize, tokens } from "./match.js";
 export { reduce, initial, rows, items } from "./model.js";
@@ -159,6 +160,7 @@ export const CommandPalette = {
   // ---- data ------------------------------------------------------------------------------
 
   readData() {
+    this.t = words(this.el.dataset.labels);
     this.actions = parseJSON(this.el.dataset.actions, []);
     this.sources = parseJSON(this.el.dataset.sources, []);
     this.openShortcut = this.el.dataset.shortcut || "mod+k";
@@ -172,7 +174,7 @@ export const CommandPalette = {
   },
 
   ctx() {
-    return { actions: this.actions, sources: this.sources, recent: this.recent ?? [], openShortcut: this.openShortcut };
+    return { actions: this.actions, sources: this.sources, recent: this.recent ?? [], openShortcut: this.openShortcut, t: this.t };
   },
 
   recentKey() {
@@ -404,16 +406,16 @@ export const CommandPalette = {
         "data-palette-confirm-yes": true,
         text: action.confirm_label || action.title,
       });
-      const no = el("button", { type: "button", class: "btn-outline", "data-palette-confirm-no": true, text: "Cancel" });
+      const no = el("button", { type: "button", class: "btn-outline", "data-palette-confirm-no": true, text: this.t("cancel") });
       const line = el("p", { class: "command-palette-confirm-message", "data-tone": action.tone }, [
         danger ? alertIcon("command-palette-icon") : null,
         el("span", { text: message }),
       ]);
       const keys = el("p", { class: "command-palette-confirm-keys" }, [
         kbd("enter"),
-        document.createTextNode(" confirm "),
+        document.createTextNode(` ${this.t("confirm_key")} `),
         kbd("escape"),
-        document.createTextNode(" go back"),
+        document.createTextNode(` ${this.t("back_key")}`),
       ]);
       this.confirmEl.replaceChildren(line, el("div", { class: "command-palette-confirm-buttons" }, [no, yes]), keys);
     }
@@ -421,7 +423,7 @@ export const CommandPalette = {
     const p = state.stack[state.stack.length - 1];
     const text = p?.type === "ask" && p.arg.type === "text";
     this.hint.hidden = !text;
-    if (text) this.hint.textContent = "Type, then press Enter";
+    if (text) this.hint.textContent = this.t("type_then_enter");
 
     this.list.replaceChildren();
     let group = null;
@@ -441,7 +443,7 @@ export const CommandPalette = {
     const loading = Object.values(state.results).some((r) => r.loading);
     const empty = index === 0 && !text && !confirming;
     this.list.dataset.empty = loading ? "searching" : empty ? "empty" : "list";
-    this.list.dataset.emptyText = loading ? "Searching…" : this.el.dataset.emptyText || "No results found.";
+    this.list.dataset.emptyText = loading ? this.t("searching") : this.el.dataset.emptyText || this.t("command_empty");
 
     this.paintActive(true);
     this.announce(announcement(state, ctx));
@@ -474,7 +476,7 @@ export const CommandPalette = {
     }
     else if (row.recent && action.section) body.append(el("span", { class: "command-palette-reason", text: action.section }));
     node.append(body);
-    if (action.tone === "danger") node.append(el("span", { class: "sr-only", text: "(destructive)" }));
+    if (action.tone === "danger") node.append(el("span", { class: "sr-only", text: this.t("destructive") }));
     if (action.badge) node.append(el("span", { class: "command-palette-badge", text: action.badge }));
     if (action.shortcut) node.append(kbd(action.shortcut));
     if (action.children?.length) node.append(el("span", { class: "command-palette-more", text: "›", "aria-hidden": "true" }));

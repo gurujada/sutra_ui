@@ -242,7 +242,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `slider/1` - Range slider (JS hook)
 - `range_slider/1` - Dual-handle range slider (JS hook)
 - `SutraUI.LiveSelect` - LiveComponent async searchable select; render with `<.live_component module={SutraUI.LiveSelect} ... />`
-- `input_otp/1` - One-time password input (JS hook)
+- `input_otp/1` - One-time password input (JS hook); takes `field`, `label`, `description`, `errors`
 - `file_upload/1` - LiveView upload dropzone configured with `allow_upload/3`
 
 ### Layout & Data Display
@@ -258,7 +258,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `stepper/1` - Multi-step progress indicator
 - `stepper_wizard/1` - Multi-step wizard shell for large forms and flows
 - `timeline/1` - Chronological event list with item slots
-- `tree_view/1`, `tree_item/1` - Hierarchical tree navigation (`id` enables keyboard hook)
+- `tree_view/1`, `tree_item/1` - Hierarchical tree navigation (`id` enables keyboard hook); leaves take `navigate`, `patch` or `href`
 
 ### Navigation & Interactive
 - `breadcrumb/1` - Breadcrumb navigation
@@ -279,8 +279,8 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `hover_card/1` - Rich hover preview (JS hook)
 - `dialog/1` - Modal dialogs; `placement` `center` (default), `side`, `sheet` or `popover` (all div-based)
 - `popover/1` - Click-triggered popups
-- `command/1`, `command_dialog/1` - Command menu with search (JS hook); the dialog is div-based
-- `command_palette/1` - Command palette: shortcut, actions from `SutraUI.Commands`, pages, arguments, server search (see below)
+- `command/1`, `command_dialog/1` - Command menu: a searchable list written in HEEx, in a page or in a dialog a button opens (JS hook). Not the app's Cmd+K
+- `command_palette/1` - Command palette: the app's Cmd+K, once in the layout; shortcut, actions from `SutraUI.Commands`, pages, arguments, server search (see below)
 - `carousel/1` - CSS scroll-snap carousel
 - `calendar/1` - Monthly calendar grid
 - `marquee/1` - CSS-only scrolling content banner
@@ -288,7 +288,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 
 ### AI Primitives
 - `response/1` - Text responses with optional reveal styles, or streamed Markdown
-- `activity/1` - Safe user-facing agent progress with slot-owned row content
+- `activity/1` - Safe user-facing progress: rows with a `status` and an optional `time`; `timeline/1` is for past events
 
 ### Layout Helpers
 - `filter_bar/1` - **Deprecated** (removed in 0.6): filtering moves to LiveTable 0.5; do not use in new code
@@ -458,6 +458,9 @@ end
   total_pages={@total_pages}
   on_page_change="page_changed"
 />
+
+<%!-- No count query: fetch one row more than the page shows and say whether it was there. --%>
+<.pagination page={@page} has_next={@has_next} on_page_change="page_changed" />
 ```
 
 ### Form with Validation Errors

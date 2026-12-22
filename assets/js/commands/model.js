@@ -5,6 +5,7 @@
 // {id, title, section, keywords, icon, shortcut, badge, tone, disabled, confirm, kind, target,
 //  children, args}. `ctx` is {actions, sources: [{id, title}], recent: [id], openShortcut}.
 
+import { english } from "./labels.js";
 import { rank } from "./match.js";
 
 /** Pages deeper than the root: {type: "actions", title, actions} | {type: "ask", ...} */
@@ -21,6 +22,9 @@ export function initial() {
     waiting: null,
   };
 }
+
+/** The words: the app's, passed in the context, or English. */
+const say = (ctx) => ctx?.t ?? english;
 
 /** @returns {object | undefined} the page on top, undefined at the root */
 export function page(state) {
@@ -84,7 +88,7 @@ export function rows(state, ctx) {
 
   if (p?.type === "shortcuts") {
     const withKeys = ctx.actions.filter((a) => a.shortcut);
-    const open = { id: "sutra:open", title: "Open the command palette", shortcut: ctx.openShortcut, inert: true };
+    const open = { id: "sutra:open", title: say(ctx)("palette_open"), shortcut: ctx.openShortcut, inert: true };
     return [...(ctx.openShortcut ? [{ type: "item", action: open }] : []), ...withKeys.map((a) => ({ type: "item", action: a }))];
   }
 
@@ -95,13 +99,13 @@ export function rows(state, ctx) {
     if (!p && ctx.recent?.length) {
       const recent = ctx.recent.map((id) => actions.find((a) => a.id === id)).filter(Boolean);
       if (recent.length) {
-        out.push({ type: "heading", id: "section:recent", title: "Recent" });
+        out.push({ type: "heading", id: "section:recent", title: say(ctx)("recent") });
         for (const action of recent) out.push({ type: "item", action, recent: true });
       }
     }
     const recentIds = new Set(out.filter((r) => r.type === "item").map((r) => r.action.id));
     const rest = actions.filter((a) => !recentIds.has(a.id));
-    return out.concat(grouped(rest, p ? null : out.length ? "More" : null));
+    return out.concat(grouped(rest, p ? null : out.length ? say(ctx)("more") : null));
   }
 
   const ranked = rank(query, actions, itemText);
@@ -160,13 +164,14 @@ export function activeItem(state, ctx) {
 /** What a screen reader hears after the list changes. */
 export function announcement(state, ctx) {
   if (state.status) return state.status;
+  const t = say(ctx);
   const p = page(state);
   const count = items(state, ctx).length;
   const searching = Object.values(state.results).some((r) => r.loading);
-  if (p?.type === "ask" && p.arg.type === "text") return p.arg.label || "Type a value and press Enter";
-  if (searching && count === 0) return "Searching";
-  if (count === 0) return "No results";
-  return count === 1 ? "1 result" : `${count} results`;
+  if (p?.type === "ask" && p.arg.type === "text") return p.arg.label || t("type_value_enter");
+  if (searching && count === 0) return t("searching");
+  if (count === 0) return t("results_none");
+  return count === 1 ? t("results_one") : t("results", { count });
 }
 
 /** Moves the cursor by `delta` over the items that can be chosen (disabled ones are skipped). */
@@ -246,7 +251,7 @@ function choose(state, ctx, row) {
   const action = row.action;
   if (action.inert) return { state, effects: [] };
   if (action.disabled) {
-    const reason = typeof action.disabled === "string" ? action.disabled : "Not available";
+    const reason = typeof action.disabled === "string" ? action.disabled : say(ctx)("unavailable");
     return { state: { ...state, status: `${action.title}: ${reason}` }, effects: [] };
   }
 
@@ -297,7 +302,7 @@ function step(state, event, ctx) {
     case "open": {
       const base = { ...initial(), open: true };
       if (event.page === "shortcuts") {
-        return { state: { ...base, stack: [{ type: "shortcuts", title: "Keyboard shortcuts" }] }, effects: [] };
+        return { state: { ...base, stack: [{ type: "shortcuts", title: say(ctx)("keyboard_shortcuts") }] }, effects: [] };
       }
       return { state: base, effects: [] };
     }
@@ -345,7 +350,7 @@ function step(state, event, ctx) {
       return { state: { ...state, waiting: null }, effects: [] };
 
     case "failed":
-      return { state: { ...state, status: event.message || "That did not work", confirm: null }, effects: [] };
+      return { state: { ...state, status: event.message || say(ctx)("command_failed"), confirm: null }, effects: [] };
 
     case "key":
       return key(state, event, ctx);
@@ -380,7 +385,7 @@ function key(state, e, ctx) {
       if (p?.type === "ask" && p.arg.type === "text") {
         const value = state.query.trim();
         if (!value && p.arg.required !== false) {
-          return handled({ state: { ...state, status: "Type a value first" }, effects: [] });
+          return handled({ state: { ...state, status: say(ctx)("type_value") }, effects: [] });
         }
         const args = { ...p.args, [p.arg.name]: value };
         const base = { ...state, stack: state.stack.slice(0, -1), query: "", active: 0, status: null };

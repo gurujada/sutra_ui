@@ -3,7 +3,7 @@ defmodule SutraUI.InputOTP do
   One-time password and PIN input with individual digit slots.
 
   Handles paste distribution, arrow-key navigation, and backspace movement.
-  Submits via a hidden aggregate input so it works with Phoenix forms. Emits
+  Submits through one unseen input with the whole code so it works with Phoenix forms. Emits
   an optional `on_complete` event when all slots are filled.
 
   ## Examples
@@ -24,18 +24,23 @@ defmodule SutraUI.InputOTP do
 
   ## Form Integration
 
-  The component renders a hidden `<input name="...">` that aggregates the slot
+  The component keeps an unseen `<input name="...">` that aggregates the slot
   values. Use it like any form field:
 
       <.form for={@form} phx-submit="save">
-        <.input_otp id="otp" name={@form[:code].name} value={@form[:code].value}
-          length={6} invalid={@form[:code].errors != []} />
+        <.input_otp field={@form[:code]} label="Code" description="We sent it by email." />
       </.form>
+
+  `field` gives the id, name, value and, once the field was used, its errors. With a `label`,
+  `description` or errors the component draws the same field group as `<.input>`; with none of
+  them it renders the slots alone.
 
   ## Attributes
 
-  * `id` - Required. Unique identifier.
-  * `name` - Required. Hidden input name submitted with the form.
+  * `field` - A form field; gives `id`, `name`, `value` and errors.
+  * `id` - Unique identifier. Required without `field`.
+  * `name` - Input name submitted with the form. Required without `field`.
+  * `label`, `description`, `errors` - The field group around the slots.
   * `value` - Current OTP value. Defaults to `""`.
   * `length` - Number of slots. Defaults to `6`.
   * `groups` - Optional list of group sizes for auto-generated grouped slots.
@@ -55,8 +60,10 @@ defmodule SutraUI.InputOTP do
   ## Accessibility
 
   - Each slot has an `aria-label` ("Digit 1 of 6").
-  - `aria-invalid` is set only when `invalid={true}` — not unconditionally.
-  - First slot sets `autocomplete="one-time-code"` for SMS autofill.
+  - `aria-invalid` is set only when `invalid={true}` or there are errors.
+  - The slots are one `role="group"` named by `label` and described by the description and errors.
+  - First slot sets `autocomplete="one-time-code"`; a code a phone or a password manager puts in
+    one slot is spread over all of them.
   - Arrow keys navigate between slots; Backspace moves to the previous slot.
   """
 
@@ -64,9 +71,17 @@ defmodule SutraUI.InputOTP do
 
   alias Phoenix.LiveView.ColocatedHook
 
-  attr(:id, :string, required: true, doc: "Unique identifier for the OTP input")
-  attr(:name, :string, required: true, doc: "Hidden input name submitted with the form")
-  attr(:value, :string, default: "", doc: "Current OTP value")
+  attr(:field, Phoenix.HTML.FormField,
+    default: nil,
+    doc: "A form field, such as `@form[:code]`; gives the id, name, value and errors"
+  )
+
+  attr(:id, :string, default: nil, doc: "Unique identifier; required without `field`")
+  attr(:name, :string, default: nil, doc: "Posted name; required without `field`")
+  attr(:value, :any, default: nil, doc: "Current OTP value")
+  attr(:label, :string, default: nil, doc: "Visible label; a click focuses the first slot")
+  attr(:description, :string, default: nil, doc: "Help text under the label")
+  attr(:errors, :list, default: [], doc: "Error messages; a `field`'s own are added")
   attr(:length, :integer, default: 6, doc: "Number of OTP slots")
   attr(:groups, :list, default: nil, doc: "Optional group sizes for generated slots")
   attr(:pattern, :string, default: "[0-9]", doc: "Single-character validation regex")
@@ -89,8 +104,68 @@ defmodule SutraUI.InputOTP do
 
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
+  def input_otp(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
+    errors =
+      if Phoenix.Component.used_input?(field),
+        do: Enum.map(field.errors, &SutraUI.Input.translate_error/1),
+        else: []
+
+    assigns
+    |> assign(
+      field: nil,
+      id: assigns.id || field.id,
+      name: assigns.name || field.name,
+      value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
+      errors: assigns.errors ++ errors
+    )
+    |> input_otp()
+  end
+
+  def input_otp(%{id: nil}), do: raise(ArgumentError, "input_otp needs an `id` or a `field`")
+  def input_otp(%{name: nil}), do: raise(ArgumentError, "input_otp needs a `name` or a `field`")
+
+  def input_otp(%{label: nil, description: nil, errors: []} = assigns), do: slots(assigns)
+
   def input_otp(assigns) do
-    chars = assigns.value |> to_string() |> String.graphemes()
+    description_id = assigns.description && "#{assigns.id}-description"
+    error_id = if assigns.errors != [], do: "#{assigns.id}-error"
+    label_id = assigns.label && "#{assigns.id}-label"
+
+    describedby =
+      [assigns.rest[:"aria-describedby"], description_id, error_id]
+      |> Enum.reject(&(&1 in [nil, ""]))
+      |> Enum.join(" ")
+
+    rest =
+      assigns.rest
+      |> Map.put_new(:role, "group")
+      |> then(&if(label_id, do: Map.put_new(&1, :"aria-labelledby", label_id), else: &1))
+      |> then(&if(describedby != "", do: Map.put(&1, :"aria-describedby", describedby), else: &1))
+
+    assigns =
+      assign(assigns,
+        rest: rest,
+        invalid: assigns.invalid or assigns.errors != [],
+        label_id: label_id,
+        description_id: description_id,
+        error_id: error_id
+      )
+
+    ~H"""
+    <div class="fieldset mb-5 gap-1.5">
+      <label :if={@label} id={@label_id} for={"#{@id}-0"} class="label">{@label}</label>
+      <p :if={@description} id={@description_id} class="field-description">{@description}</p>
+      {slots(assigns)}
+      <div :if={@errors != []} id={@error_id}>
+        <SutraUI.FieldError.error :for={msg <- @errors}>{msg}</SutraUI.FieldError.error>
+      </div>
+    </div>
+    """
+  end
+
+  defp slots(assigns) do
+    assigns = assign(assigns, :value, to_string(assigns.value))
+    chars = String.graphemes(assigns.value)
     type = if assigns.mask, do: "password", else: "text"
 
     assigns =
@@ -110,7 +185,18 @@ defmodule SutraUI.InputOTP do
       phx-hook=".InputOTP"
       {@rest}
     >
-      <input type="hidden" name={@name} value={@value} data-otp-value />
+      <%!-- A text input kept out of sight, not type="hidden": LiveView counts a hidden one as used
+           at once, so an empty code would show its error before anyone typed. --%>
+      <input
+        type="text"
+        name={@name}
+        value={@value}
+        hidden
+        tabindex="-1"
+        autocomplete="off"
+        aria-hidden="true"
+        data-otp-value
+      />
       <%= if @group != [] do %>
         <%= for {group, idx} <- Enum.with_index(@group) do %>
           <div class="input-otp-group" role="group">
@@ -181,8 +267,19 @@ defmodule SutraUI.InputOTP do
         },
 
         handleInput(event, index) {
-          const chars = event.target.value.split('');
-          const value = chars.find((c) => this.pattern.test(c)) || '';
+          const allowed = (text) => (text || '').split('').filter((c) => this.pattern.test(c));
+          const typed = allowed(event.data);
+          const all = allowed(event.target.value);
+          const code = typed.length > 1 ? typed : all;
+
+          // A phone or a password manager puts the whole code in one slot: spread it out.
+          if (code.length > 2) {
+            this.fill(code, code.length >= this.slots.length ? 0 : index);
+            return;
+          }
+
+          // Typed over a digit that was there: the new one counts.
+          const value = typed[typed.length - 1] || all[all.length - 1] || '';
           event.target.value = value;
           this.syncHidden();
           if (value && this.slots[index + 1]) { this.slots[index + 1].focus(); this.slots[index + 1].select(); }
@@ -202,10 +299,13 @@ defmodule SutraUI.InputOTP do
         handlePaste(event, index) {
           event.preventDefault();
           const chars = (event.clipboardData || window.clipboardData).getData('text').split('').filter((c) => this.pattern.test(c));
-          chars.forEach((c, o) => { if (this.slots[index + o]) this.slots[index + o].value = c; });
+          if (chars.length) this.fill(chars, index);
+        },
+
+        fill(chars, from) {
+          chars.forEach((c, o) => { if (this.slots[from + o]) this.slots[from + o].value = c; });
           this.syncHidden();
-          const next = Math.min(index + chars.length, this.slots.length - 1);
-          this.slots[next]?.focus();
+          this.slots[Math.min(from + chars.length, this.slots.length - 1)]?.focus();
           this.maybeComplete();
         },
 
@@ -280,12 +380,11 @@ defmodule SutraUI.InputOTP do
       type={@type}
       inputmode="numeric"
       autocomplete={if @index == 0, do: "one-time-code", else: "off"}
-      maxlength="1"
       value={@value}
       placeholder={@placeholder}
       disabled={@disabled}
       aria-invalid={@invalid && "true"}
-      aria-label={"Digit #{@index + 1} of #{@length}"}
+      aria-label={SutraUI.Labels.get(:otp_digit, index: @index + 1, count: @length)}
       data-otp-slot
       data-index={@index}
       {@rest}

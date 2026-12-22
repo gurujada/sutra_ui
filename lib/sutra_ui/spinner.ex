@@ -65,8 +65,8 @@ defmodule SutraUI.Spinner do
   )
 
   attr(:label, :string,
-    default: "Loading",
-    doc: "Accessibility label for screen readers"
+    default: nil,
+    doc: "Accessibility label for screen readers (default \"Loading\")"
   )
 
   attr(:class, :any,
@@ -86,7 +86,7 @@ defmodule SutraUI.Spinner do
     <div
       class={["spinner", @class]}
       role="status"
-      aria-label={@label}
+      aria-label={@label || SutraUI.Labels.get(:loading)}
       {@rest}
     >
       <svg
@@ -107,7 +107,7 @@ defmodule SutraUI.Spinner do
       <span :if={@text != []} class="spinner-text">
         {render_slot(@text)}
       </span>
-      <span :if={@text == []} class="sr-only">{@label}</span>
+      <span :if={@text == []} class="sr-only">{@label || SutraUI.Labels.get(:loading)}</span>
     </div>
     """
   end
@@ -131,8 +131,8 @@ defmodule SutraUI.Spinner do
   )
 
   attr(:label, :string,
-    default: "Loading",
-    doc: "Accessibility label for screen readers"
+    default: nil,
+    doc: "Accessibility label for screen readers (default \"Loading\")"
   )
 
   attr(:class, :any,
@@ -144,7 +144,7 @@ defmodule SutraUI.Spinner do
 
   def spinner_icon(assigns) do
     ~H"""
-    <span role="status" aria-label={@label} {@rest}>
+    <span role="status" aria-label={@label || SutraUI.Labels.get(:loading)} {@rest}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="24"

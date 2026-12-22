@@ -37,13 +37,13 @@ Several Sutra UI components use colocated hooks for interactivity:
 | `dialog` | `.Dialog` | Extracted | Show/hide modal (div-based for screen share compatibility) |
 | `response` | `SutraUI.Response.Response` | Extracted | Smooth text reveal |
 | `carousel` | `.Carousel` | Runtime | Scroll snap, navigation |
-| `command` | `.Command` | Runtime | Command palette behavior |
-| `command_palette` | `.CommandPalette` | Extracted | Command palette (imports `sutra_ui/commands`) |
+| `command` | `.Command` | Runtime | Command menu: filtering and keys |
+| `command_palette` | `.CommandPalette` | Extracted | Command palette, the app's Cmd+K (imports `sutra_ui/commands`) |
 | `context_menu` | `.ContextMenu` | Runtime | Right-click menu behavior |
 | `drawer` | `.Drawer` | Runtime | Drawer open/close state |
 | `dropdown_menu` | `.DropdownMenu` | Runtime | Menu positioning, keyboard nav |
 | `file_upload` | `SutraUI.FileUpload.FileUpload` | Runtime | Drag/drop state when an upload is provided |
-| `hover_card` | `.HoverCard` | Runtime | Delayed hover/focus preview |
+| `hover_card` | `.HoverCard` | Extracted | Delayed hover/focus preview (imports `sutra_ui/fit`) |
 | `input_otp` | `.InputOTP` | Runtime | Paste distribution and keyboard movement |
 | `live_select` | `.LiveSelect` | Runtime | Async search, tags |
 | `popover` | `.Popover` | Runtime | Popover dismissal and positioning |
@@ -152,7 +152,7 @@ no nonce.
 
 - Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `tooltip`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view` and so on.
 - `SutraUI.LiveSelect` is a LiveComponent: pass it on the `live_component` call, `<.live_component module={SutraUI.LiveSelect} id="tags" nonce={@csp_nonce} ... />`.
-- Extracted hooks (`dialog`, `select`, `confirm_host`, `toast_group`, `response`, `command_palette`, the pickers) are bundled into your JavaScript and need no nonce.
+- Extracted hooks (`dialog`, `select`, `confirm_host`, `toast_group`, `response`, `command_palette`, `hover_card`, the pickers) are bundled into your JavaScript and need no nonce.
 
 ### Getting the nonce to LiveViews
 

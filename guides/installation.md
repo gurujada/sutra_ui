@@ -24,7 +24,7 @@ Add `sutra_ui` to your dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:sutra_ui, "~> 0.4.1"}
+    {:sutra_ui, "~> 0.5.0"}
   ]
 end
 ```
@@ -45,6 +45,7 @@ This will:
 
 1. Add `@source` and `@import` lines to your `assets/css/app.css`
 2. Add `use SutraUI` to the `html_helpers` function in your web module
+3. Merge the hooks into the LiveSocket in `assets/js/app.js` (Step 4)
 
 The installer will also warn you if `core_components.ex` still exists (see Step 3).
 
@@ -110,7 +111,7 @@ end
 
 Sutra UI uses Phoenix 1.8+ colocated hooks. Most hooks load at runtime.
 Some components, such as `dialog` and animated `response`, use extracted hooks.
-Merge the generated Sutra UI hooks into your LiveSocket:
+`mix sutra_ui.install` merges the generated Sutra UI hooks into your LiveSocket. By hand:
 
 ```js
 import {hooks as sutraUiHooks} from "phoenix-colocated/sutra_ui"
@@ -161,6 +162,18 @@ controllers, where the group shows the flash only. With the host in place every
 `data-confirm` opens a styled dialog instead of the browser's `confirm()` box. The hooks are
 the extracted ones from Step 4; to catch clicks before the LiveView connects, also call
 `installConfirm()` from `sutra_ui/confirm` in `app.js`.
+
+## Step 4c: Other languages (optional)
+
+The words the components write themselves are English. `SutraUI.Labels` lists them; change them
+once, as fixed words or through Gettext:
+
+```elixir
+# config/config.exs
+config :sutra_ui, labels: %{close: "Cerrar", previous_month: "Mes anterior"}
+# or, translated in each request's locale
+config :sutra_ui, labels: {MyAppWeb.SutraLabels, :label}
+```
 
 ## Step 5: Verify Installation
 

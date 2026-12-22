@@ -1,4 +1,4 @@
-/* sutra_ui dates source-hash:de69a780b95d972e (built by mix assets.build; do not edit) */
+/* sutra_ui dates source-hash:e735ad8529c29f3a (built by mix assets.build; do not edit) */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -185,8 +185,8 @@ function refreshRelative(el, nowMs, locale) {
     return seconds < 0 ? Math.min((-seconds - until + 1) * 1e3, 36e5) : null;
   }
   const style = el.dataset.length === "short" ? "short" : "long";
-  const words = relativeWords(seconds, style, locale);
-  if (el.textContent !== words) el.textContent = words;
+  const words2 = relativeWords(seconds, style, locale);
+  if (el.textContent !== words2) el.textContent = words2;
   return Math.abs(seconds) < HOUR ? FAST_MS : SLOW_MS;
 }
 var Ticker = class {
@@ -236,7 +236,6 @@ if (globalThis.document?.addEventListener) {
 // assets/js/dates/core.js
 var core_exports = {};
 __export(core_exports, {
-  PRESET_LABELS: () => PRESET_LABELS,
   addDays: () => addDays,
   addMonths: () => addMonths,
   addYears: () => addYears,
@@ -248,6 +247,7 @@ __export(core_exports, {
   diffDays: () => diffDays,
   endRefused: () => endRefused,
   fieldTone: () => fieldTone,
+  lengthWords: () => lengthWords,
   monthGrid: () => monthGrid,
   monthNames: () => monthNames,
   moveFocus: () => moveFocus,
@@ -262,6 +262,87 @@ __export(core_exports, {
   weekday: () => weekday,
   weekdayNames: () => weekdayNames
 });
+
+// assets/js/shared/labels.js
+function labels(defaults, json2) {
+  let own = {};
+  try {
+    own = JSON.parse(json2 || "{}") ?? {};
+  } catch {
+  }
+  return (key, values = {}) => String(own[key] ?? defaults[key] ?? key).replace(/%\{(\w+)\}/g, (mark, name) => name in values ? String(values[name]) : mark);
+}
+
+// assets/js/dates/labels.js
+var ENGLISH = {
+  previous_month: "Previous month",
+  next_month: "Next month",
+  previous_year: "Previous year",
+  next_year: "Next year",
+  previous_years: "Previous years",
+  next_years: "Next years",
+  month_button: "Month, %{month}",
+  year_button: "Year, %{year}",
+  months_of: "Months of %{year}",
+  years: "Years",
+  times: "Times",
+  presets: "Presets",
+  day: "Day",
+  month: "Month",
+  year: "Year",
+  hour: "Hour",
+  minute: "Minute",
+  empty_segment: "Empty",
+  day_placeholder: "dd",
+  month_placeholder: "mm",
+  year_placeholder: "yyyy",
+  hour_placeholder: "hh",
+  minute_placeholder: "mm",
+  date: "Date",
+  time: "Time",
+  range: "Range",
+  date_and_time: "Date and time",
+  date_part: "%{label}, date",
+  time_part: "%{label}, time",
+  start_date: "%{label}, start date",
+  end_date: "%{label}, end date",
+  choose_date: "Choose date",
+  choose_dates: "Choose dates",
+  choose_time: "Choose time",
+  choose_a_date: "Choose a date",
+  choose_a_range: "Choose a range of days",
+  choose_a_time: "Choose a time",
+  pick_first_day: "Pick the first day",
+  pick_last_day: "%{start}, pick the last day",
+  one_day: "1 day",
+  days: "%{count} days",
+  your_time: "your time",
+  not_before: "Not before %{date}",
+  not_after: "Not after %{date}",
+  day_unavailable: "Not available",
+  weekday_unavailable: "Not available on this weekday",
+  range_reversed: "The end is before the start",
+  at_least_days: "At least %{count} days",
+  at_most_days: "At most %{count} days",
+  every_minutes: "Every %{count} minutes",
+  clock_gap: "%{time} does not exist on %{day} in %{zone}: clocks jump forward (%{before} to %{after}). Pick another time.",
+  clock_twice: "%{time} happens twice on %{day} in %{zone}: clocks go back. Which one?",
+  preset_today: "Today",
+  preset_tomorrow: "Tomorrow",
+  preset_next_monday: "Next Monday",
+  preset_end_of_week: "End of week",
+  preset_end_of_month: "End of month",
+  preset_last_7_days: "Last 7 days",
+  preset_last_30_days: "Last 30 days",
+  preset_this_week: "This week",
+  preset_this_month: "This month",
+  preset_last_month: "Last month",
+  close: "Close"
+};
+var words = (json2) => labels(ENGLISH, json2);
+var english = words();
+
+// assets/js/dates/core.js
 var pad = (n, width = 2) => String(n).padStart(width, "0");
 function parse(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ""));
@@ -326,41 +407,30 @@ function checkTime(rules, hhmm) {
   const [h2, m] = hhmm.split(":").map(Number);
   return (h2 * 60 + m) % step2 === 0 ? null : "step";
 }
-function reasonWords(reason, rules) {
+function reasonWords(reason, rules, t = english) {
   switch (reason) {
     case "before_min":
-      return `Not before ${shortDate(rules.min)}`;
+      return t("not_before", { date: shortDate(rules.min) });
     case "after_max":
-      return `Not after ${shortDate(rules.max)}`;
+      return t("not_after", { date: shortDate(rules.max) });
     case "disabled_date":
-      return "Not available";
+      return t("day_unavailable");
     case "disabled_weekday":
-      return "Not available on this weekday";
+      return t("weekday_unavailable");
     case "reversed":
-      return "The end is before the start";
+      return t("range_reversed");
     case "too_short":
-      return `At least ${rules.minLength} days`;
+      return t("at_least_days", { count: rules.minLength });
     case "too_long":
-      return `At most ${rules.maxLength} days`;
+      return t("at_most_days", { count: rules.maxLength });
     case "step":
-      return `Every ${rules.step} minutes`;
+      return t("every_minutes", { count: rules.step });
     default:
       return "";
   }
 }
+var lengthWords = (count, t = english) => count === 1 ? t("one_day") : t("days", { count });
 var shortDate = (iso) => formatDay(iso, "date");
-var PRESET_LABELS = {
-  today: "Today",
-  tomorrow: "Tomorrow",
-  next_monday: "Next Monday",
-  end_of_week: "End of week",
-  end_of_month: "End of month",
-  last_7_days: "Last 7 days",
-  last_30_days: "Last 30 days",
-  this_week: "This week",
-  this_month: "This month",
-  last_month: "Last month"
-};
 function presetValue(key, today, weekStart = 1) {
   const { y, m } = parse(today);
   switch (key) {
@@ -490,29 +560,30 @@ function shownRange(state) {
   return start && end ? { start, end, drawing: false } : start ? { start, end: start, drawing: false } : null;
 }
 function summary(state) {
+  const { t = english } = state;
   const range = shownRange(state);
   if (state.mode === "range") {
-    if (!range) return "Pick the first day";
-    const length = rangeLength(range.start, range.end);
-    if (state.pending && !state.hover) return `${formatDay(range.start)}, pick the last day`;
-    return `${formatDay(range.start)} \u2013 ${formatDay(range.end)} \xB7 ${length} ${length === 1 ? "day" : "days"}`;
+    if (!range) return t("pick_first_day");
+    if (state.pending && !state.hover) return t("pick_last_day", { start: formatDay(range.start) });
+    return `${formatDay(range.start)} \u2013 ${formatDay(range.end)} \xB7 ${lengthWords(rangeLength(range.start, range.end), t)}`;
   }
   return state.selected.start ? dayLabel(state.selected.start) : "";
 }
 function renderCalendar(state, cb) {
+  const { t = english } = state;
   const root = h("div", { class: "dp-cal", "data-view": state.view });
   const names = monthNames(state.locale);
   const title = `${names[state.m - 1]} ${state.y}`;
-  const navLabel = state.view === "days" ? ["Previous month", "Next month"] : state.view === "months" ? ["Previous year", "Next year"] : ["Previous years", "Next years"];
+  const unit = { days: "month", months: "year", years: "years" }[state.view];
   const step2 = state.view === "days" ? 1 : state.view === "months" ? 12 : 144;
   root.append(
     h("div", { class: "dp-cal-head" }, [
-      navButton(navLabel[0], ICONS.prev, () => cb.nav(-step2)),
+      navButton(t(`previous_${unit}`), ICONS.prev, () => cb.nav(-step2)),
       h("div", { class: "dp-cal-title", "aria-live": "polite" }, [
-        h("button", { type: "button", class: "dp-title-btn", "data-pick": "month", "aria-label": `Month, ${names[state.m - 1]}`, text: names[state.m - 1], "aria-expanded": state.view === "months" }),
-        h("button", { type: "button", class: "dp-title-btn", "data-pick": "year", "aria-label": `Year, ${state.y}`, text: String(state.y), "aria-expanded": state.view === "years" })
+        h("button", { type: "button", class: "dp-title-btn", "data-pick": "month", "aria-label": t("month_button", { month: names[state.m - 1] }), text: names[state.m - 1], "aria-expanded": state.view === "months" }),
+        h("button", { type: "button", class: "dp-title-btn", "data-pick": "year", "aria-label": t("year_button", { year: state.y }), text: String(state.y), "aria-expanded": state.view === "years" })
       ]),
-      navButton(navLabel[1], ICONS.next, () => cb.nav(step2))
+      navButton(t(`next_${unit}`), ICONS.next, () => cb.nav(step2))
     ])
   );
   root.querySelector('[data-pick="month"]').addEventListener("click", () => cb.view(state.view === "months" ? "days" : "months"));
@@ -531,7 +602,7 @@ var todayParts = (state) => parse(state.today);
 var thisMonth = (state, month) => todayParts(state).y === state.y && todayParts(state).m === month;
 function monthList(state, cb) {
   const short = monthNames(state.locale, "short");
-  const list = h("div", { class: "dp-months", role: "group", "aria-label": `Months of ${state.y}` });
+  const list = h("div", { class: "dp-months", role: "group", "aria-label": (state.t ?? english)("months_of", { year: state.y }) });
   short.forEach((name, i) => {
     const b = h("button", { type: "button", class: "dp-cell", "data-current": i + 1 === state.m, "data-today": thisMonth(state, i + 1), "aria-current": thisMonth(state, i + 1) ? "date" : null, "aria-pressed": i + 1 === state.m, text: name });
     b.addEventListener("click", () => cb.month(i + 1));
@@ -540,7 +611,7 @@ function monthList(state, cb) {
   return list;
 }
 function yearList(state, cb) {
-  const list = h("div", { class: "dp-years", role: "group", "aria-label": "Years" });
+  const list = h("div", { class: "dp-years", role: "group", "aria-label": (state.t ?? english)("years") });
   for (let i = 0; i < 12; i++) {
     const year = state.yearPage + i;
     const b = h("button", { type: "button", class: "dp-cell", "data-current": year === state.y, "data-today": year === todayParts(state).y, "aria-current": year === todayParts(state).y ? "date" : null, "aria-pressed": year === state.y, text: String(year) });
@@ -578,7 +649,7 @@ function dayGrid(state, cb, title) {
         "data-refused": !!reason,
         "aria-disabled": reason ? "true" : null,
         "aria-current": iso === state.today ? "date" : null,
-        "aria-label": dayLabel(iso) + (reason ? `, ${reasonWords(reason, state.rules).toLowerCase()}` : ""),
+        "aria-label": dayLabel(iso) + (reason ? `, ${reasonWords(reason, state.rules, state.t).toLowerCase()}` : ""),
         text: String(d)
       });
       button.addEventListener("click", () => !reason && cb.pick(iso));
@@ -681,21 +752,20 @@ function parseTimeText(text) {
 }
 
 // assets/js/dates/fields.js
-function dateParts(locale) {
+function dateParts(locale, t = english) {
   const { order, separator } = localeOrder(locale);
-  const labels = { day: ["Day", "dd"], month: ["Month", "mm"], year: ["Year", "yyyy"] };
   return {
     separator,
-    parts: order.map((key) => ({ key, spec: SPECS[key], label: labels[key][0], placeholder: labels[key][1] }))
+    parts: order.map((key) => ({ key, spec: SPECS[key], label: t(key), placeholder: t(`${key}_placeholder`) }))
   };
 }
-function timeParts(stepMinutes = 1) {
+function timeParts(stepMinutes = 1, t = english) {
   return [
-    { key: "hour", spec: SPECS.hour, label: "Hour", placeholder: "hh" },
-    { key: "minute", spec: { ...SPECS.minute, step: stepMinutes }, label: "Minute", placeholder: "mm" }
+    { key: "hour", spec: SPECS.hour, label: t("hour"), placeholder: t("hour_placeholder") },
+    { key: "minute", spec: { ...SPECS.minute, step: stepMinutes }, label: t("minute"), placeholder: t("minute_placeholder") }
   ];
 }
-function segmentGroup({ parts, separator, label, disabled = false, onEdit, parsePaste }) {
+function segmentGroup({ parts, separator, label, disabled = false, onEdit, parsePaste, t = english }) {
   const values = Object.fromEntries(parts.map((p) => [p.key, null]));
   const root = h("div", { class: "dp-field", role: "group", "aria-label": label });
   const inputs = [];
@@ -706,7 +776,7 @@ function segmentGroup({ parts, separator, label, disabled = false, onEdit, parse
     input.value = display(spec, values[key]);
     input.setAttribute("aria-valuenow", values[key] === null ? "" : String(values[key]));
     if (values[key] === null) input.removeAttribute("aria-valuenow");
-    input.setAttribute("aria-valuetext", values[key] === null ? "Empty" : input.value);
+    input.setAttribute("aria-valuetext", values[key] === null ? t("empty_segment") : input.value);
   };
   const links = { after: null };
   const focusAt = (index) => {
@@ -872,19 +942,19 @@ function nearest(options, hhmm) {
   const target = minutes(hhmm || "09:00");
   return options.reduce((best, t) => Math.abs(minutes(t) - target) < Math.abs(minutes(best) - target) ? t : best, options[0]);
 }
-function renderTimes(options, selected, active, idBase, onPick) {
-  const list = h("div", { class: "dp-times", role: "listbox", id: `${idBase}-times`, "aria-label": "Times" });
-  options.forEach((t, i) => {
+function renderTimes(options, selected, active, idBase, onPick, t = english) {
+  const list = h("div", { class: "dp-times", role: "listbox", id: `${idBase}-times`, "aria-label": t("times") });
+  options.forEach((time, i) => {
     const option = h("div", {
       role: "option",
       id: `${idBase}-time-${i}`,
       class: "dp-time",
-      "data-value": t,
-      "data-active": t === active,
-      "aria-selected": t === selected ? "true" : "false",
-      text: t
+      "data-value": time,
+      "data-active": time === active,
+      "aria-selected": time === selected ? "true" : "false",
+      text: time
     });
-    option.addEventListener("click", () => onPick(t));
+    option.addEventListener("click", () => onPick(time));
     list.append(option);
   });
   return list;
@@ -1014,6 +1084,7 @@ var Picker = class {
   config() {
     const d = this.el.dataset;
     this.kind = d.kind;
+    this.t = words(d.labels);
     this.zone = d.zone || "Etc/UTC";
     this.locale = d.locale || "en-GB";
     this.nameLocale = pageLocale();
@@ -1022,7 +1093,7 @@ var Picker = class {
     this.presets = json(d.presets, []);
     this.label = d.label || "";
     this.step = Number(d.step) || 1;
-    this.hintLabel = d.hintLabel || "your time";
+    this.hintLabel = d.hintLabel || this.t("your_time");
     this.idBase = this.el.id.replace(/-wrapper$/, "");
     this.today = this.rules.today || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
     this.disabled = this.el.hasAttribute("data-disabled");
@@ -1040,9 +1111,10 @@ var Picker = class {
     this.config();
     this.refs();
     this.ui.replaceChildren();
-    const dateOrder = dateParts(this.locale);
+    const dateOrder = dateParts(this.locale, this.t);
     const onDate = (key) => (values) => this.edited(key, values);
     const dateGroup = (key, label) => segmentGroup({
+      t: this.t,
       parts: dateOrder.parts,
       separator: dateOrder.separator,
       label,
@@ -1054,9 +1126,10 @@ var Picker = class {
       }
     });
     const timeGroup = () => segmentGroup({
-      parts: timeParts(this.step),
+      t: this.t,
+      parts: timeParts(this.step, this.t),
       separator: ":",
-      label: `${this.label || "Time"}, time`,
+      label: this.t("time_part", { label: this.label || this.t("time") }),
       disabled: this.disabled,
       onEdit: (values) => this.edited("time", values),
       parsePaste: (text) => {
@@ -1067,11 +1140,11 @@ var Picker = class {
     this.groups = {};
     const control = h("div", { class: "dp-control" });
     if (this.kind === "date") {
-      this.groups.date = dateGroup("date", this.label || "Date");
+      this.groups.date = dateGroup("date", this.label || this.t("date"));
       control.append(this.groups.date.root);
     } else if (this.kind === "range") {
-      this.groups.start = dateGroup("start", `${this.label || "Range"}, start date`);
-      this.groups.end = dateGroup("end", `${this.label || "Range"}, end date`);
+      this.groups.start = dateGroup("start", this.t("start_date", { label: this.label || this.t("range") }));
+      this.groups.end = dateGroup("end", this.t("end_date", { label: this.label || this.t("range") }));
       this.length = h("span", { class: "dp-length", "aria-live": "polite" });
       this.groups.start.links.after = this.groups.end;
       const to = h("span", { class: "dp-to" }, [h("span", { class: "dp-dash", "aria-hidden": "true", text: "\u2013" }), this.groups.end.root]);
@@ -1080,7 +1153,7 @@ var Picker = class {
       this.groups.time = timeGroup();
       control.append(this.groups.time.root);
     } else {
-      this.groups.date = dateGroup("date", `${this.label || "Date and time"}, date`);
+      this.groups.date = dateGroup("date", this.t("date_part", { label: this.label || this.t("date_and_time") }));
       this.groups.time = timeGroup();
       this.groups.date.links.after = this.groups.time;
       control.append(this.groups.date.root, h("span", { class: "dp-dash", "aria-hidden": "true", text: "\xB7" }), this.groups.time.root);
@@ -1094,7 +1167,7 @@ var Picker = class {
         "aria-haspopup": "dialog",
         "aria-expanded": "false",
         "aria-controls": `${this.idBase}-popover`,
-        "aria-label": isTime ? "Choose time" : this.kind === "range" ? "Choose dates" : "Choose date",
+        "aria-label": this.t(isTime ? "choose_time" : this.kind === "range" ? "choose_dates" : "choose_date"),
         disabled: this.disabled
       }, [icon(isTime ? ICONS.clock : ICONS.calendar)]);
       this.opener.addEventListener("click", () => this.isOpen ? this.close(true) : this.open());
@@ -1110,7 +1183,7 @@ var Picker = class {
         id: `${this.idBase}-popover`,
         class: "dp-popover",
         role: "dialog",
-        "aria-label": this.kind === "time" ? "Choose a time" : this.kind === "range" ? "Choose a range of days" : "Choose a date",
+        "aria-label": this.t(this.kind === "time" ? "choose_a_time" : this.kind === "range" ? "choose_a_range" : "choose_a_date"),
         "aria-hidden": "true",
         "data-kind": this.kind
       });
@@ -1263,7 +1336,7 @@ var Picker = class {
     if (this.kind === "range") {
       const [a, b] = [dateIso("start"), dateIso("end")];
       reason = a && b ? checkRange(rules, a, b) : a && checkDate(rules, a) || b && checkDate(rules, b) || null;
-      this.length.textContent = a && b && rangeLength(a, b) >= 1 ? `${rangeLength(a, b)} ${rangeLength(a, b) === 1 ? "day" : "days"}` : "";
+      this.length.textContent = a && b && rangeLength(a, b) >= 1 ? lengthWords(rangeLength(a, b), this.t) : "";
     } else if (this.kind === "time") {
       const t = this.timeOf(this.groups.time.values);
       reason = t ? checkTime(rules, t) : null;
@@ -1276,7 +1349,7 @@ var Picker = class {
       }
     }
     this.reason = reason;
-    this.reasonText = reason ? reasonWords(reason, rules) : "";
+    this.reasonText = reason ? reasonWords(reason, rules, this.t) : "";
     const source = this.main || this.startInput;
     const server = source?.getAttribute("aria-invalid") === "true";
     const described = [source?.getAttribute("aria-describedby"), `${this.idBase}-note`].filter(Boolean).join(" ");
@@ -1305,7 +1378,7 @@ var Picker = class {
       } else if (r.kind === "gap") {
         const day = formatDay(toISO(r.wall.y, r.wall.m, r.wall.d));
         parts.push(
-          h("span", { class: "dp-clock", role: "alert", "data-clock": "gap", text: `${wallText(r.wall)} does not exist on ${day} in ${this.zone}: clocks jump forward (${shownOffset(r.before)} to ${shownOffset(r.after)}). Pick another time.` })
+          h("span", { class: "dp-clock", role: "alert", "data-clock": "gap", text: this.t("clock_gap", { time: wallText(r.wall), day, zone: this.zone, before: shownOffset(r.before), after: shownOffset(r.after) }) })
         );
       } else if (r.kind === "ambiguous") {
         const day = formatDay(toISO(r.wall.y, r.wall.m, r.wall.d));
@@ -1318,7 +1391,7 @@ var Picker = class {
           h("span", { class: "dp-choice", role: "alert", "data-clock": "ambiguous" }, [
             icon(ICONS.warning),
             h("span", { class: "dp-choice-body" }, [
-              h("span", { text: `${wallText(r.wall)} happens twice on ${day} in ${this.zone}: clocks go back. Which one?` }),
+              h("span", { text: this.t("clock_twice", { time: wallText(r.wall), day, zone: this.zone }) }),
               h("span", { class: "dp-choice-buttons" }, [choose(r.first), choose(r.second)])
             ])
           ])
@@ -1351,6 +1424,7 @@ var Picker = class {
     this.popupState = {
       mode: range ? "range" : "single",
       view: "days",
+      t: this.t,
       y: p.y,
       m: p.m,
       yearPage: p.y - 5,
@@ -1418,9 +1492,9 @@ var Picker = class {
   renderPopup(focusDay = false) {
     const children = [
       h("div", { class: "dp-sheet-head" }, [
-        h("span", { class: "dp-sheet-title", text: this.label || (this.kind === "time" ? "Choose a time" : "Choose a date") }),
+        h("span", { class: "dp-sheet-title", text: this.label || this.t(this.kind === "time" ? "choose_a_time" : "choose_a_date") }),
         (() => {
-          const b = h("button", { type: "button", class: "dp-sheet-close", "aria-label": "Close" }, [icon(ICONS.close, "dp-icon dp-icon-lg")]);
+          const b = h("button", { type: "button", class: "dp-sheet-close", "aria-label": this.t("close") }, [icon(ICONS.close, "dp-icon dp-icon-lg")]);
           b.addEventListener("click", () => this.close(true));
           return b;
         })()
@@ -1429,7 +1503,7 @@ var Picker = class {
     if (this.kind === "time") {
       const options = timeOptions(this.step);
       children.push(
-        renderTimes(options, this.main.value || null, this.timeState.active, this.idBase, (t) => this.pickTime(t))
+        renderTimes(options, this.main.value || null, this.timeState.active, this.idBase, (time) => this.pickTime(time), this.t)
       );
     } else {
       const presets = this.presetRow();
@@ -1515,12 +1589,12 @@ var Picker = class {
   presetRow() {
     const items = this.presets.map((p) => {
       const key = typeof p === "string" ? p : p.key;
-      const label = p.label || PRESET_LABELS[key] || key;
+      const label = p.label || key;
       const value = p.value ?? presetValue(key, this.today, this.weekStart);
       return { key, label, value, custom: p.value !== void 0 };
     }).filter((p) => p.value !== null && p.value !== void 0);
     if (!items.length) return null;
-    const row = h("div", { class: "dp-presets", role: "group", "aria-label": "Presets" });
+    const row = h("div", { class: "dp-presets", role: "group", "aria-label": this.t("presets") });
     for (const p of items) {
       const range = typeof p.value === "object";
       const wantsRange = this.kind === "range";

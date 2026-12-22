@@ -135,7 +135,7 @@ defmodule SutraUI.Table do
         </tbody>
       </.table>
   """
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id),
@@ -168,7 +168,7 @@ defmodule SutraUI.Table do
       </.data_table>
   """
   attr(:rows, :list, required: true, doc: "The list of data to display")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id),
@@ -179,7 +179,7 @@ defmodule SutraUI.Table do
 
   slot :col, required: true, doc: "Columns to display" do
     attr(:label, :string, required: true, doc: "Column header label")
-    attr(:class, :string, doc: "Additional CSS classes for cells in this column")
+    attr(:class, :any, doc: "Additional CSS classes for cells in this column")
   end
 
   slot :action, doc: "Optional action column" do

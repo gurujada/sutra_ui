@@ -82,7 +82,7 @@ defmodule SutraUI.StepperWizard do
         orientation={@orientation}
         variant={@variant}
         class={["stepper-wizard-nav", @nav_class]}
-        aria-label="Steps"
+        aria-label={SutraUI.Labels.get(:steps)}
       >
         <:step :for={step <- @steps.items} state={step.state} icon={step.icon}>
           <span

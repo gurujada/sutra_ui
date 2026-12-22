@@ -6,8 +6,9 @@ defmodule SutraUI.HoverCard do
   configurable delay, hides after a close delay. Useful for user profiles,
   item previews, or any contextual detail that shouldn't require a click.
 
-  Reuses the shared `[data-popover]` positioning system — same `data-side` and
-  `data-align` semantics as `Popover` and `Tooltip`.
+  Placed like `SutraUI.Popover`: on the wanted `side`, flipped and shifted to stay on screen,
+  and never clipped by a scrolling ancestor. The hook is extracted: merge the generated
+  `phoenix-colocated/sutra_ui` hooks into your LiveSocket, as for `SutraUI.Dialog`.
 
   ## Examples
 
@@ -27,8 +28,8 @@ defmodule SutraUI.HoverCard do
       <.hover_card id="release-card" side="top" align="start">
         <:trigger>Release notes</:trigger>
         <div>
-          <p class="font-medium">v0.4.0</p>
-          <p class="text-sm text-muted-foreground">New display primitives.</p>
+          <p class="font-medium">v0.5.0</p>
+          <p class="text-sm text-muted-foreground">Date pickers and a command palette.</p>
         </div>
       </.hover_card>
 
@@ -84,7 +85,7 @@ defmodule SutraUI.HoverCard do
   slot(:trigger, required: true, doc: "Trigger content (hover/focus target)")
   slot(:inner_block, required: true, doc: "Hover card content")
 
-  attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
+  attr(:nonce, :string, default: nil, doc: "Unused: the hook is bundled with your JavaScript")
 
   def hover_card(assigns) do
     ~H"""
@@ -117,82 +118,72 @@ defmodule SutraUI.HoverCard do
       </div>
     </div>
 
-    <script :type={ColocatedHook} name=".HoverCard" runtime nonce={@nonce}>
-      {
+    <script :type={ColocatedHook} name=".HoverCard">
+      import {fit} from "sutra_ui/fit"
+
+      export default {
         mounted() {
           this.trigger = this.el.querySelector('.hover-card-trigger');
           this.content = this.el.querySelector('.hover-card-content');
-          this.openDelay = Number(this.el.dataset.openDelay || 150);
-          this.closeDelay = Number(this.el.dataset.closeDelay || 100);
-          this.focusableSelector = 'a,button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
-          if (!this.trigger.querySelector(this.focusableSelector)) {
-            this.trigger.setAttribute('tabindex', '0');
+          this.side = this.content.dataset.side;
+
+          if (!this.trigger.querySelector('a,button,input,select,textarea,[tabindex]:not([tabindex="-1"])')) {
+            this.js().setAttribute(this.trigger, 'tabindex', '0');
           }
 
           this.open = () => {
-            clearTimeout(this.closeTimer);
-            this.openTimer = setTimeout(() => {
-              this.trigger.setAttribute('aria-expanded', 'true');
-              this.content.setAttribute('aria-hidden', 'false');
-              if (this.content.dataset.side === 'auto') this.calculatePosition();
-            }, this.openDelay);
+            this.clear();
+            this.timer = setTimeout(() => {
+              this.toggle(true);
+              this.refit();
+            }, Number(this.el.dataset.openDelay));
           };
-
           this.close = () => {
-            clearTimeout(this.openTimer);
-            this.closeTimer = setTimeout(() => {
-              this.trigger.setAttribute('aria-expanded', 'false');
-              this.content.setAttribute('aria-hidden', 'true');
-            }, this.closeDelay);
+            this.clear();
+            this.timer = setTimeout(() => this.toggle(false), Number(this.el.dataset.closeDelay));
           };
-
-          this.handleEscape = (e) => {
-            if (e.key === 'Escape' && this.content.getAttribute('aria-hidden') === 'false') {
-              this.close();
+          this.onKey = (e) => {
+            if (e.key === 'Escape' && this.isOpen()) {
+              this.clear();
+              this.toggle(false);
             }
+          };
+          this.refit = () => {
+            if (this.isOpen() && !fit(this.content, this.trigger, this.side)) this.toggle(false);
           };
 
           this.el.addEventListener('mouseenter', this.open);
           this.el.addEventListener('mouseleave', this.close);
           this.el.addEventListener('focusin', this.open);
           this.el.addEventListener('focusout', this.close);
-          this.el.addEventListener('keydown', this.handleEscape);
+          document.addEventListener('keydown', this.onKey);
+          window.addEventListener('resize', this.refit);
+          window.addEventListener('scroll', this.refit, { capture: true, passive: true });
+        },
+
+        updated() {
+          this.refit();
         },
 
         destroyed() {
-          clearTimeout(this.openTimer);
-          clearTimeout(this.closeTimer);
-          this.el.removeEventListener('mouseenter', this.open);
-          this.el.removeEventListener('mouseleave', this.close);
-          this.el.removeEventListener('focusin', this.open);
-          this.el.removeEventListener('focusout', this.close);
-          this.el.removeEventListener('keydown', this.handleEscape);
+          this.clear();
+          document.removeEventListener('keydown', this.onKey);
+          window.removeEventListener('resize', this.refit);
+          window.removeEventListener('scroll', this.refit, { capture: true });
         },
 
-        calculatePosition() {
-          const rect = this.trigger.getBoundingClientRect();
-          const contentHeight = this.content.offsetHeight;
-          const contentWidth = this.content.offsetWidth;
-          const padding = 8;
+        clear() {
+          clearTimeout(this.timer);
+        },
 
-          const spaceTop = rect.top;
-          const spaceBottom = window.innerHeight - rect.bottom;
-          const spaceLeft = rect.left;
-          const spaceRight = window.innerWidth - rect.right;
+        isOpen() {
+          return this.content.getAttribute('aria-hidden') === 'false';
+        },
 
-          let side = 'bottom';
-
-          if (spaceBottom >= contentHeight + padding) {
-            side = 'bottom';
-          } else if (spaceTop >= contentHeight + padding) {
-            side = 'top';
-          } else if (spaceRight >= contentWidth + padding) {
-            side = 'right';
-          } else if (spaceLeft >= contentWidth + padding) {
-            side = 'left';
-          }
-
-          this.content.setAttribute('data-side', side);
+        // Sticky, so a patch from the server leaves an open card open.
+        toggle(open) {
+          this.js().setAttribute(this.trigger, 'aria-expanded', String(open));
+          this.js().setAttribute(this.content, 'aria-hidden', String(!open));
         }
       }
     </script>

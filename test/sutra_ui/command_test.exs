@@ -338,4 +338,9 @@ defmodule SutraUI.CommandTest do
       assert html =~ "phx-hook"
     end
   end
+
+  test "a palette icon keeps its size whatever the icon class sets" do
+    css = File.read!("priv/static/sutra_ui.css")
+    assert css =~ ~r/\.command-palette-icon \{\s*@apply size-4! /
+  end
 end

@@ -21,7 +21,7 @@ defmodule SutraUI.Commands.Test do
   import Phoenix.LiveViewTest
 
   @doc "The actions the palette lists now (what the page's `data-actions` carries)."
-  @spec actions(Phoenix.LiveViewTest.View.t()) :: [map()]
+  @spec actions(%Phoenix.LiveViewTest.View{}) :: [map()]
   def actions(view) do
     html = render(view)
 
@@ -57,7 +57,7 @@ defmodule SutraUI.Commands.Test do
   @doc """
   Searches a server source and returns its results (actions), waiting for the search task.
   """
-  @spec search(Phoenix.LiveViewTest.View.t(), atom() | String.t(), String.t(), keyword()) :: [
+  @spec search(%Phoenix.LiveViewTest.View{}, atom() | String.t(), String.t(), keyword()) :: [
           map()
         ]
   def search(view, source, query, opts \\ []) do
@@ -87,7 +87,7 @@ defmodule SutraUI.Commands.Test do
   Runs a server action by id with arguments, as the palette does. Returns `:ok` or
   `{:error, message}` (not found, disabled, not allowed, or an invalid argument).
   """
-  @spec run(Phoenix.LiveViewTest.View.t(), String.t(), map()) :: :ok | {:error, String.t()}
+  @spec run(%Phoenix.LiveViewTest.View{}, String.t(), map()) :: :ok | {:error, String.t()}
   def run(view, id, args \\ %{}) do
     args = Map.new(args, fn {key, value} -> {to_string(key), value} end)
     render_hook(view, "sutra-ui:command-run", %{"id" => id, "args" => args})

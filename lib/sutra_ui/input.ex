@@ -352,7 +352,8 @@ defmodule SutraUI.Input do
     """
   end
 
-  # Select input - SutraUI.Select: a real <select> with the styled list on top
+  # Select input - SutraUI.Select: a real <select> with the styled list on top (the <select>
+  # alone when there is neither `id` nor `name`: the list needs an id for its hook)
   def input(%{type: "select"} = assigns) do
     assigns =
       assigns
@@ -376,7 +377,7 @@ defmodule SutraUI.Input do
         prompt={@prompt}
         multiple={@multiple}
         searchable={@searchable}
-        native={@native}
+        native={@native || is_nil(@id)}
         label={@label}
         class={@class}
         aria-invalid={@errors != [] && "true"}
@@ -392,9 +393,11 @@ defmodule SutraUI.Input do
 
   # Date, time and (with a `zone`) datetime-local inputs - the SutraUI.DatePicker pickers. The
   # picker draws the same field group, so it is not wrapped again. `native` keeps the browser's
-  # own control, and so does a datetime-local without a zone (a wall time needs a place).
-  def input(%{type: type, native: false} = assigns)
-      when type in ["date", "time"] or (type == "datetime-local" and assigns.zone != nil) do
+  # own control, and so does a datetime-local without a zone (a wall time needs a place). An input
+  # with neither `id` nor `name` stays native too: a picker needs an id for its hook.
+  def input(%{type: type, native: false, id: id, name: name} = assigns)
+      when (id != nil or name != nil) and
+             (type in ["date", "time"] or (type == "datetime-local" and assigns.zone != nil)) do
     assigns =
       assigns
       |> assign(
@@ -468,7 +471,7 @@ defmodule SutraUI.Input do
     ~H"""
     <div class="fieldset mb-5 gap-1.5">
       <label>
-        <span :if={@label} class="label mb-1">{@label}</span>
+        <span :if={@label} class="label mb-1.5">{@label}</span>
         <p :if={@description} id={@description_id} class="field-description mb-1.5">
           {@description}
         </p>
@@ -540,9 +543,9 @@ defmodule SutraUI.Input do
     ~H"""
     <div class="fieldset mb-5 gap-1.5">
       <label :if={@label}>
-        <span class="label mb-1">{@label}</span>
+        <span class="label">{@label}</span>
       </label>
-      <p :if={@description} id={@description_id} class="field-description mb-1.5">
+      <p :if={@description} id={@description_id} class="field-description">
         {@description}
       </p>
       <SutraUI.Slider.slider
@@ -567,7 +570,7 @@ defmodule SutraUI.Input do
     ~H"""
     <div class="fieldset mb-5 gap-1.5">
       <label>
-        <span :if={@label} class="label mb-1">{@label}</span>
+        <span :if={@label} class="label mb-1.5">{@label}</span>
         <p :if={@description} id={@description_id} class="field-description mb-1.5">
           {@description}
         </p>

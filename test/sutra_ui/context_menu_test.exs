@@ -214,4 +214,10 @@ defmodule SutraUI.ContextMenuTest do
       refute html =~ ~s(data-popover)
     end
   end
+
+  test "open state is set with LiveView's sticky attributes, so a patch leaves the menu open" do
+    source = File.read!("lib/sutra_ui/context_menu.ex")
+    refute source =~ ~r/(trigger|popover|content)\.setAttribute\('aria-/
+    assert source =~ "this.js().setAttribute(el, name, value)"
+  end
 end

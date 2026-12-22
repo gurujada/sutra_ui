@@ -121,7 +121,9 @@
     color-scheme: dark;
 }
 
-@theme {
+/* `inline`: the colour utilities read `var(--primary)` where they are used, so a theme scoped to
+   an element (a `.theme-x` class that sets the variables) reaches them. */
+@theme inline {
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
@@ -187,6 +189,7 @@
     body {
         @apply bg-background text-foreground overscroll-none antialiased;
     }
+
     .scrollbar {
         scrollbar-width: thin;
         scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -201,6 +204,13 @@
             background: var(--scrollbar-thumb);
             border-radius: var(--scrollbar-radius);
         }
+    }
+    /* The theme switcher sets this for one frame: colours change at once, not with each
+       element's transition. */
+    [data-theme-switching] *,
+    [data-theme-switching] *::before,
+    [data-theme-switching] *::after {
+        transition: none !important;
     }
 }
 
@@ -230,7 +240,7 @@
         }
 
         .stepper-connector {
-            @apply mt-2 w-px flex-1 min-h-4 bg-border;
+            @apply ms-0 mt-2 w-px flex-1 min-h-4 bg-border;
         }
 
         .stepper-content {
@@ -380,42 +390,59 @@
     }
 }
 
-/* Timeline */
+/* Timeline and Activity: one list look (marker, line, text). Activity adds a status. */
 @layer components {
-    .timeline {
-        @apply flex flex-col;
+    .timeline,
+    .activity {
+        @apply m-0 flex list-none flex-col p-0;
     }
 
-    .timeline-item {
-        @apply relative flex gap-4;
+    .timeline-item,
+    .activity-item {
+        @apply relative flex gap-3;
     }
 
-    .timeline-marker {
-        @apply flex flex-col items-center shrink-0;
+    .timeline-marker,
+    .activity-marker {
+        @apply flex shrink-0 flex-col items-center;
     }
 
-    .timeline-marker-icon {
+    .timeline-marker-icon,
+    .activity-marker-icon {
         @apply flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-xs text-muted-foreground shadow-xs;
+
+        svg {
+            @apply size-3.5;
+        }
     }
 
     .timeline-dot {
-        @apply size-2 rounded-full bg-primary;
+        @apply size-2 rounded-full bg-muted-foreground;
     }
 
-    .timeline-line {
-        @apply w-px flex-1 bg-border mt-2;
+    /* A plain dot, and a running step's spinner, need no circle around them. */
+    .timeline-marker-icon:has(> .timeline-dot),
+    .activity-item:is([data-status="pending"], [data-status="running"]) .activity-marker-icon {
+        @apply border-transparent bg-transparent shadow-none;
     }
 
-    .timeline-item:last-child .timeline-line {
+    .activity-dot {
+        @apply size-1.5 rounded-full bg-current;
+    }
+
+    .timeline-line,
+    .activity-line {
+        @apply my-1 w-px flex-1 bg-border;
+    }
+
+    .timeline-item:last-child .timeline-line,
+    .activity-item:last-child .activity-line {
         @apply hidden;
     }
 
-    .timeline-time {
-        @apply mb-1 block text-xs text-muted-foreground;
-    }
-
-    .timeline-content {
-        @apply flex-1 pb-8;
+    .timeline-content,
+    .activity-content {
+        @apply min-w-0 flex-1 pt-0.5 text-sm text-foreground;
 
         h2,
         h3,
@@ -428,8 +455,94 @@
         }
     }
 
-    .timeline-item:last-child .timeline-content {
+    .timeline-content {
+        @apply pb-8;
+    }
+
+    .activity-content {
+        @apply pb-5;
+    }
+
+    .timeline-item:last-child .timeline-content,
+    .activity-item:last-child .activity-content {
         @apply pb-0;
+    }
+
+    .timeline-time,
+    .activity-time {
+        @apply text-xs text-muted-foreground tabular-nums;
+    }
+
+    .timeline-time {
+        @apply mb-1 block pt-0.5;
+    }
+
+    .activity-time {
+        @apply shrink-0 pt-1;
+    }
+
+    .activity-compact {
+        .activity-content {
+            @apply pb-2;
+        }
+        .activity-marker-icon {
+            @apply size-5;
+
+            svg {
+                @apply size-3;
+            }
+        }
+        .activity-content {
+            @apply pt-0;
+        }
+        .activity-time {
+            @apply pt-0.5;
+        }
+    }
+
+    .activity-item[data-status="pending"] .activity-content {
+        @apply text-muted-foreground;
+
+        h2,
+        h3,
+        h4 {
+            @apply text-muted-foreground;
+        }
+    }
+
+    .activity-item[data-status="running"] .activity-marker-icon {
+        @apply text-foreground;
+
+        svg {
+            @apply size-4;
+        }
+    }
+
+    .activity-item[data-status="complete"] .activity-marker-icon {
+        @apply border-transparent bg-success/15 text-success shadow-none;
+    }
+
+    .activity-item[data-status="error"] .activity-marker-icon {
+        @apply border-transparent bg-destructive/15 text-destructive shadow-none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .activity-item[data-status="running"] .activity-marker-icon svg {
+            @apply animate-spin;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .activity-item {
+            animation: activity-item-in 180ms ease-out both;
+        }
+    }
+
+    @keyframes activity-item-in {
+        from {
+            opacity: 0;
+            transform: translateY(0.25rem);
+        }
     }
 }
 
@@ -446,28 +559,20 @@
     .hover-card .hover-card-content {
         @apply w-80 max-w-[calc(100vw-2rem)] min-w-0 p-4 text-sm;
     }
-
-    .hover-card .hover-card-content[aria-hidden="true"] {
-        @apply hidden;
-    }
 }
 
 /* Calendar */
 @layer components {
     .calendar {
-        @apply w-fit rounded-md border bg-card p-3 text-card-foreground shadow-sm;
+        @apply w-fit rounded-md border bg-card p-3 text-card-foreground shadow-xs;
     }
 
     .calendar-header {
-        @apply flex items-center justify-between pb-3;
-
-        h2 {
-            @apply text-sm font-medium;
-        }
+        @apply mb-2 flex items-center justify-between gap-1;
     }
 
     .calendar-nav-btn {
-        @apply flex size-7 items-center justify-center rounded-md border bg-transparent p-0 opacity-50 transition-opacity hover:opacity-100 hover:bg-accent hover:text-accent-foreground;
+        @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring;
 
         &:disabled {
             @apply pointer-events-none opacity-30;
@@ -479,20 +584,20 @@
     }
 
     .calendar-grid {
-        @apply grid gap-1;
+        @apply flex flex-col gap-0.5;
     }
 
     .calendar-weekdays,
     .calendar-week {
-        @apply grid grid-cols-7 gap-1;
+        @apply grid grid-cols-7;
     }
 
     .calendar-weekday {
-        @apply flex size-9 items-center justify-center rounded-md text-[0.8rem] font-normal text-muted-foreground;
+        @apply pb-1 text-center text-xs font-normal text-muted-foreground;
     }
 
     .calendar-day {
-        @apply flex size-9 items-center justify-center rounded-md text-sm font-normal transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 relative;
+        @apply relative flex size-9 items-center justify-center rounded-md text-sm tabular-nums outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40;
     }
 
     .calendar-day-static {
@@ -500,11 +605,11 @@
     }
 
     .calendar-day-outside {
-        @apply text-muted-foreground opacity-50;
+        @apply text-muted-foreground opacity-60;
     }
 
     .calendar-day-today {
-        @apply bg-accent text-accent-foreground;
+        @apply font-semibold after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-current after:content-[''];
     }
 
     .calendar-day-selected {
@@ -527,8 +632,8 @@
         @apply rounded-md;
     }
 
-    .calendar-day-disabled {
-        @apply text-muted-foreground opacity-30;
+    .calendar-day-disabled:not(.calendar-day-outside) {
+        @apply text-muted-foreground line-through opacity-40;
     }
 }
 
@@ -543,15 +648,11 @@
     }
 
     .input-otp-slot {
-        @apply relative flex size-10 appearance-none items-center justify-center border border-input bg-background text-center text-sm shadow-xs transition-all outline-none first:rounded-l-md last:rounded-r-md focus:z-10 focus:border-ring focus:ring-ring/50 focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30;
+        @apply relative flex size-9 appearance-none items-center justify-center border-y border-e border-input bg-background text-center text-sm shadow-xs transition-all outline-none first:rounded-s-md first:border-s last:rounded-e-md focus:z-10 focus:border-ring focus:ring-ring/50 focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30;
     }
 
     .input-otp[data-invalid="true"] .input-otp-slot {
         @apply border-destructive text-destructive ring-destructive/20 ring-[3px];
-    }
-
-    .input-otp-slot + .input-otp-slot {
-        margin-inline-start: -1px;
     }
 
     .input-otp-separator {
@@ -570,7 +671,7 @@
     }
 
     .file-upload-dropzone {
-        @apply relative flex min-h-36 w-full max-w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-border bg-muted/30 px-6 py-8 text-center transition-colors hover:bg-muted/50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-[3px];
+        @apply relative flex min-h-36 w-full max-w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-input bg-muted/30 px-6 py-8 text-center transition-colors hover:bg-muted/50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-[3px];
     }
 
     .file-upload-drag-over {
@@ -647,7 +748,7 @@
     }
 
     .file-upload-entry-progress {
-        @apply h-1.5 w-full rounded-full bg-muted overflow-hidden;
+        @apply h-1 w-full overflow-hidden rounded-full bg-primary/20;
     }
 
     .file-upload-entry-progress span {
@@ -656,11 +757,11 @@
     }
 
     .file-upload-entry-remove {
-        @apply shrink-0 p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors;
+        @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
     }
 
     .file-upload-entry-error {
-        @apply mt-1 text-xs text-destructive;
+        @apply mt-1 text-sm text-destructive;
     }
 }
 
@@ -675,7 +776,12 @@
     }
 
     .context-menu-popover {
-        @apply fixed z-50 w-max min-w-48 max-w-64 rounded-md border bg-popover p-1 text-popover-foreground shadow-md;
+        @apply fixed z-50 w-max min-w-48 max-w-64 rounded-md border bg-popover p-1 text-popover-foreground shadow-md transition-[opacity,scale];
+
+        @starting-style {
+            opacity: 0;
+            scale: 0.95;
+        }
     }
 
     .context-menu-popover[aria-hidden="true"] {
@@ -687,7 +793,7 @@
     }
 
     .context-menu-item {
-        @apply relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50;
+        @apply relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground;
     }
 
     .context-menu-item.active {
@@ -695,11 +801,11 @@
     }
 
     .context-menu-item-destructive {
-        @apply text-destructive hover:bg-destructive hover:text-white focus:bg-destructive focus:text-white;
+        @apply text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive [&_svg]:text-destructive;
     }
 
     .context-menu-item-destructive.active {
-        @apply bg-destructive text-white;
+        @apply bg-destructive/10 text-destructive;
     }
 
     .context-menu-item-content {
@@ -723,7 +829,7 @@
     }
 
     .context-menu-label {
-        @apply px-2 py-1.5 text-xs font-semibold text-muted-foreground;
+        @apply px-2 py-1.5 text-xs font-medium text-muted-foreground;
     }
 
     .context-menu-separator {
@@ -743,7 +849,11 @@
     }
 
     .context-menu-sub-content {
-        @apply absolute left-full top-0 z-50 ml-1 min-w-56 rounded-md border bg-popover p-1 text-popover-foreground shadow-md;
+        @apply absolute left-full top-0 z-50 ml-1 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-md;
+    }
+
+    .context-menu-sub-content[data-side="left"] {
+        @apply left-auto right-full ml-0 mr-1;
     }
 
     .context-menu-sub-content[aria-hidden="true"] {
@@ -1127,51 +1237,6 @@
     }
 }
 
-/* Button Group */
-@layer components {
-    .button-group {
-        @apply inline-flex w-fit items-stretch isolate;
-
-        > *:focus-visible,
-        > :is(.dropdown-menu, .popover, .select) > button:focus-visible {
-            @apply relative z-10;
-        }
-
-        > hr[role="separator"] {
-            @apply w-0 h-auto self-stretch border border-input shrink-0 m-0;
-        }
-
-        &:not([data-orientation="vertical"]) {
-            > *:not(:first-child),
-            > :is(.dropdown-menu, .popover, .select):not(:first-child)
-                > button {
-                @apply rounded-l-none border-l-0;
-            }
-            > *:not(:last-child),
-            > :is(.dropdown-menu, .popover, .select):not(:last-child) > button {
-                @apply rounded-r-none;
-            }
-        }
-        &[data-orientation="vertical"] {
-            @apply flex-col;
-
-            > hr[role="separator"] {
-                @apply w-auto h-px;
-            }
-
-            > *:not(:first-child),
-            > :is(.dropdown-menu, .popover, .select):not(:first-child)
-                > button {
-                @apply rounded-t-none border-t-0;
-            }
-            > *:not(:last-child),
-            > :is(.dropdown-menu, .popover, .select):not(:last-child) > button {
-                @apply rounded-b-none;
-            }
-        }
-    }
-}
-
 /* Card */
 @layer components {
     .card {
@@ -1425,6 +1490,10 @@
             }
             > button {
                 @apply absolute top-4 right-4 ring-offset-background focus:ring-ring rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+
+                @media (max-width: 639px) {
+                    @apply top-1 right-1 inline-flex size-10 items-center justify-center;
+                }
             }
         }
     }
@@ -1436,9 +1505,12 @@
     .dialog-panel:is(.command-dialog, .command-palette) {
         /* A 16 px gutter on phones; the panel sits near the top so the input stays above the
            on-screen keyboard. */
-        @apply w-[calc(100%_-_2rem)] max-w-lg gap-0 overflow-hidden p-0 sm:max-w-lg self-start;
+        @apply w-[calc(100%_-_2rem)] max-w-xl gap-0 self-start overflow-hidden bg-popover p-0 text-popover-foreground sm:max-w-xl;
         margin-top: 8dvh;
-        max-height: min(36rem, 84dvh);
+        @media (min-width: 640px) {
+            margin-top: 14dvh;
+        }
+        max-height: min(30rem, 80dvh);
 
         > section {
             @apply mx-0 flex min-h-0 flex-1 flex-col overflow-hidden px-0;
@@ -1449,6 +1521,9 @@
         .command {
             @apply flex min-h-0 flex-1 flex-col;
 
+            > header {
+                @apply px-4;
+            }
             > header input {
                 @apply h-12;
             }
@@ -1459,10 +1534,13 @@
         @apply px-2;
 
         [role="menuitem"] {
-            @apply py-3 px-2 [&_svg]:size-5;
+            @apply min-h-9 rounded-md px-2 py-2 max-sm:min-h-11;
         }
         [role="heading"] {
-            @apply px-2 py-1.5 font-medium text-muted-foreground;
+            @apply px-2 pt-3 pb-1.5;
+        }
+        [role="group"]:first-child [role="heading"] {
+            @apply pt-1.5;
         }
     }
 
@@ -1488,11 +1566,14 @@
         }
 
         .command-palette-heading {
-            @apply px-2 py-1.5 text-xs font-medium text-muted-foreground;
+            @apply px-2 pt-3 pb-1.5 text-xs font-medium text-muted-foreground;
+        }
+        [role="group"]:first-child .command-palette-heading {
+            @apply pt-1.5;
         }
 
         [role="option"] {
-            @apply relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-2.5 text-sm;
+            @apply relative flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm select-none max-sm:min-h-11;
 
             &[aria-selected="true"] {
                 @apply bg-accent text-accent-foreground;
@@ -1507,18 +1588,19 @@
                     @apply text-destructive;
                 }
             }
+            /* Important: an icon class (`hero-*`, `lucide-*`) is a utility with a size of its own. */
             .command-palette-icon {
-                @apply size-4 shrink-0 text-muted-foreground;
+                @apply size-4! shrink-0 text-muted-foreground;
             }
             .command-palette-title {
                 @apply flex min-w-0 flex-1 flex-col;
 
                 > span:first-child {
-                    @apply truncate;
+                    overflow-wrap: anywhere;
                 }
             }
             .command-palette-reason {
-                @apply truncate text-xs text-muted-foreground;
+                @apply text-xs text-muted-foreground;
             }
             .command-palette-badge {
                 @apply shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground;
@@ -1640,8 +1722,7 @@
                 @apply ml-auto text-xs tracking-widest text-muted-foreground;
             }
 
-            .dropdown-menu-label,
-            .dropdown-menu-group-title {
+            .dropdown-menu-label {
                 @apply px-2 py-1.5 text-xs font-medium text-muted-foreground;
             }
 
@@ -1699,20 +1780,8 @@
             @apply flex-row items-center [&>label]:flex-auto has-[>section]:items-start has-[>section]:[&>[type=checkbox],[type=radio]]:mt-px [&_p]:text-balance;
         }
     }
-    .field-vertical {
-        @apply flex flex-col gap-2;
-    }
-    .field-horizontal {
-        @apply flex items-center gap-4;
-    }
-    .field-label {
-        @apply text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70;
-    }
     .field-description {
         @apply text-sm text-muted-foreground;
-    }
-    .field-error {
-        @apply text-sm text-destructive;
     }
     .fieldset legend + p,
     .field > p,
@@ -1724,18 +1793,6 @@
     }
     .field > p {
         @apply last:mt-0 nth-last-2:-mt-1;
-    }
-    .fieldset-legend {
-        @apply text-base font-semibold leading-7;
-    }
-    .fieldset-description {
-        @apply mt-1 text-sm text-muted-foreground;
-    }
-    .fieldset-fields {
-        @apply mt-4 space-y-4;
-    }
-    .fieldset-base {
-        @apply border-none p-0 m-0;
     }
 }
 
@@ -1914,7 +1971,7 @@
         }
         &:has(> input:checked)::before {
             @apply border-primary;
-            background: radial-gradient(circle, var(--color-primary) 0 0.25rem, transparent 0.3rem);
+            background: radial-gradient(circle, var(--primary) 0 0.25rem, transparent 0.3rem);
         }
         &:has(> input:focus-visible)::before {
             @apply border-ring ring-[3px] ring-ring/50;
@@ -2423,13 +2480,13 @@
 /* Segmented control and filter tabs */
 @layer components {
     .segmented {
-        @apply bg-muted text-muted-foreground inline-flex max-w-full flex-wrap gap-1 rounded-lg p-1 text-sm;
+        @apply bg-muted text-muted-foreground inline-flex max-w-full flex-wrap rounded-lg p-[3px] text-sm;
 
         .segmented-option {
-            @apply inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-[color,box-shadow] hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+            @apply inline-flex min-h-[1.875rem] cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2.5 font-medium whitespace-nowrap transition-[color,box-shadow] hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 
             &:has(input:checked) {
-                @apply bg-background text-foreground shadow-sm dark:bg-input/30;
+                @apply bg-background text-foreground shadow-sm dark:border-input dark:bg-input/30;
             }
         }
     }
@@ -3009,14 +3066,14 @@
         @apply flex;
     }
     .avatar-group {
-        @apply flex items-center -space-x-2;
+        @apply flex items-center -space-x-1;
 
         /* Overlapping faces are parted by a ring in the page background. */
         .avatar {
-            @apply relative ring-[3px] ring-background;
+            @apply relative ring-2 ring-background;
         }
-        &[data-size="sm"] {
-            @apply -space-x-1.5;
+        &:is([data-size="lg"], [data-size="xl"]) {
+            @apply -space-x-2;
         }
         .avatar-group-item {
             @apply rounded-full;
@@ -3215,19 +3272,18 @@
     }
 }
 
-/* AI Primitives */
+/* Response */
 @layer components {
     .response {
-        @apply min-w-0 text-sm leading-7 text-foreground;
-    }
-
-    .response-text,
-    .response-content {
-        @apply min-w-0 whitespace-pre-wrap break-words;
+        @apply min-w-0 text-sm leading-relaxed text-foreground;
     }
 
     .response-text {
-        @apply inline;
+        @apply inline whitespace-pre-wrap break-words;
+    }
+
+    .response-content {
+        @apply min-w-0 break-words;
     }
 
     .response-markdown {
@@ -3246,17 +3302,14 @@
         }
 
         h1 {
-            @apply mb-4 mt-6 text-2xl font-semibold leading-tight;
+            @apply mb-3 mt-6 text-lg font-semibold leading-tight;
         }
 
         h2 {
-            @apply mb-3 mt-6 text-xl font-semibold leading-tight;
-        }
-
-        h3 {
             @apply mb-2 mt-5 text-base font-semibold leading-tight;
         }
 
+        h3,
         h4,
         h5,
         h6 {
@@ -3301,7 +3354,7 @@
         }
 
         table {
-            @apply my-4 w-full border-collapse overflow-hidden text-sm;
+            @apply my-4 block max-w-full overflow-x-auto border-collapse text-sm;
         }
 
         th,
@@ -3318,92 +3371,18 @@
         }
     }
 
+    /* While Markdown streams, the cursor follows the last line of text, whatever block it is in. */
+    .response[data-streaming="true"] .response-markdown {
+        > :last-child:not(ul, ol, pre, table, hr)::after,
+        > :is(ul, ol):last-child > li:last-child::after,
+        > pre:last-child > code::after {
+            content: "";
+            @apply ms-1 inline-block h-4 w-1 translate-y-0.5 animate-pulse rounded-full bg-primary align-baseline;
+        }
+    }
+
     .response-cursor {
         @apply ms-1 inline-flex h-4 w-1 translate-y-0.5 animate-pulse rounded-full bg-primary align-baseline;
-    }
-
-    .activity {
-        @apply m-0 grid list-none gap-0 p-0;
-    }
-
-    .activity-item {
-        @apply grid grid-cols-[auto_1fr] gap-x-3;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .activity-item {
-            animation: activity-item-in 180ms ease-out both;
-        }
-    }
-
-    @keyframes activity-item-in {
-        from {
-            opacity: 0;
-            transform: translateY(0.25rem);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .activity-marker {
-        @apply relative flex min-w-6 justify-center;
-    }
-
-    .activity-dot {
-        @apply mt-1.5 size-2.5 rounded-full bg-muted-foreground ring-4 ring-background;
-    }
-
-    .activity-line {
-        @apply absolute top-5 bottom-0 w-px bg-border;
-    }
-
-    .activity-item:last-child .activity-line {
-        @apply hidden;
-    }
-
-    .activity-content {
-        @apply min-w-0 pb-5 text-sm leading-6 text-foreground;
-    }
-
-    .activity-header {
-        @apply flex min-w-0 items-center gap-2;
-    }
-
-    .activity-label {
-        @apply min-w-0 flex-1 text-sm font-medium leading-6 text-foreground;
-    }
-
-    .activity-time {
-        @apply shrink-0 text-xs text-muted-foreground;
-    }
-
-    .activity-description {
-        @apply mt-1 text-sm leading-6 text-muted-foreground;
-    }
-
-    .activity-compact {
-        .activity-content {
-            @apply pb-3;
-        }
-
-        .activity-description {
-            @apply mt-0.5 text-xs leading-5;
-        }
-    }
-
-    .activity-item[data-status="running"] .activity-dot {
-        @apply animate-pulse bg-primary ring-primary/15;
-    }
-
-    .activity-item[data-status="complete"] .activity-dot {
-        @apply bg-success ring-success/15;
-    }
-
-    .activity-item[data-status="error"] .activity-dot {
-        @apply bg-destructive ring-destructive/15;
     }
 }
 
@@ -4365,7 +4344,7 @@
             @apply inline-flex items-center;
         }
         .dp-seg {
-            @apply rounded-sm bg-transparent px-0.5 py-0.5 text-center tabular-nums outline-none placeholder:text-muted-foreground focus:bg-accent focus:text-accent-foreground disabled:cursor-not-allowed;
+            @apply rounded-sm bg-transparent px-0.5 py-0.5 text-center tabular-nums outline-none placeholder:text-muted-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed;
         }
         .dp-seg-2 {
             width: 3.4ch;
@@ -4375,9 +4354,20 @@
             width: 5ch;
             box-sizing: content-box;
         }
+        /* As wide as what is in it, so the gaps around the separators are even. */
+        @supports (field-sizing: content) {
+            .dp-seg {
+                field-sizing: content;
+                width: auto;
+                min-width: 2ch;
+            }
+        }
         .dp-sep,
         .dp-dash {
-            @apply text-muted-foreground select-none;
+            @apply text-muted-foreground/60 select-none;
+        }
+        .dp-sep {
+            @apply px-0.5;
         }
         .dp-length {
             @apply ml-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground empty:hidden;
@@ -4432,23 +4422,35 @@
             &[aria-hidden="true"] {
                 @apply hidden;
             }
+            /* As wide as the calendar, not as the field (fit() sets the field's width inline). */
+            @media (min-width: 640px) {
+                &:not([data-kind="time"]) {
+                    width: 18.5rem;
+                    min-width: 0 !important;
+                }
+            }
         }
 
         .dp-presets {
             @apply mb-3 flex flex-wrap gap-1.5;
+
+            /* Four (the day picker's own) sit two by two, not three and a stray one. */
+            &:has(> :nth-child(4):last-child) {
+                @apply grid grid-cols-2;
+            }
         }
         .dp-preset {
-            @apply rounded-full border border-input px-2.5 py-1 text-xs font-medium hover:bg-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent;
+            @apply flex-auto cursor-pointer rounded-md bg-muted/60 px-2 py-1.5 text-center text-xs font-medium whitespace-nowrap hover:bg-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent;
         }
 
         .dp-cal-head {
             @apply mb-2 flex items-center justify-between gap-1;
         }
         .dp-cal-title {
-            @apply flex items-center gap-1;
+            @apply flex items-center;
         }
         .dp-title-btn {
-            @apply rounded-md px-2 py-1 text-sm font-medium hover:bg-accent aria-expanded:bg-accent;
+            @apply cursor-pointer rounded-md px-1.5 py-1 text-sm font-medium hover:bg-accent aria-expanded:bg-accent;
         }
         .dp-nav {
             @apply inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground;
@@ -4466,13 +4468,13 @@
             @apply flex justify-center;
         }
         .dp-day {
-            @apply inline-flex size-9 w-full items-center justify-center rounded-md text-sm tabular-nums outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
+            @apply relative inline-flex size-9 w-full items-center justify-center rounded-md text-sm tabular-nums outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
 
             &[data-outside] {
                 @apply text-muted-foreground opacity-60;
             }
             &[data-today] {
-                @apply font-semibold text-primary ring-1 ring-inset ring-primary/60;
+                @apply font-semibold after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-current after:content-[''];
             }
             &[data-in-range] {
                 @apply rounded-none bg-accent text-accent-foreground;
@@ -4536,12 +4538,121 @@
             .dp-day {
                 @apply h-11 text-base;
             }
-            .dp-nav {
+            .dp-nav,
+            .dp-open {
                 @apply size-10;
+            }
+            .dp-native {
+                @apply h-10;
+            }
+            /* The segments and the open button are 40 px high inside the border. */
+            .dp-control {
+                @apply py-0;
+            }
+            .dp-seg {
+                @apply h-10 min-w-7;
+            }
+            .dp-title-btn,
+            .dp-preset,
+            .dp-offset {
+                @apply min-h-10;
+            }
+            .dp-preset {
+                @apply px-3.5;
             }
             .dp-time {
                 @apply py-3 text-base;
             }
+        }
+    }
+}
+
+/* Finger-sized controls on phones (below 640 px): 40 px high, and 40 px wide for icon buttons.
+   Heights, not minimums, so a caller's own `h-*` or `size-*` class still wins. */
+@layer components {
+    @media (max-width: 639px) {
+        .btn,
+        .btn-primary,
+        .btn-secondary,
+        .btn-outline,
+        .btn-ghost,
+        .btn-link,
+        .btn-destructive,
+        .btn-sm,
+        .btn-sm-primary,
+        .btn-sm-secondary,
+        .btn-sm-outline,
+        .btn-sm-ghost,
+        .btn-sm-link,
+        .btn-sm-destructive {
+            @apply h-10;
+        }
+        .btn-icon,
+        .btn-icon-primary,
+        .btn-icon-secondary,
+        .btn-icon-outline,
+        .btn-icon-ghost,
+        .btn-icon-link,
+        .btn-icon-destructive,
+        .btn-sm-icon,
+        .btn-sm-icon-primary,
+        .btn-sm-icon-secondary,
+        .btn-sm-icon-outline,
+        .btn-sm-icon-ghost,
+        .btn-sm-icon-link,
+        .btn-sm-icon-destructive {
+            @apply size-10;
+        }
+
+        :is(.form, .field) input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="file"], [type="tel"], [type="url"], [type="search"], [type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]),
+        .input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="file"], [type="tel"], [type="url"], [type="search"], [type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]),
+        :is(.form, .field) select,
+        select.select,
+        select.select-native,
+        *:not(select).select .select-trigger,
+        .dropdown-menu .dropdown-menu-trigger,
+        .toast-action-button {
+            @apply h-10;
+        }
+
+        /* A checkbox and a switch keep their look; an unseen area around them takes the tap. A
+           label or row with one inside is as high as that area, so neighbours do not overlap. */
+        :is(.form, .field) input[type="checkbox"],
+        .input[type="checkbox"],
+        .switch {
+            @apply relative;
+        }
+        :is(.form, .field) input[type="checkbox"]:not([role="switch"])::before,
+        .input[type="checkbox"]:not([role="switch"])::before {
+            @apply absolute -inset-3 content-[''];
+        }
+        :is(.form, .field) input[type="checkbox"][role="switch"]::after,
+        .switch::after {
+            @apply absolute -inset-x-1 -inset-y-3 content-[''];
+        }
+        :is(label, .label):has(> input[type="checkbox"]) {
+            @apply min-h-10;
+        }
+
+        .pagination-btn {
+            @apply h-10 min-w-10;
+        }
+        .input-otp-slot,
+        .calendar-nav-btn,
+        .file-upload-entry-remove {
+            @apply size-10;
+        }
+        .calendar-day {
+            @apply h-10;
+        }
+        .tree-item-trigger {
+            @apply min-h-10;
+        }
+        .toast-close {
+            @apply end-0 top-0 size-10;
+        }
+        .flash-close {
+            @apply -my-2.5 -me-2.5 inline-flex size-10 items-center justify-center;
         }
     }
 }

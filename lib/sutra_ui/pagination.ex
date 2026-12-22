@@ -22,6 +22,14 @@ defmodule SutraUI.Pagination do
         <:next>Next</:next>
       </.pagination>
 
+  ### Without a total
+
+  When counting every row is too slow, leave `total_pages` out and say whether another page
+  exists. Fetch one row more than the page shows to know. The component then renders previous,
+  the current page and next.
+
+      <.pagination page={@page} has_next={@has_next} on_page_change="page_changed" />
+
   ## Accessibility
 
   - Uses `<nav>` element with `aria-label="Pagination"`
@@ -31,11 +39,22 @@ defmodule SutraUI.Pagination do
 
   use Phoenix.Component
 
+  alias SutraUI.Labels
+
   @doc """
   Renders a pagination component.
   """
   attr(:page, :integer, required: true, doc: "Current page number (1-indexed)")
-  attr(:total_pages, :integer, required: true, doc: "Total number of pages")
+
+  attr(:total_pages, :integer,
+    default: nil,
+    doc: "Total number of pages; leave it out when it is not known and pass `has_next`"
+  )
+
+  attr(:has_next, :boolean,
+    default: false,
+    doc: "Whether a page follows this one; read only without `total_pages`"
+  )
 
   attr(:sibling_count, :integer,
     default: 1,
@@ -47,7 +66,7 @@ defmodule SutraUI.Pagination do
     doc: "Event name to send when page changes (sends page number)"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id),
@@ -59,21 +78,20 @@ defmodule SutraUI.Pagination do
 
   def pagination(assigns) do
     assigns =
-      assign(
-        assigns,
-        :pages,
-        generate_pages(assigns.page, assigns.total_pages, assigns.sibling_count)
+      assign(assigns,
+        pages: pages(assigns),
+        last?: last?(assigns)
       )
 
     ~H"""
-    <nav aria-label="Pagination" class={["pagination", @class]} {@rest}>
+    <nav aria-label={Labels.get(:pagination)} class={["pagination", @class]} {@rest}>
       <ul class="pagination-list">
         <li>
           <button
             type="button"
             class="pagination-btn pagination-prev"
             disabled={@page <= 1}
-            aria-label="Go to previous page"
+            aria-label={Labels.get(:previous_page)}
             phx-click={@on_page_change}
             phx-value-page={@page - 1}
           >
@@ -105,6 +123,16 @@ defmodule SutraUI.Pagination do
               <li>
                 <span class="pagination-ellipsis" aria-hidden="true">...</span>
               </li>
+            <% {:current, page_num} -> %>
+              <li>
+                <span
+                  class="pagination-btn pagination-page pagination-active"
+                  aria-current="page"
+                  aria-label={Labels.get(:current_page, page: page_num)}
+                >
+                  {page_num}
+                </span>
+              </li>
             <% page_num -> %>
               <li>
                 <button
@@ -124,8 +152,8 @@ defmodule SutraUI.Pagination do
           <button
             type="button"
             class="pagination-btn pagination-next"
-            disabled={@page >= @total_pages}
-            aria-label="Go to next page"
+            disabled={@last?}
+            aria-label={Labels.get(:next_page)}
             phx-click={@on_page_change}
             phx-value-page={@page + 1}
           >
@@ -154,6 +182,15 @@ defmodule SutraUI.Pagination do
     </nav>
     """
   end
+
+  # Without a total there is nothing to jump to: only the current page, as text.
+  defp pages(%{total_pages: nil, page: page}), do: [{:current, page}]
+
+  defp pages(assigns),
+    do: generate_pages(assigns.page, assigns.total_pages, assigns.sibling_count)
+
+  defp last?(%{total_pages: nil, has_next: has_next}), do: not has_next
+  defp last?(%{total_pages: total, page: page}), do: page >= total
 
   # Generate page numbers with ellipsis
   defp generate_pages(_current, total, _siblings) when total <= 7 do

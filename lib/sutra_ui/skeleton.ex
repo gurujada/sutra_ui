@@ -25,7 +25,7 @@ defmodule SutraUI.Skeleton do
   ## Accessibility
 
   - Uses `role="status"` to indicate loading state
-  - Has `aria-label="Loading..."` for screen readers
+  - Has `aria-label="Loading"` for screen readers
   """
 
   use Phoenix.Component
@@ -50,7 +50,7 @@ defmodule SutraUI.Skeleton do
     doc: "Border radius variant"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id role aria-label),
@@ -62,7 +62,7 @@ defmodule SutraUI.Skeleton do
     <div
       class={["skeleton", radius_class(@radius), @width, @height, @class]}
       role="status"
-      aria-label="Loading..."
+      aria-label={SutraUI.Labels.get(:loading)}
       {@rest}
     >
     </div>

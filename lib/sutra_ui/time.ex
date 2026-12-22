@@ -388,7 +388,11 @@ defmodule SutraUI.Time do
     doc: "add the viewer's time when the browser's zone differs"
   )
 
-  attr(:hint_label, :string, default: "your time", doc: "the words after the viewer's time")
+  attr(:hint_label, :string,
+    default: nil,
+    doc: "the words after the viewer's time (default \"your time\")"
+  )
+
   attr(:id, :string, default: nil, doc: "DOM id; generated when omitted")
   attr(:class, :any, default: nil, doc: "additional CSS classes")
   attr(:rest, :global, doc: "additional HTML attributes")
@@ -413,7 +417,7 @@ defmodule SutraUI.Time do
       data-sutra-time={@hooked && "local"}
       data-zone={@hooked && @zone}
       data-hint={@hooked && to_string(@hint)}
-      data-hint-label={@hooked && @hint_label}
+      data-hint-label={@hooked && (@hint_label || SutraUI.Labels.get(:your_time))}
       datetime={@iso}
       title={@full}
       class={@class}

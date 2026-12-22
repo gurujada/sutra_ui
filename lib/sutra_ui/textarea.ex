@@ -54,7 +54,7 @@ defmodule SutraUI.Textarea do
   attr(:value, :string, default: nil, doc: "The value")
   attr(:placeholder, :string, default: nil, doc: "Placeholder text")
   attr(:rows, :integer, default: 3, doc: "Number of visible text lines")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(disabled required readonly autofocus minlength maxlength

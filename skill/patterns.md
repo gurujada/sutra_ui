@@ -108,8 +108,7 @@ Under a Content-Security-Policy, runtime hooks render an inline `<script>`: pass
 `nonce={@csp_nonce}` to each component that has one (`dropdown_menu`, `select`,
 `tooltip`, `popover`, `tabs`, `slider`, ...). An `avatar` needs an `id` for its
 fallback hook. `skeleton` and `carousel` `width`, `height` and `gap` take
-classes (`w-48`, `gap-4`); CSS lengths still work in 0.4.x but are deprecated
-and removed in 0.5.
+classes (`w-48`, `gap-4`), not CSS lengths.
 
 ## Feedback And Overlays
 
@@ -122,8 +121,9 @@ and removed in 0.5.
 - A `dialog` takes `placement`: `center`, `side` (docked right from 768 px), `sheet`
   (bottom sheet on phones) or `popover` (a card under its `anchor` from 640 px).
   All are the same div-based dialog.
-- `command_palette` (shortcuts, pages, arguments, server search) and `command_dialog` are
-  div-based dialogs too. Put the palette once in the layout, set it up with
+- `command` and `command_dialog` are a searchable menu written in HEEx, for one place in the
+  app. `command_palette` is the app's Cmd+K (shortcuts, pages, arguments, server search). Both
+  dialogs are div-based. Put the palette once in the layout, set it up with
   `on_mount: [{SutraUI.Commands.Live, MyAppWeb.Commands}]`, and define actions in a
   `use SutraUI.Commands` module; never hand-write the filtering in a hook.
 - A closed `popover`, `dropdown_menu` or `select` list takes no layout room. An open

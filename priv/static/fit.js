@@ -1,4 +1,4 @@
-/* sutra_ui fit source-hash:2674ba079a102983 (built by mix assets.build; do not edit) */
+/* sutra_ui fit source-hash:49496935c70c3b2b (built by mix assets.build; do not edit) */
 
 // assets/js/fit/index.js
 function fit(content, trigger, wanted) {

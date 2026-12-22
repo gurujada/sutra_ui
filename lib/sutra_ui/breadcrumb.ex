@@ -25,7 +25,7 @@ defmodule SutraUI.Breadcrumb do
   @doc """
   Renders a breadcrumb navigation component.
   """
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:separator, :string,
     default: "chevron",
@@ -41,12 +41,12 @@ defmodule SutraUI.Breadcrumb do
   slot :item, required: true, doc: "Breadcrumb items" do
     attr(:navigate, :string, doc: "The path to navigate to (makes it a link)")
     attr(:href, :string, doc: "External URL (makes it a link)")
-    attr(:class, :string, doc: "Additional CSS classes for the item")
+    attr(:class, :any, doc: "Additional CSS classes for the item")
   end
 
   def breadcrumb(assigns) do
     ~H"""
-    <nav aria-label="Breadcrumb" class={["breadcrumb", @class]} {@rest}>
+    <nav aria-label={SutraUI.Labels.get(:breadcrumb)} class={["breadcrumb", @class]} {@rest}>
       <ol class="breadcrumb-list">
         <%= for {item, index} <- Enum.with_index(@item) do %>
           <li class={["breadcrumb-item", item[:class]]}>

@@ -118,7 +118,12 @@ defmodule SutraUI.Response do
       <div :if={@value == nil and @inner_block != []} class="response-content">
         {render_slot(@inner_block)}
       </div>
-      <span :if={@streaming} class="response-cursor" aria-hidden="true"></span>
+      <%!-- Markdown ends in a block, so its cursor is drawn in CSS at the end of the last line. --%>
+      <span
+        :if={@streaming and @markdown_html in [nil, ""]}
+        class="response-cursor"
+        aria-hidden="true"
+      ></span>
     </div>
 
     <script :type={ColocatedHook} name=".Response">

@@ -2,9 +2,10 @@
 // object. It is rebuilt from that state after every change (a month has 42 buttons), which
 // keeps the keyboard, the range preview and the rules in one place.
 
-import { addDays, checkDate, endRefused, monthGrid, monthNames, parse, rangeLength, reasonWords, toISO, weekdayNames } from "./core.js";
+import { addDays, checkDate, endRefused, lengthWords, monthGrid, monthNames, parse, rangeLength, reasonWords, toISO, weekdayNames } from "./core.js";
 import { formatDay } from "../time/index.js";
 import { ICONS, h, icon } from "./dom.js";
+import { english } from "./labels.js";
 
 /**
  * @typedef {{
@@ -12,7 +13,8 @@ import { ICONS, h, icon } from "./dom.js";
  *   y: number, m: number, yearPage: number, focus: string,
  *   selected: { start: string | null, end: string | null },
  *   pending: string | null, hover: string | null,
- *   rules: import("./core.js").Rules, weekStart: number, locale: string | undefined, today: string, idBase: string
+ *   rules: import("./core.js").Rules, weekStart: number, locale: string | undefined, today: string, idBase: string,
+ *   t?: (key: string, values?: Record<string, any>) => string
  * }} CalendarState
  * @typedef {{ pick: (iso: string) => void, nav: (delta: number) => void, view: (v: "days" | "months" | "years") => void,
  *   month: (m: number) => void, year: (y: number) => void, hover: (iso: string | null) => void,
@@ -35,12 +37,12 @@ export function shownRange(state) {
 
 /** The words under the grid: what is chosen, and for a range its length. */
 export function summary(state) {
+  const { t = english } = state;
   const range = shownRange(state);
   if (state.mode === "range") {
-    if (!range) return "Pick the first day";
-    const length = rangeLength(range.start, range.end);
-    if (state.pending && !state.hover) return `${formatDay(range.start)}, pick the last day`;
-    return `${formatDay(range.start)} – ${formatDay(range.end)} · ${length} ${length === 1 ? "day" : "days"}`;
+    if (!range) return t("pick_first_day");
+    if (state.pending && !state.hover) return t("pick_last_day", { start: formatDay(range.start) });
+    return `${formatDay(range.start)} – ${formatDay(range.end)} · ${lengthWords(rangeLength(range.start, range.end), t)}`;
   }
   return state.selected.start ? dayLabel(state.selected.start) : "";
 }
@@ -51,21 +53,22 @@ export function summary(state) {
  * @returns {HTMLElement}
  */
 export function renderCalendar(state, cb) {
+  const { t = english } = state;
   const root = h("div", { class: "dp-cal", "data-view": state.view });
   const names = monthNames(state.locale);
   const title = `${names[state.m - 1]} ${state.y}`;
 
-  const navLabel = state.view === "days" ? ["Previous month", "Next month"] : state.view === "months" ? ["Previous year", "Next year"] : ["Previous years", "Next years"];
+  const unit = { days: "month", months: "year", years: "years" }[state.view];
   const step = state.view === "days" ? 1 : state.view === "months" ? 12 : 144;
 
   root.append(
     h("div", { class: "dp-cal-head" }, [
-      navButton(navLabel[0], ICONS.prev, () => cb.nav(-step)),
+      navButton(t(`previous_${unit}`), ICONS.prev, () => cb.nav(-step)),
       h("div", { class: "dp-cal-title", "aria-live": "polite" }, [
-        h("button", { type: "button", class: "dp-title-btn", "data-pick": "month", "aria-label": `Month, ${names[state.m - 1]}`, text: names[state.m - 1], "aria-expanded": state.view === "months" }),
-        h("button", { type: "button", class: "dp-title-btn", "data-pick": "year", "aria-label": `Year, ${state.y}`, text: String(state.y), "aria-expanded": state.view === "years" }),
+        h("button", { type: "button", class: "dp-title-btn", "data-pick": "month", "aria-label": t("month_button", { month: names[state.m - 1] }), text: names[state.m - 1], "aria-expanded": state.view === "months" }),
+        h("button", { type: "button", class: "dp-title-btn", "data-pick": "year", "aria-label": t("year_button", { year: state.y }), text: String(state.y), "aria-expanded": state.view === "years" }),
       ]),
-      navButton(navLabel[1], ICONS.next, () => cb.nav(step)),
+      navButton(t(`next_${unit}`), ICONS.next, () => cb.nav(step)),
     ]),
   );
   root.querySelector('[data-pick="month"]').addEventListener("click", () => cb.view(state.view === "months" ? "days" : "months"));
@@ -89,7 +92,7 @@ const thisMonth = (state, month) => todayParts(state).y === state.y && todayPart
 
 function monthList(state, cb) {
   const short = monthNames(state.locale, "short");
-  const list = h("div", { class: "dp-months", role: "group", "aria-label": `Months of ${state.y}` });
+  const list = h("div", { class: "dp-months", role: "group", "aria-label": (state.t ?? english)("months_of", { year: state.y }) });
   short.forEach((name, i) => {
     const b = h("button", { type: "button", class: "dp-cell", "data-current": i + 1 === state.m, "data-today": thisMonth(state, i + 1), "aria-current": thisMonth(state, i + 1) ? "date" : null, "aria-pressed": i + 1 === state.m, text: name });
     b.addEventListener("click", () => cb.month(i + 1));
@@ -99,7 +102,7 @@ function monthList(state, cb) {
 }
 
 function yearList(state, cb) {
-  const list = h("div", { class: "dp-years", role: "group", "aria-label": "Years" });
+  const list = h("div", { class: "dp-years", role: "group", "aria-label": (state.t ?? english)("years") });
   for (let i = 0; i < 12; i++) {
     const year = state.yearPage + i;
     const b = h("button", { type: "button", class: "dp-cell", "data-current": year === state.y, "data-today": year === todayParts(state).y, "aria-current": year === todayParts(state).y ? "date" : null, "aria-pressed": year === state.y, text: String(year) });
@@ -139,7 +142,7 @@ function dayGrid(state, cb, title) {
         "data-refused": !!reason,
         "aria-disabled": reason ? "true" : null,
         "aria-current": iso === state.today ? "date" : null,
-        "aria-label": dayLabel(iso) + (reason ? `, ${reasonWords(reason, state.rules).toLowerCase()}` : ""),
+        "aria-label": dayLabel(iso) + (reason ? `, ${reasonWords(reason, state.rules, state.t).toLowerCase()}` : ""),
         text: String(d),
       });
       button.addEventListener("click", () => !reason && cb.pick(iso));

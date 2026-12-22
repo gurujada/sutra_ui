@@ -182,7 +182,7 @@ defmodule SutraUI.FileUpload do
             </span>
             <span class="file-upload-copy">
               <span class="file-upload-label">
-                {@label || "Drop files here or click to browse"}
+                {@label || SutraUI.Labels.get(:upload_prompt)}
               </span>
               <span :if={@description} class="file-upload-description">
                 {@description}
@@ -222,7 +222,7 @@ defmodule SutraUI.FileUpload do
               <button
                 type="button"
                 class="file-upload-entry-remove"
-                aria-label={"Remove #{entry.client_name}"}
+                aria-label={SutraUI.Labels.get(:upload_remove, name: entry.client_name)}
                 phx-click={@cancel_event}
                 phx-value-upload={@upload.name}
                 phx-value-ref={entry.ref}
@@ -248,7 +248,7 @@ defmodule SutraUI.FileUpload do
               aria-valuenow={entry.progress}
               aria-valuemin="0"
               aria-valuemax="100"
-              aria-label={"Uploading #{entry.client_name}"}
+              aria-label={SutraUI.Labels.get(:uploading, name: entry.client_name)}
             >
               <span data-pct={SutraUI.Pct.pct(entry.progress)}></span>
             </div>
@@ -339,11 +339,11 @@ defmodule SutraUI.FileUpload do
 
   defp format_bytes(_), do: ""
 
-  defp entry_error(:too_large), do: "File exceeds size limit"
-  defp entry_error(:too_many_files), do: "Too many files selected"
-  defp entry_error(:not_accepted), do: "File type not accepted"
-  defp entry_error(:external_client_failure), do: "Upload failed"
-  defp entry_error({:writer_failure, _reason}), do: "Upload failed"
+  defp entry_error(:too_large), do: SutraUI.Labels.get(:upload_too_large)
+  defp entry_error(:too_many_files), do: SutraUI.Labels.get(:upload_too_many)
+  defp entry_error(:not_accepted), do: SutraUI.Labels.get(:upload_not_accepted)
+  defp entry_error(:external_client_failure), do: SutraUI.Labels.get(:upload_failed)
+  defp entry_error({:writer_failure, _reason}), do: SutraUI.Labels.get(:upload_failed)
   defp entry_error(reason) when is_binary(reason), do: reason
 
   defp entry_error(reason) when is_atom(reason) do
@@ -357,12 +357,12 @@ defmodule SutraUI.FileUpload do
 
   defp entry_error([%{too_large: %{max_size: max}} | _]) do
     max_mb = Float.round(max / 1_000_000, 1)
-    "File exceeds #{max_mb} MB limit"
+    SutraUI.Labels.get(:upload_too_large_limit, size: max_mb)
   end
 
   defp entry_error([%{not_accepted: %{accept: accept}} | _]) do
-    "File type not accepted. Allowed: #{accept}"
+    SutraUI.Labels.get(:upload_not_accepted_types, types: accept)
   end
 
-  defp entry_error(_), do: "Invalid file"
+  defp entry_error(_), do: SutraUI.Labels.get(:upload_invalid)
 end

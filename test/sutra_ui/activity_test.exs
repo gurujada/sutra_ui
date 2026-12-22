@@ -107,7 +107,7 @@ defmodule SutraUI.ActivityTest do
 
       assert html =~ "custom-marker"
       assert html =~ "running"
-      refute html =~ "activity-dot"
+      refute html =~ "activity-marker-icon"
     end
 
     test "renders activity_item for fully custom rows" do
@@ -131,7 +131,7 @@ defmodule SutraUI.ActivityTest do
       assert html =~ "custom-row"
       assert html =~ "avatar-marker"
       assert html =~ "custom-content"
-      refute html =~ "activity-dot"
+      refute html =~ "activity-marker-icon"
     end
 
     test "can mix named items with custom rows" do
@@ -160,7 +160,7 @@ defmodule SutraUI.ActivityTest do
       html =
         rendered_to_string(~H"""
         <Activity.activity>
-          <Activity.activity_item status="running">
+          <Activity.activity_item status="running" time="4s">
             Streaming a row
           </Activity.activity_item>
         </Activity.activity>
@@ -168,7 +168,26 @@ defmodule SutraUI.ActivityTest do
 
       assert html =~ "Streaming a row"
       assert html =~ ~s(data-status="running")
-      assert html =~ "activity-dot"
+      assert html =~ "activity-marker-icon"
+      assert html =~ ~s(<span class="activity-time">4s</span>)
+    end
+
+    test "says each status in words, not by colour alone" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <Activity.activity>
+          <:item>a</:item>
+          <:item status="running" time="2s">b</:item>
+          <:item status="complete">c</:item>
+          <:item status="error">d</:item>
+        </Activity.activity>
+        """)
+
+      words = Regex.scan(~r/<span class="sr-only">(.*?): </, html, capture: :all_but_first)
+      assert List.flatten(words) == ["Pending", "In progress", "Done", "Failed"]
+      assert html =~ ~s(<span class="activity-time">2s</span>)
     end
   end
 end

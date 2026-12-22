@@ -5,23 +5,27 @@ defmodule SutraUI.Timeline do
   Timeline provides the chrome — the marker, the connector line, and the
   timestamp. You own the content of each event via the `:item` slot.
 
+  For work in progress, with a status per row, use `SutraUI.Activity`.
+
   ## Examples
 
       <.timeline>
-        <:marker :let={item}>
-          <span class="timeline-marker-icon">
-            <span class="size-2 rounded-full bg-primary animate-pulse"></span>
-          </span>
-        </:marker>
-
         <:item time="2 hours ago">
           <h4>Deployed v2.4</h4>
           <p>Pushed to production, all checks green.</p>
         </:item>
 
-        <:item time="Yesterday" icon="📝">
+        <:item time="Yesterday">
           <h4>Draft saved</h4>
         </:item>
+      </.timeline>
+
+      # Your own icons: the marker reads each item's attributes
+      <.timeline>
+        <:marker :let={item}>
+          <span class="timeline-marker-icon"><.icon name={item.icon} /></span>
+        </:marker>
+        <:item time="09:12" icon="lucide-rocket">Deployed</:item>
       </.timeline>
 
   ## Slot Attributes

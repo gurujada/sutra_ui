@@ -133,7 +133,7 @@ defmodule SutraUI.Dialog do
   """
   attr(:id, :string, required: true, doc: "Unique identifier for the dialog")
   attr(:show, :boolean, default: false, doc: "Whether the dialog is visible")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for the dialog panel")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for the dialog panel")
 
   attr(:on_cancel, :any,
     default: nil,
@@ -246,7 +246,7 @@ defmodule SutraUI.Dialog do
             :if={@on_cancel}
             type="button"
             phx-click={close_action(@on_cancel, @id)}
-            aria-label="Close"
+            aria-label={SutraUI.Labels.get(:close)}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -286,6 +286,10 @@ defmodule SutraUI.Dialog do
             const active = document.activeElement;
             this.trigger = active && !this.el.contains(active) && active !== document.body ? active : this.trigger;
             this.place();
+            // A question asked again starts empty: what was typed last time was about another item.
+            if (this.el.dataset.resetOnShow === "true" && !this.opened) {
+              for (const form of this.el.querySelectorAll("form")) form.reset();
+            }
             this.el.classList.add("is-open");
             this.opened = true;
             this.setInert(true);

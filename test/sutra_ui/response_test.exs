@@ -37,7 +37,11 @@ defmodule SutraUI.ResponseTest do
       assert html =~ ~s(data-streaming="true")
       assert html =~ ~s(aria-live="polite")
       assert html =~ ~s(aria-busy="true")
-      assert html =~ "response-cursor"
+      # The cursor sits at the end of the last line (CSS), not on a line of its own.
+      refute html =~ "response-cursor"
+
+      assert File.read!("priv/static/sutra_ui.css") =~
+               ~s(.response[data-streaming="true"] .response-markdown)
     end
 
     test "markdown rendering uses current MDEx options (no deprecation warning)" do

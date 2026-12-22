@@ -24,7 +24,7 @@ See the live demo and component examples at [sutraui.gurujada.com](https://sutra
 
 ## Features
 
-- **55 Components** - Buttons, forms, dialogs, tables, calendars, upload fields, AI primitives, and more
+- **59 Components** - Buttons, forms, dialogs, tables, calendars, upload fields, AI primitives, and more
 - **Pure LiveView** - No external JavaScript frameworks
 - **Colocated Hooks** - JS hooks live with their components (Phoenix 1.8+)
 - **CSS Variables** - Override any color in one line
@@ -41,7 +41,7 @@ See the live demo and component examples at [sutraui.gurujada.com](https://sutra
 # mix.exs
 def deps do
   [
-    {:sutra_ui, "~> 0.4.1"}
+    {:sutra_ui, "~> 0.5.0"}
   ]
 end
 ```
@@ -58,7 +58,8 @@ mix deps.get
 mix sutra_ui.install
 ```
 
-This handles CSS setup and adds `use SutraUI` to your web module's `html_helpers`.
+This sets up the CSS, adds `use SutraUI` to your web module's `html_helpers`, merges the
+JavaScript hooks into `app.js`, and prints what is left to do by hand.
 
 ### 3. Delete core_components.ex
 
@@ -260,7 +261,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 - `label` - Form labels
 - `simple_form` - Form with auto-styling
 - `input_group` - Input with prefix/suffix
-- `input_otp` - One-time password and PIN input
+- `input_otp` - One-time password and PIN input, with a label and errors
 - `file_upload` - LiveView upload dropzone
 - `filter_bar` - Filter controls layout (deprecated: filtering moves to LiveTable 0.5; removed in 0.6)
 
@@ -291,8 +292,8 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 - `hover_card` - Rich hover previews
 - `dropdown_menu` - Dropdown menus
 - `context_menu` - Right-click action menus
-- `command` - Inline command menu with search
-- `command_palette`, `command_dialog` - Command palette (shortcuts, pages, arguments, server search) and a plain command dialog
+- `command`, `command_dialog` - Command menu: a searchable list you write in HEEx, in a page or in a dialog
+- `command_palette` - Command palette: the app's Cmd+K, once in the layout (shortcuts, pages, arguments, server search)
 
 ### Navigation
 - `tabs` - Tab panels; URL tabs with `patch` or `navigate`
@@ -355,7 +356,6 @@ Requires support for:
 - CSS `@layer`
 - CSS custom properties
 - CSS `:has()` selector
-- Native `<dialog>` element for `command_dialog`
 
 ## Contributing
 
@@ -375,7 +375,7 @@ MIT License - see [LICENSE](https://github.com/gurujada/sutra_ui/blob/main/LICEN
 - **[Theming Guide](https://hexdocs.pm/sutra_ui/theming.html)** - CSS variables, OKLCH colors, shadcn themes
 - **[Accessibility Guide](https://hexdocs.pm/sutra_ui/accessibility.html)** - ARIA patterns, keyboard navigation
 - **[JavaScript Hooks](https://hexdocs.pm/sutra_ui/colocated-hooks.html)** - Colocated hooks, custom events
-- **[Components Cheatsheet](https://hexdocs.pm/sutra_ui/components.html)** - Quick reference for all 55 components
+- **[Components Cheatsheet](https://hexdocs.pm/sutra_ui/components.html)** - Quick reference for all 59 components
 - **[Forms Cheatsheet](https://hexdocs.pm/sutra_ui/forms.html)** - Form patterns and validation
 
 ## Links

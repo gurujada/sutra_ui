@@ -62,7 +62,7 @@ defmodule SutraUI.Empty do
     doc: "The visual variant of the empty state"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id),

@@ -3,6 +3,7 @@
 
 /** @typedef {{ today?: string, min?: string | null, max?: string | null, disabledDates?: string[], disabledWeekdays?: number[], minLength?: number | null, maxLength?: number | null, step?: number | null }} Rules */
 
+import { english } from "./labels.js";
 import { formatDay } from "../time/index.js";
 
 export const pad = (n, width = 2) => String(n).padStart(width, "0");
@@ -128,38 +129,27 @@ export function checkTime(rules, hhmm) {
 }
 
 /** Words for a refusal, as the field's note. */
-export function reasonWords(reason, rules) {
+export function reasonWords(reason, rules, t = english) {
   switch (reason) {
-    case "before_min": return `Not before ${shortDate(rules.min)}`;
-    case "after_max": return `Not after ${shortDate(rules.max)}`;
-    case "disabled_date": return "Not available";
-    case "disabled_weekday": return "Not available on this weekday";
-    case "reversed": return "The end is before the start";
-    case "too_short": return `At least ${rules.minLength} days`;
-    case "too_long": return `At most ${rules.maxLength} days`;
-    case "step": return `Every ${rules.step} minutes`;
+    case "before_min": return t("not_before", { date: shortDate(rules.min) });
+    case "after_max": return t("not_after", { date: shortDate(rules.max) });
+    case "disabled_date": return t("day_unavailable");
+    case "disabled_weekday": return t("weekday_unavailable");
+    case "reversed": return t("range_reversed");
+    case "too_short": return t("at_least_days", { count: rules.minLength });
+    case "too_long": return t("at_most_days", { count: rules.maxLength });
+    case "step": return t("every_minutes", { count: rules.step });
     default: return "";
   }
 }
+
+/** "1 day", "7 days". */
+export const lengthWords = (count, t = english) => (count === 1 ? t("one_day") : t("days", { count }));
 
 /** "5 Oct 2026", the wording of `SutraUI.Time`. */
 export const shortDate = (iso) => formatDay(iso, "date");
 
 // ── Presets ────────────────────────────────────────────────────────────────
-
-/** The labels of the presets the library knows; apps add their own with a value. */
-export const PRESET_LABELS = {
-  today: "Today",
-  tomorrow: "Tomorrow",
-  next_monday: "Next Monday",
-  end_of_week: "End of week",
-  end_of_month: "End of month",
-  last_7_days: "Last 7 days",
-  last_30_days: "Last 30 days",
-  this_week: "This week",
-  this_month: "This month",
-  last_month: "Last month",
-};
 
 /**
  * The day (or range) a preset stands for today. Relative keys stay relative: a shared link

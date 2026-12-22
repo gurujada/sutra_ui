@@ -90,8 +90,12 @@ defmodule SutraUI.Commands.Live do
                }, Map.put(runtime.results, source, actions)}
 
             :error ->
-              {%{source: to_string(source), ref: ref, items: [], error: "Search failed"},
-               Map.put(runtime.results, source, [])}
+              {%{
+                 source: to_string(source),
+                 ref: ref,
+                 items: [],
+                 error: SutraUI.Labels.get(:search_failed)
+               }, Map.put(runtime.results, source, [])}
           end
 
         count = length(payload.items)
@@ -196,11 +200,11 @@ defmodule SutraUI.Commands.Live do
         {%{error: message}, socket}
 
       _missing ->
-        {%{error: "That is no longer available"}, socket}
+        {%{error: SutraUI.Labels.get(:command_gone)}, socket}
     end
   end
 
-  defp run(_params, socket), do: {%{error: "That is no longer available"}, socket}
+  defp run(_params, socket), do: {%{error: SutraUI.Labels.get(:command_gone)}, socket}
 
   defp finish(%Phoenix.LiveView.Socket{} = socket, _), do: {%{ok: true}, socket}
   defp finish({:ok, %Phoenix.LiveView.Socket{} = socket}, _), do: {%{ok: true}, socket}
@@ -211,10 +215,10 @@ defmodule SutraUI.Commands.Live do
   defp check_allowed(%Action{disabled: disabled} = action, socket) do
     cond do
       disabled not in [nil, false] ->
-        {:error, if(is_binary(disabled), do: disabled, else: "Not available")}
+        {:error, if(is_binary(disabled), do: disabled, else: SutraUI.Labels.get(:unavailable))}
 
       not Action.allowed?(action, socket) ->
-        {:error, "You are not allowed to do that"}
+        {:error, SutraUI.Labels.get(:not_allowed)}
 
       true ->
         :ok
@@ -233,7 +237,7 @@ defmodule SutraUI.Commands.Live do
   defp validate_arg(%{type: :choice} = spec, value, _runtime) do
     if is_binary(value) and List.keymember?(spec.choices, value, 0),
       do: {:ok, value},
-      else: {:error, "Pick one of the choices"}
+      else: {:error, SutraUI.Labels.get(:pick_choice)}
   end
 
   defp validate_arg(%{type: :search} = spec, value, runtime) do
@@ -241,7 +245,7 @@ defmodule SutraUI.Commands.Live do
       Enum.find(Map.get(runtime.results, spec.source, []), &(is_binary(value) and &1.id == value))
 
     case found do
-      nil -> {:error, "Pick one of the results"}
+      nil -> {:error, SutraUI.Labels.get(:pick_result)}
       %Action{value: nil, id: id} -> {:ok, id}
       %Action{value: picked} -> {:ok, picked}
     end
@@ -252,8 +256,8 @@ defmodule SutraUI.Commands.Live do
     text = if is_binary(value), do: String.trim(value), else: ""
 
     cond do
-      text == "" and spec.required -> {:error, "Type a value first"}
-      String.length(text) > max -> {:error, "Use at most #{max} characters"}
+      text == "" and spec.required -> {:error, SutraUI.Labels.get(:type_value)}
+      String.length(text) > max -> {:error, SutraUI.Labels.get(:text_too_long, count: max)}
       true -> {:ok, text}
     end
   end

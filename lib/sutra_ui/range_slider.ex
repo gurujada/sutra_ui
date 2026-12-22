@@ -165,7 +165,7 @@ defmodule SutraUI.RangeSlider do
   attr(:on_slide, :string, default: nil, doc: "Event to push while dragging")
   attr(:on_change, :string, default: nil, doc: "Event to push on release")
   attr(:debounce, :integer, default: 50, doc: "Debounce interval in ms for slide events")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:pips, :any,
     default: nil,
@@ -264,7 +264,7 @@ defmodule SutraUI.RangeSlider do
         data-index="0"
         tabindex={if @disabled, do: "-1", else: "0"}
         role="slider"
-        aria-label="Minimum value"
+        aria-label={SutraUI.Labels.get(:minimum_value)}
         aria-valuemin={@min}
         aria-valuemax={@max}
         aria-valuenow={@value_min}
@@ -280,7 +280,7 @@ defmodule SutraUI.RangeSlider do
         data-index="1"
         tabindex={if @disabled, do: "-1", else: "0"}
         role="slider"
-        aria-label="Maximum value"
+        aria-label={SutraUI.Labels.get(:maximum_value)}
         aria-valuemin={@min}
         aria-valuemax={@max}
         aria-valuenow={@value_max}

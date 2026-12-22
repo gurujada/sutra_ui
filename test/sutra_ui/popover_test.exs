@@ -287,7 +287,6 @@ defmodule SutraUI.PopoverTest do
 
     test "the other floating panels are display: none when closed", %{css: css} do
       for selector <- [
-            ~s(.hover-card .hover-card-content[aria-hidden="true"]),
             ~s(.context-menu-popover[aria-hidden="true"]),
             ~s(.context-menu-sub-content[aria-hidden="true"])
           ] do

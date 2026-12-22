@@ -183,4 +183,19 @@ defmodule SutraUI.ConfirmTest do
                Confirm.close_confirm("retire")
     end
   end
+
+  test "a confirm dialog clears its fields when it opens; other dialogs keep theirs" do
+    assigns = %{}
+
+    confirm =
+      rendered_to_string(~H"""
+      <SutraUI.Confirm.confirm_dialog id="c" title="t" consequence="c" confirm="Go" event="go" />
+      """)
+
+    dialog = rendered_to_string(~H|<SutraUI.Dialog.dialog id="d">x</SutraUI.Dialog.dialog>|)
+
+    assert confirm =~ ~s(data-reset-on-show="true")
+    refute dialog =~ "data-reset-on-show"
+    assert File.read!("lib/sutra_ui/dialog.ex") =~ "form.reset()"
+  end
 end

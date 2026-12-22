@@ -2,14 +2,14 @@ defmodule SutraUI do
   @moduledoc """
   Sutra UI - We define the rules, so you don't have to.
 
-  A pure Phoenix LiveView UI component library with **55 components**,
+  A pure Phoenix LiveView UI component library with **59 components**,
   CSS-first theming, and colocated JavaScript hooks. Built for Phoenix 1.8+ and
   Phoenix LiveView 1.2+ with Tailwind CSS v4.
 
   ## Quick Start
 
       # mix.exs
-      {:sutra_ui, "~> 0.4.1"}
+      {:sutra_ui, "~> 0.5.0"}
 
       # lib/my_app_web.ex
       defp html_helpers do
@@ -52,6 +52,7 @@ defmodule SutraUI do
   | `SutraUI.Badge` | Status indicators |
   | `SutraUI.Spinner` | Loading indicators |
   | `SutraUI.Kbd` | Keyboard shortcut display |
+  | `SutraUI.Labels` | The words the components write, for other languages |
   | `SutraUI.Time` | `relative_time` and `local_time`: one shown zone, a viewer hint, 24-hour clock (hook) |
 
   ### Form Controls
@@ -118,8 +119,8 @@ defmodule SutraUI do
   | `SutraUI.DropdownMenu` | Dropdown menus (hook) |
   | `SutraUI.ContextMenu` | Right-click action menus (hook) |
   | `SutraUI.HoverCard` | Hover preview cards (hook) |
-  | `SutraUI.Command` | Command menu and dialog (hook) |
-  | `SutraUI.Commands.Palette` | Command palette with shortcuts and server search (`command_palette`) |
+  | `SutraUI.Command` | Command menu: a searchable list in a page or a dialog (hook) |
+  | `SutraUI.Commands.Palette` | Command palette: the app's Cmd+K, with shortcuts and server search (hook) |
 
   ### Navigation
 

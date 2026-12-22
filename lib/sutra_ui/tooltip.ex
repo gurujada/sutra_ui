@@ -50,7 +50,7 @@ defmodule SutraUI.Tooltip do
     doc: "The alignment of the tooltip"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 

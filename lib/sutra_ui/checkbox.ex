@@ -38,7 +38,7 @@ defmodule SutraUI.Checkbox do
   attr(:value, :string, default: "true", doc: "The value attribute for the checkbox input")
   attr(:checked, :boolean, default: false, doc: "Whether the checkbox is checked")
   attr(:disabled, :boolean, default: false, doc: "Whether the checkbox is disabled")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id form required aria-invalid aria-describedby aria-required),

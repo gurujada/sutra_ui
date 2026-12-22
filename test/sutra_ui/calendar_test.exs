@@ -188,4 +188,17 @@ defmodule SutraUI.CalendarTest do
       refute disabled.("2026-06-16")
     end
   end
+
+  test "week_start 7 is Sunday, as in the date pickers" do
+    render = fn start ->
+      assigns = %{start: start}
+
+      rendered_to_string(
+        ~H|<SutraUI.Calendar.calendar year={2026} month={12} week_start={@start} />|
+      )
+    end
+
+    assert render.(7) == render.(0)
+    refute render.(7) == render.(1)
+  end
 end

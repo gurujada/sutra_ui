@@ -97,8 +97,12 @@ defmodule SutraUI.TabNav do
     - Inner block can contain icons and text
   """
   attr(:id, :string, required: true, doc: "Unique identifier (required for keyboard navigation)")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for the container")
-  attr(:label, :string, default: "Tab navigation", doc: "Accessible label for the navigation")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for the container")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "Accessible label for the navigation (default \"Tab navigation\")"
+  )
 
   attr(:collapse, :string,
     default: "dropdown",
@@ -127,7 +131,7 @@ defmodule SutraUI.TabNav do
       data-collapse={@collapse}
       {@rest}
     >
-      <nav class="tab-nav-list" aria-label={@label}>
+      <nav class="tab-nav-list" aria-label={@label || SutraUI.Labels.get(:tab_nav)}>
         <%= for {tab, index} <- Enum.with_index(@tab) do %>
           <.link
             id={"#{@id}-tab-#{index}"}

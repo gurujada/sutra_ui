@@ -194,8 +194,13 @@ defmodule SutraUI.Drawer do
   attr(:open, :boolean, default: false, doc: "Initial open state for desktop")
   attr(:mobile_open, :boolean, default: false, doc: "Initial open state for mobile")
   attr(:breakpoint, :integer, default: 768, doc: "Pixel width for mobile breakpoint")
-  attr(:label, :string, default: "Drawer navigation", doc: "ARIA label for navigation")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "ARIA label for navigation (default \"Drawer navigation\")"
+  )
+
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   slot(:header, doc: "Optional header content")
   slot(:footer, doc: "Optional footer content")
@@ -217,7 +222,7 @@ defmodule SutraUI.Drawer do
     >
       <div class="drawer-backdrop" aria-hidden="true"></div>
       <aside inert={!@open}>
-        <nav aria-label={@label}>
+        <nav aria-label={@label || SutraUI.Labels.get(:drawer)}>
           <header :if={@header != []}>
             {render_slot(@header)}
           </header>
@@ -391,7 +396,7 @@ defmodule SutraUI.Drawer do
       </.drawer_group>
   """
   attr(:label, :string, default: nil, doc: "Optional heading for the group")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   slot(:inner_block, required: true)
 
   def drawer_group(assigns) do
@@ -443,7 +448,7 @@ defmodule SutraUI.Drawer do
 
   attr(:size, :string, default: "default", values: ["default", "sm", "lg"], doc: "Size variant")
   attr(:current, :boolean, default: false, doc: "Whether this is the current page")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(target rel data-ignore-current data-keep-mobile-drawer-open),
@@ -492,7 +497,7 @@ defmodule SutraUI.Drawer do
   """
   attr(:label, :string, required: true, doc: "Label for the submenu")
   attr(:open, :boolean, default: false, doc: "Whether the submenu is initially open")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   slot(:inner_block, required: true)
 
@@ -518,7 +523,7 @@ defmodule SutraUI.Drawer do
 
   <.drawer_separator />
   """
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   def drawer_separator(assigns) do
@@ -564,7 +569,7 @@ defmodule SutraUI.Drawer do
     doc: "Size variant"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
 
@@ -576,7 +581,7 @@ defmodule SutraUI.Drawer do
       type="button"
       class={["drawer-trigger", drawer_trigger_class(@variant, @size), @class]}
       data-for={@for}
-      aria-label="Toggle drawer"
+      aria-label={SutraUI.Labels.get(:toggle_drawer)}
       aria-controls={@for}
       aria-expanded="false"
       phx-click={Phoenix.LiveView.JS.dispatch("sutra-ui:drawer", detail: %{id: @for})}

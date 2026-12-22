@@ -53,7 +53,7 @@ defmodule SutraUI.Card do
       </.card>
   """
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(id),
@@ -61,15 +61,15 @@ defmodule SutraUI.Card do
   )
 
   slot :header, doc: "Optional header slot with title and description" do
-    attr(:class, :string, doc: "Additional CSS classes for the header")
+    attr(:class, :any, doc: "Additional CSS classes for the header")
   end
 
   slot :content, required: true, doc: "The main content of the card" do
-    attr(:class, :string, doc: "Additional CSS classes for the content")
+    attr(:class, :any, doc: "Additional CSS classes for the content")
   end
 
   slot :footer, doc: "Optional footer slot" do
-    attr(:class, :string, doc: "Additional CSS classes for the footer")
+    attr(:class, :any, doc: "Additional CSS classes for the footer")
   end
 
   def card(assigns) do

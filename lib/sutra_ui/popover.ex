@@ -70,7 +70,7 @@ defmodule SutraUI.Popover do
     doc: "Alignment of the popover relative to the trigger"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes for the popover content")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes for the popover content")
 
   attr(:trigger_action, JS, default: nil, doc: "Optional JS action to run after toggling")
 

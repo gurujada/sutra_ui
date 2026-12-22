@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { activeItem, announcement, initial, items, page, placeholder, reduce, rows, trail } from "./model.js";
+import { words } from "./labels.js";
 
 const A = (id, title, extra = {}) => ({ id, title, keywords: [], kind: "navigate", target: `/${id}`, children: [], args: [], ...extra });
 
@@ -216,7 +217,7 @@ test("announcements say how many results or that there are none", () => {
   const typeLocal = (value) => reduce(opened(), { type: "input", value }, local).state;
   assert.equal(announcement(typeLocal("qzxqzx"), local), "No results");
   assert.equal(announcement(typeLocal("setings"), local), "1 result");
-  assert.equal(announcement(type(opened(), "phys").state, ctx), "Searching", "no results yet while a search is out");
+  assert.equal(announcement(type(opened(), "phys").state, ctx), "Searching…", "no results yet while a search is out");
 });
 
 test("a failed server run shows the message and keeps the palette open", () => {
@@ -319,4 +320,11 @@ test("typing and Enter inside the debounce uses the complete input, with or with
     const run = reduce(state, { type: "key", key: "Enter" }, c);
     assert.deepEqual(run.effects[0].args, { question: "where do I add students" });
   }
+});
+
+test("the app's own words replace the English", () => {
+  const t = words(JSON.stringify({ results_none: "Sin resultados", keyboard_shortcuts: "Atajos" }));
+  const ctx = { actions: [], sources: [], t };
+  assert.equal(announcement(initial(), ctx), "Sin resultados");
+  assert.deepEqual(trail(reduce(initial(), { type: "open", page: "shortcuts" }, ctx).state), ["Atajos"]);
 });

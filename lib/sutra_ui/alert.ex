@@ -36,7 +36,7 @@ defmodule SutraUI.Alert do
     doc: "The visual variant of the alert"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:role, :string, default: nil, doc: "Overrides the announcement role")
   attr(:unstyled, :boolean, default: false, doc: "Render raw content without library styles")
   attr(:as, :string, default: "div", values: ~w(div p), doc: "Element for an unstyled alert")

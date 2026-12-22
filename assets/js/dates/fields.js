@@ -3,6 +3,7 @@
 // inputs are unnamed: the posted value lives in the picker's own input (index.js).
 
 import { h } from "./dom.js";
+import { english } from "./labels.js";
 import { SPECS, display, localeOrder, step, typeDigit } from "./segments.js";
 
 /**
@@ -11,30 +12,29 @@ import { SPECS, display, localeOrder, step, typeDigit } from "./segments.js";
  */
 
 /** The date parts in the locale's order, and the separator between them. */
-export function dateParts(locale) {
+export function dateParts(locale, t = english) {
   const { order, separator } = localeOrder(locale);
-  const labels = { day: ["Day", "dd"], month: ["Month", "mm"], year: ["Year", "yyyy"] };
   return {
     separator,
-    parts: order.map((key) => ({ key, spec: SPECS[key], label: labels[key][0], placeholder: labels[key][1] })),
+    parts: order.map((key) => ({ key, spec: SPECS[key], label: t(key), placeholder: t(`${key}_placeholder`) })),
   };
 }
 
 /** Hour and minute parts; `stepMinutes` is the minute step the arrow keys follow. */
-export function timeParts(stepMinutes = 1) {
+export function timeParts(stepMinutes = 1, t = english) {
   return [
-    { key: "hour", spec: SPECS.hour, label: "Hour", placeholder: "hh" },
-    { key: "minute", spec: { ...SPECS.minute, step: stepMinutes }, label: "Minute", placeholder: "mm" },
+    { key: "hour", spec: SPECS.hour, label: t("hour"), placeholder: t("hour_placeholder") },
+    { key: "minute", spec: { ...SPECS.minute, step: stepMinutes }, label: t("minute"), placeholder: t("minute_placeholder") },
   ];
 }
 
 /**
  * @param {{ parts: Part[], separator: string, label: string, disabled?: boolean,
  *   onEdit: (values: Record<string, number | null>) => void,
- *   parsePaste?: (text: string) => Record<string, number | null> | null }} options
+ *   parsePaste?: (text: string) => Record<string, number | null> | null, t?: typeof english }} options
  * @returns {Group}
  */
-export function segmentGroup({ parts, separator, label, disabled = false, onEdit, parsePaste }) {
+export function segmentGroup({ parts, separator, label, disabled = false, onEdit, parsePaste, t = english }) {
   /** @type {Record<string, number | null>} */
   const values = Object.fromEntries(parts.map((p) => [p.key, null]));
   const root = h("div", { class: "dp-field", role: "group", "aria-label": label });
@@ -48,7 +48,7 @@ export function segmentGroup({ parts, separator, label, disabled = false, onEdit
     input.value = display(spec, values[key]);
     input.setAttribute("aria-valuenow", values[key] === null ? "" : String(values[key]));
     if (values[key] === null) input.removeAttribute("aria-valuenow");
-    input.setAttribute("aria-valuetext", values[key] === null ? "Empty" : input.value);
+    input.setAttribute("aria-valuetext", values[key] === null ? t("empty_segment") : input.value);
   };
 
   /** @type {{ after: Group | null }} */

@@ -102,7 +102,7 @@ defmodule SutraUI.Avatar do
       "Render the screen-reader word. For groups and custom composition: `avatar_group` turns it off and names every status in the group's own accessible name, and so should any composition that does the same"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script (needs `id`)")
 
   attr(:rest, :global,
@@ -155,7 +155,7 @@ defmodule SutraUI.Avatar do
         <% end %>
       </span>
       <span :if={@status} class="avatar-status" aria-hidden="true"></span>
-      <span :if={@status && @announce_status} class="sr-only">{@status}</span>
+      <span :if={@status && @announce_status} class="sr-only">{status_word(@status)}</span>
       <script
         :if={@src && @rest[:id]}
         :type={ColocatedHook}
@@ -214,7 +214,7 @@ defmodule SutraUI.Avatar do
   )
 
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the avatars' image-fallback hooks")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   def avatar_group(assigns) do
@@ -265,9 +265,14 @@ defmodule SutraUI.Avatar do
   end
 
   defp person_label(%{status: status} = person) when status in ["online", "away", "offline"],
-    do: "#{person.name} (#{status})"
+    do: "#{person.name} (#{status_word(status)})"
 
   defp person_label(person), do: person.name
+
+  defp status_word("online"), do: SutraUI.Labels.get(:online)
+  defp status_word("away"), do: SutraUI.Labels.get(:away)
+  defp status_word("offline"), do: SutraUI.Labels.get(:offline)
+  defp status_word(other), do: other
 
   defp initials(name) do
     name

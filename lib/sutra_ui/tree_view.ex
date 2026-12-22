@@ -53,10 +53,11 @@ defmodule SutraUI.TreeView do
 
   `tree_item`:
   * `label` - Node label (used if no `:trigger` slot).
-  * `expanded` - Expand child nodes by default. Defaults to `false`.
+  * `expanded` - Whether the node starts open. Defaults to `false`. After that the person
+    decides: a LiveView update does not open or close it.
   * `selected` - Mark node selected.
   * `disabled` - Mark node disabled.
-  * `href` - Optional href for leaf nodes (renders as `<a>`).
+  * `navigate`, `patch`, `href` - Make a leaf node a link, as for `<.link>`.
   * `icon` - Custom text/emoji icon for the node.
   * `value` - Node value, emitted as `%{"node" => value}` when `select_event` is set.
   * `class` - Additional CSS classes.
@@ -85,8 +86,9 @@ defmodule SutraUI.TreeView do
   use Phoenix.Component
 
   alias Phoenix.LiveView.ColocatedHook
+  alias Phoenix.LiveView.JS
 
-  attr(:label, :string, default: "Tree view", doc: "Accessible label")
+  attr(:label, :string, default: nil, doc: "Accessible label (default \"Tree view\")")
   attr(:id, :string, default: nil, doc: "Stable DOM id for keyboard enhancement")
   attr(:select_event, :string, default: nil, doc: "Event emitted when a leaf node is clicked")
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
@@ -104,7 +106,7 @@ defmodule SutraUI.TreeView do
       id={@id}
       class={["tree-view", @class]}
       role="tree"
-      aria-label={@label}
+      aria-label={@label || SutraUI.Labels.get(:tree)}
       data-select-event={@select_event}
       phx-hook={@hook}
       {@rest}
@@ -288,7 +290,9 @@ defmodule SutraUI.TreeView do
   attr(:expanded, :boolean, default: false, doc: "Expand child nodes by default")
   attr(:selected, :boolean, default: false, doc: "Mark node selected")
   attr(:disabled, :boolean, default: false, doc: "Mark node disabled")
-  attr(:href, :string, default: nil, doc: "Optional href for leaf nodes")
+  attr(:navigate, :string, default: nil, doc: "Leaf node: go to another LiveView")
+  attr(:patch, :string, default: nil, doc: "Leaf node: patch the current LiveView")
+  attr(:href, :string, default: nil, doc: "Leaf node: a plain link")
   attr(:icon, :string, default: nil, doc: "Custom text/emoji icon for the node")
   attr(:value, :string, default: nil, doc: "Node value emitted with select_event")
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
@@ -299,7 +303,12 @@ defmodule SutraUI.TreeView do
 
   def tree_item(assigns) do
     children = Phoenix.Component.__render_slot__(%{}, assigns.inner_block, nil)
-    assigns = assign(assigns, :has_children, rendered_children?(children))
+
+    assigns =
+      assign(assigns,
+        has_children: rendered_children?(children),
+        link: Enum.any?([assigns.navigate, assigns.patch, assigns.href])
+      )
 
     ~H"""
     <%= if @has_children do %>
@@ -311,6 +320,7 @@ defmodule SutraUI.TreeView do
         aria-expanded={to_string(@expanded)}
         aria-disabled={@disabled && "true"}
         data-value={@value}
+        phx-mounted={JS.ignore_attributes(["open", "aria-expanded"])}
         {@rest}
       >
         <summary class="tree-item-trigger" data-tree-trigger tabindex={@disabled && "-1"}>
@@ -347,12 +357,13 @@ defmodule SutraUI.TreeView do
         data-value={@value}
         {@rest}
       >
-        <a
-          :if={@href}
-          href={if @disabled, do: nil, else: @href}
+        <.link
+          :if={@link and not @disabled}
+          navigate={@navigate}
+          patch={@patch}
+          href={@href}
           class="tree-item-trigger"
           data-tree-trigger
-          tabindex={@disabled && "-1"}
         >
           <span class="tree-item-spacer" aria-hidden="true"></span>
           <%= if @trigger != [] do %>
@@ -361,9 +372,9 @@ defmodule SutraUI.TreeView do
             <span :if={@icon} class="tree-item-icon" aria-hidden="true">{@icon}</span>
             <span class="tree-item-label">{@label}</span>
           <% end %>
-        </a>
+        </.link>
         <button
-          :if={!@href}
+          :if={!@link or @disabled}
           type="button"
           class="tree-item-trigger"
           data-tree-trigger

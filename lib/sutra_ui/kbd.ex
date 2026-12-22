@@ -41,7 +41,7 @@ defmodule SutraUI.Kbd do
       <.kbd>K</.kbd>
   """
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
   slot(:inner_block, required: true, doc: "The key content")
 

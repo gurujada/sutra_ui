@@ -1,7 +1,7 @@
 defmodule SutraUI.MixProject do
   use Mix.Project
 
-  @version "0.4.1"
+  @version "0.5.0"
   @source_url "https://github.com/gurujada/sutra_ui"
 
   def project do
@@ -17,7 +17,7 @@ defmodule SutraUI.MixProject do
 
       # Hex
       description:
-        "Sutra UI - We define the rules, so you don't have to. A Phoenix LiveView component library with 55 components and CSS-first theming.",
+        "Sutra UI - We define the rules, so you don't have to. A Phoenix LiveView component library with 59 components and CSS-first theming.",
       package: package(),
 
       # Docs
@@ -99,7 +99,8 @@ defmodule SutraUI.MixProject do
           SutraUI.Badge,
           SutraUI.Spinner,
           SutraUI.Kbd,
-          SutraUI.Time
+          SutraUI.Time,
+          SutraUI.Labels
         ],
         "Form Controls": [
           SutraUI.Label,
@@ -113,9 +114,12 @@ defmodule SutraUI.MixProject do
           SutraUI.RangeSlider,
           SutraUI.LiveSelect,
           SutraUI.InputOTP,
+          SutraUI.DatePicker,
+          SutraUI.DateRules,
           SutraUI.FileUpload,
           SutraUI.SimpleForm,
           SutraUI.InputGroup,
+          SutraUI.FieldError,
           SutraUI.FilterBar
         ],
         Layout: [
@@ -135,16 +139,25 @@ defmodule SutraUI.MixProject do
           SutraUI.Empty,
           SutraUI.LoadingState,
           SutraUI.Flash,
-          SutraUI.Toast
+          SutraUI.Toast,
+          SutraUI.Toast.Group
         ],
         Overlay: [
           SutraUI.Dialog,
+          SutraUI.Confirm,
           SutraUI.Popover,
           SutraUI.Tooltip,
           SutraUI.HoverCard,
           SutraUI.DropdownMenu,
           SutraUI.ContextMenu,
           SutraUI.Command
+        ],
+        "Command Palette": [
+          SutraUI.Commands,
+          SutraUI.Commands.Action,
+          SutraUI.Commands.Live,
+          SutraUI.Commands.Match,
+          SutraUI.Commands.Palette
         ],
         Navigation: [
           SutraUI.Tabs,
@@ -165,6 +178,13 @@ defmodule SutraUI.MixProject do
         AI: [
           SutraUI.Response,
           SutraUI.Activity
+        ],
+        Testing: [
+          SutraUI.Test,
+          SutraUI.Test.Dates,
+          SutraUI.Commands.Test,
+          SutraUI.Confirm.Test,
+          SutraUI.Toast.Test
         ]
       ],
       nest_modules_by_prefix: [SutraUI]

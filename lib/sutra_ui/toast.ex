@@ -101,7 +101,7 @@ defmodule SutraUI.Toast do
 
   ## Words
 
-  Built-in texts are attributes (`labels`) so an app can translate them:
+  Translate the built-in texts for the whole app with `SutraUI.Labels`, or here with `labels`:
 
       <.toast_group flash={@flash} live labels={%{close: "Cerrar", error: "Error"}} />
 
@@ -133,6 +133,7 @@ defmodule SutraUI.Toast do
 
   use Phoenix.Component
 
+  alias SutraUI.Labels
   alias Phoenix.LiveView.ColocatedHook
   alias Phoenix.LiveView.JS
 
@@ -140,17 +141,6 @@ defmodule SutraUI.Toast do
   @corners ~w(top-left top-center top-right bottom-left bottom-center bottom-right)
   @default_group "toast-group"
   @flash_list :sutra_toasts
-
-  @default_labels %{
-    region: "Notifications",
-    close: "Close",
-    more: "+%{count} more",
-    connection: "Can't reach the server. Trying to reconnect…",
-    info: "Info",
-    success: "Success",
-    warning: "Warning",
-    error: "Error"
-  }
 
   @typedoc "A toast as the group holds it"
   @type t :: %{
@@ -170,7 +160,18 @@ defmodule SutraUI.Toast do
   def kinds, do: @kinds
 
   @doc false
-  def default_labels, do: @default_labels
+  def default_labels do
+    %{
+      region: Labels.get(:notifications),
+      close: Labels.get(:close),
+      more: Labels.get(:more_toasts),
+      connection: Labels.get(:connection_lost),
+      info: Labels.get(:info),
+      success: Labels.get(:success),
+      warning: Labels.get(:warning),
+      error: Labels.get(:error)
+    }
+  end
 
   @doc false
   def default_group, do: @default_group
@@ -365,12 +366,12 @@ defmodule SutraUI.Toast do
       "A function component rendering the inside of a toast; it receives `@toast` and `@labels`"
   )
 
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
 
   def toast_group(assigns) do
     assigns =
       assigns
-      |> assign(:labels, Map.merge(@default_labels, assigns.labels))
+      |> assign(:labels, Map.merge(default_labels(), assigns.labels))
       |> assign(:static, if(assigns.live, do: [], else: flash_toasts(assigns.flash)))
 
     ~H"""
@@ -443,7 +444,7 @@ defmodule SutraUI.Toast do
     doc: "Deprecated, use `kind`: default is info, destructive is error"
   )
 
-  attr(:close_label, :string, default: "Close")
+  attr(:close_label, :string, default: nil)
   attr(:close, :boolean, default: true, doc: "Show the close button")
 
   attr(:unstyled, :boolean,
@@ -452,7 +453,7 @@ defmodule SutraUI.Toast do
   )
 
   attr(:as, :string, default: "div", values: ~w(div p), doc: "Element for an unstyled toast")
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   slot(:icon, doc: "Replaces the kind's icon")
@@ -601,10 +602,10 @@ defmodule SutraUI.Toast do
   attr(:flash_key, :string, default: nil)
   attr(:folded, :boolean, default: false)
   attr(:countdown, :boolean, default: false)
-  attr(:close_label, :string, default: "Close")
+  attr(:close_label, :string, default: nil)
   attr(:close, :boolean, default: true)
   attr(:managed, :boolean, default: false)
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
   attr(:rest, :global, default: %{})
   slot(:inner_block, required: true)
 
@@ -640,7 +641,7 @@ defmodule SutraUI.Toast do
         :if={@close}
         type="button"
         class="toast-close"
-        aria-label={@close_label}
+        aria-label={@close_label || Labels.get(:close)}
         data-toast-close
         phx-click={!@managed && JS.hide(to: "##{@id}")}
       >
@@ -700,7 +701,7 @@ defmodule SutraUI.Toast do
   Removed in 0.6.
   """
   attr(:flash, :map, required: true)
-  attr(:class, :string, default: nil)
+  attr(:class, :any, default: nil)
   attr(:nonce, :string, default: nil, doc: "Unused, the hook is no longer inline")
 
   @deprecated "use toast_group/1"

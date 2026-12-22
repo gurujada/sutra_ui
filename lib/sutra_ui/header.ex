@@ -38,7 +38,7 @@ defmodule SutraUI.Header do
   slot(:inner_block, required: true, doc: "The main title content")
   slot(:subtitle, doc: "Optional subtitle text")
   slot(:actions, doc: "Optional action buttons")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   def header(assigns) do

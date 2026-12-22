@@ -411,7 +411,7 @@ defmodule SutraUI.InputTest do
         <Input.input type="email" name="email" id="email" label="Email Address" />
         """)
 
-      assert html =~ ~s(<span class="label mb-1">Email Address</span>)
+      assert html =~ ~s(<span class="label mb-1.5">Email Address</span>)
       assert html =~ ~s(<input)
       assert html =~ ~s(type="email")
     end
@@ -438,7 +438,7 @@ defmodule SutraUI.InputTest do
         <Input.input field={@form[:email]} type="email" label="Email" />
         """)
 
-      assert html =~ ~s(<span class="label mb-1">Email</span>)
+      assert html =~ ~s(<span class="label mb-1.5">Email</span>)
       assert html =~ ~s(name="user[email]")
       assert html =~ ~s(id="user_email")
     end
@@ -840,7 +840,7 @@ defmodule SutraUI.InputTest do
         <Input.input type="textarea" name="bio" label="Biography" />
         """)
 
-      assert html =~ ~s(<span class="label mb-1">Biography</span>)
+      assert html =~ ~s(<span class="label mb-1.5">Biography</span>)
     end
 
     test "renders textarea with rows" do
@@ -926,7 +926,7 @@ defmodule SutraUI.InputTest do
         <Input.input type="range" name="volume" label="Volume" />
         """)
 
-      assert html =~ ~s(<span class="label mb-1">Volume</span>)
+      assert html =~ ~s(<span class="label">Volume</span>)
     end
 
     test "renders range with its fill percentage for the stylesheet" do

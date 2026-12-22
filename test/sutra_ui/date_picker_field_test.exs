@@ -155,6 +155,15 @@ defmodule SutraUI.DatePickerFieldTest do
       assert_selector(without, ~s(input[type="datetime-local"].input))
     end
 
+    test "an input with neither id nor name stays native instead of raising" do
+      for type <- ~w(date time select) do
+        assigns = %{type: type}
+        html = rendered_to_string(~H|<SutraUI.Input.input type={@type} label="D" options={[]} />|)
+        assert html =~ if(type == "select", do: "<select", else: ~s(type="#{type}"))
+        refute html =~ "date-picker"
+      end
+    end
+
     test "native keeps the browser's own control" do
       assigns = %{}
 

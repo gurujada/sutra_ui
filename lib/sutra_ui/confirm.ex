@@ -35,8 +35,11 @@ defmodule SutraUI.Confirm do
 
       <.confirm_dialog id="remove" title="Remove Asha?" consequence="She loses access today."
                        confirm="Remove" event="remove_member">
-        <.input name="reason" label="Reason" value="" />
+        <.input name="reason" label="Reason" value="" required />
       </.confirm_dialog>
+
+  A `required` field holds the dialog open until it is filled. The fields are cleared each time
+  the dialog opens.
 
   To have the host (the LiveView) hold the open state instead, pass `show` and `on_cancel`;
   Keep, Esc and the backdrop then push `on_cancel`, and your handler closes it.
@@ -105,7 +108,12 @@ defmodule SutraUI.Confirm do
   attr(:title, :string, required: true, doc: "The question, naming the action")
   attr(:consequence, :string, required: true, doc: "What happens, in one line")
   attr(:confirm, :string, required: true, doc: "The verb on the button, such as \"Retire\"")
-  attr(:keep, :string, default: "Keep it", doc: "The label of the button that changes nothing")
+
+  attr(:keep, :string,
+    default: nil,
+    doc: "The label of the button that changes nothing (default \"Keep it\")"
+  )
+
   attr(:event, :string, required: true, doc: "The event the verb pushes")
   attr(:values, :map, default: %{}, doc: "Sent with the event; they arrive as string params")
   attr(:tone, :atom, values: [:danger, :primary], default: :danger)
@@ -143,6 +151,7 @@ defmodule SutraUI.Confirm do
       inert_page
       initial_focus={@tone == :danger && "[data-confirm-keep]"}
       data-tone={@tone}
+      data-reset-on-show="true"
       {@rest}
     >
       <:title>
@@ -155,14 +164,14 @@ defmodule SutraUI.Confirm do
         {render_slot(@inner_block)}
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button.button type="button" variant="ghost" data-confirm-keep phx-click={@close}>
-            {@keep}
+            {@keep || SutraUI.Labels.get(:confirm_keep)}
           </Button.button>
           <Button.button
             type="submit"
             variant={if @tone == :danger, do: "destructive", else: "primary"}
             data-confirm-ok
             data-tone={@tone}
-            phx-disable-with="Working…"
+            phx-disable-with={SutraUI.Labels.get(:working)}
           >
             {@confirm}
           </Button.button>
@@ -176,24 +185,30 @@ defmodule SutraUI.Confirm do
   The one confirm dialog behind every `data-confirm` on the page. Render it once in the
   layout.
 
-  The words around the message are attributes, so an app can translate them.
+  Translate the words around the message with the attributes here or, for every component at
+  once, with `SutraUI.Labels`.
   """
   attr(:id, :string, default: "sutra-confirm")
 
   attr(:title, :string,
-    default: "Are you sure?",
-    doc: "Used when an element has no `data-confirm-title`"
+    default: nil,
+    doc: "Used when an element has no `data-confirm-title` (default \"Are you sure?\")"
   )
 
   attr(:confirm, :string,
-    default: "Confirm",
-    doc: "Used when an element has no `data-confirm-verb`"
+    default: nil,
+    doc: "Used when an element has no `data-confirm-verb` (default \"Confirm\")"
   )
 
-  attr(:keep, :string, default: "Keep it")
+  attr(:keep, :string, default: nil, doc: "Default \"Keep it\"")
 
   def confirm_host(assigns) do
-    assigns = assign(assigns, :dialog_id, "#{assigns.id}-dialog")
+    assigns =
+      assign(assigns,
+        dialog_id: "#{assigns.id}-dialog",
+        title: assigns.title || SutraUI.Labels.get(:confirm_title),
+        confirm: assigns.confirm || SutraUI.Labels.get(:confirm)
+      )
 
     ~H"""
     <div id={@id} phx-hook=".ConfirmHost" data-sutra-confirm-host data-default-title={@title}>
@@ -212,7 +227,7 @@ defmodule SutraUI.Confirm do
             data-confirm-cancel
             phx-click={Dialog.hide_dialog(@dialog_id)}
           >
-            {@keep}
+            {@keep || SutraUI.Labels.get(:confirm_keep)}
           </Button.button>
           <Button.button
             type="button"

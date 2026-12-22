@@ -203,7 +203,7 @@ defmodule SutraUI.Flash do
       <button
         type="button"
         class="flash-close"
-        aria-label="Close"
+        aria-label={SutraUI.Labels.get(:close)}
         phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
       >
         <svg

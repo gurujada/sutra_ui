@@ -981,7 +981,7 @@ defmodule SutraUI.LiveSelect do
               phx-click="remove"
               phx-value-index={index}
               phx-target={@myself}
-              aria-label="Remove"
+              aria-label={SutraUI.Labels.get(:remove)}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -1026,7 +1026,7 @@ defmodule SutraUI.LiveSelect do
           class="live-select-clear"
           phx-click="clear"
           phx-target={@myself}
-          aria-label="Clear selection"
+          aria-label={SutraUI.Labels.get(:clear_selection)}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

@@ -216,11 +216,11 @@ defmodule SutraUI.Tabs do
   attr(:label, :string, default: nil, doc: "Accessible name of the tab list")
 
   attr(:loading_label, :string,
-    default: "Loading",
-    doc: "Screen-reader word of the loading state"
+    default: nil,
+    doc: "Screen-reader word of the loading state (default \"Loading\")"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:id, :string, required: true, doc: "Unique identifier for the tabs component")
 
   attr(:rest, :global, doc: "Additional HTML attributes")
@@ -343,7 +343,7 @@ defmodule SutraUI.Tabs do
           {render_slot([panel.slot])}
         <% else %>
           <div class="tabs-loading" role="status">
-            <span class="sr-only">{@loading_label}</span>
+            <span class="sr-only">{@loading_label || SutraUI.Labels.get(:loading)}</span>
             <span class="tabs-loading-bar" aria-hidden="true"></span>
             <span class="tabs-loading-bar" aria-hidden="true"></span>
             <span class="tabs-loading-bar" aria-hidden="true"></span>
@@ -563,7 +563,7 @@ defmodule SutraUI.Tabs do
   attr(:click, :any, default: nil, doc: "Standalone: event name or `%JS{}` sent with the value")
   attr(:target, :any, default: nil, doc: "`phx-target` of `click`")
   attr(:disabled, :boolean, default: false, doc: "Disables every option")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   slot :option, required: true, doc: "The choices; the slot content (an icon) leads the label" do
@@ -623,7 +623,7 @@ defmodule SutraUI.Tabs do
   attr(:id, :string, required: true, doc: "Unique identifier")
   attr(:label, :string, required: true, doc: "Accessible name of the group")
   attr(:target, :any, default: nil, doc: "`phx-target` for click items")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   slot :item, required: true, doc: "The choices; the slot content (an icon) leads the label" do

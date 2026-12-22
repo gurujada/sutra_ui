@@ -118,7 +118,7 @@ defmodule SutraUI.Test.Dates do
     * `:today` - for a preset, override today
     * `:start_key`, `:end_key` - a range picker's key names
   """
-  @spec pick(Phoenix.LiveViewTest.View.t(), String.t(), term(), keyword()) :: String.t()
+  @spec pick(%Phoenix.LiveViewTest.View{}, String.t(), term(), keyword()) :: String.t()
   def pick(view, name, value, opts \\ []) do
     selector = Keyword.get(opts, :form, "form")
     params = params(name, value, opts)

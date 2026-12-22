@@ -67,7 +67,7 @@ defmodule SutraUI.RadioGroup do
   attr(:errors, :list, default: [], doc: "List of error messages")
   attr(:required, :boolean, default: false, doc: "Whether the radio group is required")
   attr(:disabled, :boolean, default: false, doc: "Whether all radio inputs are disabled")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(aria-describedby),
@@ -182,7 +182,7 @@ defmodule SutraUI.RadioGroup do
   attr(:checked, :boolean, default: false, doc: "Whether the radio is checked")
   attr(:disabled, :boolean, default: false, doc: "Whether the radio is disabled")
   attr(:errors, :list, default: [], doc: "List of error messages")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
     include: ~w(required form aria-describedby),

@@ -33,7 +33,7 @@ defmodule SutraUI.Progress do
     doc: "The size of the progress bar"
   )
 
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:aria_label, :string, default: nil, doc: "Accessible label for screen readers")
 

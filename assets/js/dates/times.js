@@ -2,6 +2,7 @@
 
 import { pad } from "./core.js";
 import { h } from "./dom.js";
+import { english } from "./labels.js";
 
 /** "00:00", "00:15", ... for a step in minutes. */
 export function timeOptions(stepMinutes) {
@@ -21,20 +22,21 @@ export function nearest(options, hhmm) {
 /**
  * @param {string[]} options @param {string | null} selected @param {string | null} active
  * @param {string} idBase @param {(t: string) => void} onPick
+ * @param {typeof english} [t] the words
  */
-export function renderTimes(options, selected, active, idBase, onPick) {
-  const list = h("div", { class: "dp-times", role: "listbox", id: `${idBase}-times`, "aria-label": "Times" });
-  options.forEach((t, i) => {
+export function renderTimes(options, selected, active, idBase, onPick, t = english) {
+  const list = h("div", { class: "dp-times", role: "listbox", id: `${idBase}-times`, "aria-label": t("times") });
+  options.forEach((time, i) => {
     const option = h("div", {
       role: "option",
       id: `${idBase}-time-${i}`,
       class: "dp-time",
-      "data-value": t,
-      "data-active": t === active,
-      "aria-selected": t === selected ? "true" : "false",
-      text: t,
+      "data-value": time,
+      "data-active": time === active,
+      "aria-selected": time === selected ? "true" : "false",
+      text: time,
     });
-    option.addEventListener("click", () => onPick(t));
+    option.addEventListener("click", () => onPick(time));
     list.append(option);
   });
   return list;

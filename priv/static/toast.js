@@ -1,4 +1,4 @@
-/* sutra_ui toast source-hash:d2bd8de3b2c45498 (built by mix assets.build; do not edit) */
+/* sutra_ui toast source-hash:837c35a99627af7a (built by mix assets.build; do not edit) */
 
 // assets/js/toast/index.js
 var NOTICE_DELAY_MS = 3e3;

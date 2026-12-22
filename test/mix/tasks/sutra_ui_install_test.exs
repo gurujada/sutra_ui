@@ -91,4 +91,101 @@ defmodule Mix.Tasks.SutraUi.InstallTest do
     assert output =~ "rm lib/sutra_ui_web/components/core_components.ex"
     assert output =~ "import SutraUiWeb.CoreComponents"
   end
+
+  describe "app.js" do
+    @phoenix_app_js """
+    import {Socket} from "phoenix"
+    import {LiveSocket} from "phoenix_live_view"
+    import {hooks as colocatedHooks} from "phoenix-colocated/my_app"
+
+    const liveSocket = new LiveSocket("/live", Socket, {
+      longPollFallbackMs: 2500,
+      params: {_csrf_token: csrfToken},
+      hooks: {...colocatedHooks},
+    })
+    """
+
+    test "merges the hooks into the app's own, once", %{tmp_dir: tmp_dir} do
+      write_js(tmp_dir, @phoenix_app_js)
+      install(tmp_dir)
+      js = read_js(tmp_dir)
+
+      assert js =~
+               ~s(from "phoenix_live_view"\nimport {hooks as sutraUiHooks} from "phoenix-colocated/sutra_ui"\n)
+
+      assert js =~ "hooks: {...sutraUiHooks, ...colocatedHooks},"
+
+      assert install(tmp_dir) =~ "Hooks already in"
+      assert read_js(tmp_dir) == js
+    end
+
+    test "adds hooks to a LiveSocket that has none", %{tmp_dir: tmp_dir} do
+      write_js(tmp_dir, """
+      import {LiveSocket} from "phoenix_live_view";
+      let liveSocket = new LiveSocket("/live", Socket, {params: {}})
+      """)
+
+      install(tmp_dir)
+
+      assert read_js(tmp_dir) == """
+             import {LiveSocket} from "phoenix_live_view";
+             import {hooks as sutraUiHooks} from "phoenix-colocated/sutra_ui";
+             let liveSocket = new LiveSocket("/live", Socket, {
+               hooks: {...sutraUiHooks},params: {}})
+             """
+    end
+
+    test "leaves a file it does not understand alone and says what to add", %{tmp_dir: tmp_dir} do
+      js = """
+      import {LiveSocket} from "phoenix_live_view"
+      const liveSocket = new LiveSocket("/live", Socket, {hooks})
+      """
+
+      write_js(tmp_dir, js)
+      assert install(tmp_dir) =~ "please add the hooks to your LiveSocket"
+      assert read_js(tmp_dir) == js
+    end
+
+    test "--dry-run and --no-js change nothing", %{tmp_dir: tmp_dir} do
+      write_js(tmp_dir, @phoenix_app_js)
+      assert install(tmp_dir, ["--dry-run"]) =~ "Would update assets/js/app.js"
+      install(tmp_dir, ["--no-js"])
+      assert read_js(tmp_dir) == @phoenix_app_js
+    end
+  end
+
+  test "says what to add when esbuild has no NODE_PATH for the build", %{tmp_dir: tmp_dir} do
+    config = Path.join(tmp_dir, "config/config.exs")
+    File.mkdir_p!(Path.dirname(config))
+
+    File.write!(config, ~s|config :esbuild, my_app: [env: %{"NODE_PATH" => "../deps"}]|)
+    assert install(tmp_dir) =~ "esbuild cannot find Sutra UI's hooks"
+
+    File.write!(
+      config,
+      ~s|config :esbuild, my_app: [env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}]|
+    )
+
+    refute install(tmp_dir) =~ "esbuild cannot find"
+  end
+
+  test "names what goes in the layouts", %{tmp_dir: tmp_dir} do
+    output = install(tmp_dir)
+    assert output =~ "<.toast_group flash={@flash} live />"
+    assert output =~ "<.confirm_host />"
+    assert output =~ "theme_script"
+  end
+
+  defp install(dir, args \\ []) do
+    File.cd!(dir, fn ->
+      capture_io(fn -> Mix.Tasks.SutraUi.Install.run(["--no-css", "--no-web" | args]) end)
+    end)
+  end
+
+  defp write_js(dir, content) do
+    File.mkdir_p!(Path.join(dir, "assets/js"))
+    File.write!(Path.join(dir, "assets/js/app.js"), content)
+  end
+
+  defp read_js(dir), do: File.read!(Path.join(dir, "assets/js/app.js"))
 end

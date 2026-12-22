@@ -165,6 +165,14 @@ defmodule SutraUI.ContextMenu do
           });
         },
 
+        updated() {
+          if (this.popover.getAttribute('aria-hidden') === 'true') return;
+          this.place();
+          this.setActive(this.activeIndex);
+          const content = this.openSubmenu?.querySelector('.context-menu-sub-content');
+          if (content) this.flip(content);
+        },
+
         destroyed() {
           this.trigger?.removeEventListener('contextmenu', this.triggerContextMenuHandler);
           this.trigger?.removeEventListener('keydown', this.triggerKeyHandler);
@@ -208,11 +216,10 @@ defmodule SutraUI.ContextMenu do
         },
 
         open(x, y) {
-          this.trigger.setAttribute('aria-expanded', 'true');
-          this.popover.setAttribute('aria-hidden', 'false');
-          this.popover.style.left = x + 'px';
-          this.popover.style.top = y + 'px';
-          requestAnimationFrame(() => this.fitViewport());
+          this.sticky(this.trigger, 'aria-expanded', 'true');
+          this.sticky(this.popover, 'aria-hidden', 'false');
+          this.at = { x, y };
+          this.place();
           this.setActive(-1);
           this.menu.focus();
         },
@@ -220,17 +227,29 @@ defmodule SutraUI.ContextMenu do
         close(focusTrigger = true) {
           if (this.popover.getAttribute('aria-hidden') === 'true') return;
           this.closeSubmenu();
-          this.trigger.setAttribute('aria-expanded', 'false');
-          this.popover.setAttribute('aria-hidden', 'true');
+          this.sticky(this.trigger, 'aria-expanded', 'false');
+          this.sticky(this.popover, 'aria-hidden', 'true');
           this.setActive(-1);
           if (focusTrigger) this.trigger.focus();
         },
 
-        fitViewport() {
-          const r = this.popover.getBoundingClientRect();
-          const p = 8;
-          this.popover.style.left = Math.max(p, Math.min(r.left, window.innerWidth - r.width - p)) + 'px';
-          this.popover.style.top = Math.max(p, Math.min(r.top, window.innerHeight - r.height - p)) + 'px';
+        // Sticky, so a patch from the server leaves an open menu open.
+        sticky(el, name, value) {
+          this.js().setAttribute(el, name, value);
+        },
+
+        // At the pointer, moved in from the screen's edges.
+        place() {
+          const margin = 8;
+          const { offsetWidth: w, offsetHeight: h } = this.popover;
+          this.popover.style.left = Math.max(margin, Math.min(this.at.x, window.innerWidth - w - margin)) + 'px';
+          this.popover.style.top = Math.max(margin, Math.min(this.at.y, window.innerHeight - h - margin)) + 'px';
+        },
+
+        // A submenu goes to the left when there is no room on the right.
+        flip(content) {
+          content.removeAttribute('data-side');
+          if (content.getBoundingClientRect().right > window.innerWidth - 8) content.setAttribute('data-side', 'left');
         },
 
         setActive(index) {
@@ -319,8 +338,8 @@ defmodule SutraUI.ContextMenu do
           this.openSubmenu = sub;
           const content = sub.querySelector('.context-menu-sub-content');
           const trigger = sub.querySelector('.context-menu-sub-trigger');
-          if (content) { content.setAttribute('aria-hidden', 'false'); content.classList.add('open'); }
-          if (trigger) trigger.setAttribute('aria-expanded', 'true');
+          if (content) { this.sticky(content, 'aria-hidden', 'false'); this.flip(content); }
+          if (trigger) this.sticky(trigger, 'aria-expanded', 'true');
 
           const subMenu = content?.querySelector('[role="menu"]');
           if (subMenu) {
@@ -337,8 +356,8 @@ defmodule SutraUI.ContextMenu do
           const content = sub.querySelector('.context-menu-sub-content');
           const trigger = sub.querySelector('.context-menu-sub-trigger');
           this.clearSubmenuActive(sub);
-          if (content) { content.setAttribute('aria-hidden', 'true'); content.classList.remove('open'); }
-          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+          if (content) { this.sticky(content, 'aria-hidden', 'true'); }
+          if (trigger) this.sticky(trigger, 'aria-expanded', 'false');
           if (this.openSubmenu === sub) this.openSubmenu = null;
         },
 

@@ -1,6 +1,6 @@
 # Components Cheatsheet
 
-Quick reference for all 55 Sutra UI components.
+Quick reference for all 59 Sutra UI components.
 
 For design rules and composition guidance, see `SKILL.md`,
 `skill/patterns.md`, and `skill/recipes.md`. For form-specific patterns, use
@@ -229,6 +229,7 @@ end
 ### Input OTP
 
 ```heex
+<.input_otp field={@form[:code]} label="Code" description="We sent it by email." />
 <.input_otp id="mfa-code" name="code" groups={[3, 3]} />
 <.input_otp id="pin" name="pin" length={4} pattern="[0-9]" />
 ```
@@ -408,7 +409,7 @@ Deprecated, removed in 0.6: filtering moves to LiveTable 0.5 (filter chips).
   <.tree_item label="lib" expanded>
     <.tree_item label="app.ex" />
   </.tree_item>
-  <.tree_item label="README.md" href="/readme" />
+  <.tree_item label="README.md" navigate="/readme" />
 </.tree_view>
 ```
 
@@ -605,10 +606,10 @@ conn |> Toast.put_toast(:success, "Published") |> redirect(to: ~p"/")   # surviv
 </.context_menu>
 ```
 
-### Command
+### Command Menu (in a page; `command_dialog` for a dialog)
 
 ```heex
-<.command id="command-palette" placeholder="Type a command...">
+<.command id="actions" placeholder="Type a command...">
   <.command_group heading="Suggestions">
     <.command_item id="calendar">Calendar</.command_item>
     <.command_item id="search">Search</.command_item>
@@ -617,7 +618,7 @@ conn |> Toast.put_toast(:success, "Published") |> redirect(to: ~p"/")   # surviv
 </.command>
 ```
 
-### Command Palette
+### Command Palette (the app's Cmd+K)
 
 ```heex
 <.command_palette id="command-palette" commands={@sutra_commands} />
@@ -725,6 +726,9 @@ Keys: `mod+k` opens, arrows move, Enter runs, Escape steps back then closes, `?`
   total_pages={@total_pages}
   on_page_change="page_changed"
 />
+
+<%!-- Without a total --%>
+<.pagination page={@page} has_next={@has_next} on_page_change="page_changed" />
 ```
 
 ### Tab Nav

@@ -10,21 +10,29 @@ defmodule Mix.Tasks.SutraUi.Install do
 
   1. Add the CSS import to your `assets/css/app.css`
   2. Add `use SutraUI` to your web module's `html_helpers`
+  3. Merge Sutra UI's hooks into the LiveSocket of your `assets/js/app.js`
+  4. Check that esbuild can find them (`NODE_PATH` in `config/config.exs`) and say what to add
+     if it cannot
 
-  After running this task, you need to manually:
+  It prints what is left to do by hand:
 
   1. Delete `lib/my_app_web/components/core_components.ex`
   2. Remove the `import MyAppWeb.CoreComponents` line from your web module
+  3. Add the toast group, the confirm host and the theme script to your layouts
+
+  Running it again changes nothing that is already in place.
 
   ## Colocated Hooks
 
-  Sutra UI uses Phoenix 1.8+ colocated hooks. Most hooks load at runtime.
-  Extracted hooks use the generated `phoenix-colocated/sutra_ui` bundle.
+  Sutra UI uses Phoenix 1.8+ colocated hooks. Some load at runtime. The dialog, select, date
+  pickers, toasts, confirmations and command palette are extracted hooks: they come from the
+  generated `phoenix-colocated/sutra_ui` bundle and do nothing until `app.js` merges it.
 
   ## Options
 
   * `--no-css` - Skip CSS setup
   * `--no-web` - Skip web module setup
+  * `--no-js` - Skip the `app.js` hooks and the esbuild check
   * `--dry-run` - Show what would be changed without making changes
 
   """
@@ -40,6 +48,7 @@ defmodule Mix.Tasks.SutraUi.Install do
         strict: [
           no_css: :boolean,
           no_web: :boolean,
+          no_js: :boolean,
           dry_run: :boolean
         ]
       )
@@ -52,6 +61,11 @@ defmodule Mix.Tasks.SutraUi.Install do
 
     unless Keyword.get(opts, :no_css), do: setup_css(dry_run?)
     unless Keyword.get(opts, :no_web), do: setup_web_module(web_module, dry_run?)
+
+    unless Keyword.get(opts, :no_js) do
+      setup_js(dry_run?)
+      check_node_path()
+    end
 
     core_components_path =
       Path.join(["lib", Macro.underscore(web_module), "components", "core_components.ex"])
@@ -79,6 +93,15 @@ defmodule Mix.Tasks.SutraUi.Install do
 
     #{IO.ANSI.green()}✓ Sutra UI installed#{IO.ANSI.reset()}
     #{core_components_warning}
+      In the layout your LiveViews use, in place of `flash_group`:
+
+         <.toast_group flash={@flash} live />
+         <.confirm_host />
+
+      In the <head> of root.html.heex, for light and dark themes:
+
+         <SutraUI.ThemeSwitcher.theme_script />
+
     Next: Start your server with `mix phx.server`
 
     Docs: https://hexdocs.pm/sutra_ui
@@ -169,6 +192,101 @@ defmodule Mix.Tasks.SutraUi.Install do
       Mix.shell().info(
         "#{IO.ANSI.yellow()}[skip]#{IO.ANSI.reset()} Web module not found - please add `use SutraUI` manually"
       )
+    end
+  end
+
+  @hooks_import ~s|import {hooks as sutraUiHooks} from "phoenix-colocated/sutra_ui"|
+
+  defp setup_js(dry_run?) do
+    path = "assets/js/app.js"
+
+    cond do
+      not File.exists?(path) ->
+        js_by_hand("#{path} not found")
+
+      File.read!(path) =~ "phoenix-colocated/sutra_ui" ->
+        Mix.shell().info("#{IO.ANSI.yellow()}[skip]#{IO.ANSI.reset()} Hooks already in #{path}")
+
+      true ->
+        case merge_hooks(File.read!(path)) do
+          {:ok, _content} when dry_run? ->
+            Mix.shell().info("#{IO.ANSI.blue()}[dry-run]#{IO.ANSI.reset()} Would update #{path}")
+            Mix.shell().info("  Merging Sutra UI's hooks into the LiveSocket")
+
+          {:ok, content} ->
+            File.write!(path, content)
+            Mix.shell().info("#{IO.ANSI.green()}[updated]#{IO.ANSI.reset()} #{path}")
+
+          :error ->
+            js_by_hand("Could not find the LiveSocket's options in #{path}")
+        end
+    end
+  end
+
+  # Both edits or none: the import after LiveView's own, and the hooks first in the LiveSocket's
+  # `hooks`, so the app's own win on a clash.
+  defp merge_hooks(content) do
+    import_line = ~r/^import\s*\{[^}]*\bLiveSocket\b[^}]*\}\s*from\s*["']phoenix_live_view["'];?/m
+    socket = ~r/new LiveSocket\([^{]*\{/
+
+    with [found] <- Regex.run(import_line, content),
+         [head, options] <- Regex.split(socket, content, parts: 2),
+         [opening] <- Regex.run(socket, content) do
+      ending = if String.ends_with?(found, ";"), do: ";", else: ""
+
+      options =
+        case Regex.split(~r/^(?=\s*hooks:\s*\{)/m, options, parts: 2) do
+          [before, hooks] ->
+            before <>
+              String.replace(hooks, ~r/hooks:\s*\{\s*/, "hooks: {...sutraUiHooks, ",
+                global: false
+              )
+
+          [_no_hooks] ->
+            if options =~ ~r/\bhooks\b/, do: nil, else: "\n  hooks: {...sutraUiHooks}," <> options
+        end
+
+      if options do
+        head =
+          String.replace(head, found, found <> "\n" <> @hooks_import <> ending, global: false)
+
+        options = String.replace(options, "{...sutraUiHooks, }", "{...sutraUiHooks}")
+        {:ok, head <> opening <> options}
+      else
+        :error
+      end
+    else
+      _ -> :error
+    end
+  end
+
+  defp js_by_hand(reason) do
+    Mix.shell().info("""
+    #{IO.ANSI.yellow()}[skip]#{IO.ANSI.reset()} #{reason} - please add the hooks to your LiveSocket:
+
+         #{@hooks_import}
+
+         const liveSocket = new LiveSocket("/live", Socket, {
+           hooks: {...sutraUiHooks}
+         })
+    """)
+  end
+
+  # The extracted hooks import modules of this package, which esbuild finds through `deps`.
+  defp check_node_path do
+    path = "config/config.exs"
+
+    if File.exists?(path) do
+      config = File.read!(path)
+
+      if config =~ ~r/config :esbuild\b/ and
+           not (config =~ ~r/NODE_PATH.*deps.*build_path/s) do
+        Mix.shell().info("""
+        #{IO.ANSI.yellow()}⚠  esbuild cannot find Sutra UI's hooks yet.#{IO.ANSI.reset()} Set this in #{path}, in your esbuild profile:
+
+             env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+        """)
+      end
     end
   end
 

@@ -12,12 +12,12 @@ import { fit, unfit } from "../fit/index.js";
 import { formatDay, pageLocale, viewerTime, zonesDiffer } from "../time/index.js";
 import { renderCalendar, summary } from "./calendar.js";
 import {
-  PRESET_LABELS,
   addMonths,
   checkDate,
   checkRange,
   checkTime,
   fieldTone,
+  lengthWords,
   moveFocus,
   parse,
   presetValue,
@@ -26,6 +26,7 @@ import {
   toISO,
 } from "./core.js";
 import { ICONS, emit, h, icon } from "./dom.js";
+import { words } from "./labels.js";
 import { dateParts, segmentGroup, timeParts } from "./fields.js";
 import { assemble, parseDateText, parseTimeText } from "./segments.js";
 import { nearest, renderTimes, timeOptions } from "./times.js";
@@ -84,6 +85,7 @@ export class Picker {
   config() {
     const d = this.el.dataset;
     this.kind = d.kind;
+    this.t = words(d.labels);
     this.zone = d.zone || "Etc/UTC";
     // The order of the segments is the app's choice (`data-locale`, day-first by default);
     // `<html lang>` only names the months and weekdays.
@@ -94,7 +96,7 @@ export class Picker {
     this.presets = json(d.presets, []);
     this.label = d.label || "";
     this.step = Number(d.step) || 1;
-    this.hintLabel = d.hintLabel || "your time";
+    this.hintLabel = d.hintLabel || this.t("your_time");
     this.idBase = this.el.id.replace(/-wrapper$/, "");
     this.today = this.rules.today || new Date().toISOString().slice(0, 10);
     this.disabled = this.el.hasAttribute("data-disabled");
@@ -115,10 +117,11 @@ export class Picker {
     this.refs();
     this.ui.replaceChildren();
 
-    const dateOrder = dateParts(this.locale);
+    const dateOrder = dateParts(this.locale, this.t);
     const onDate = (key) => (values) => this.edited(key, values);
     const dateGroup = (key, label) =>
       segmentGroup({
+        t: this.t,
         parts: dateOrder.parts,
         separator: dateOrder.separator,
         label,
@@ -131,9 +134,10 @@ export class Picker {
       });
     const timeGroup = () =>
       segmentGroup({
-        parts: timeParts(this.step),
+        t: this.t,
+        parts: timeParts(this.step, this.t),
         separator: ":",
-        label: `${this.label || "Time"}, time`,
+        label: this.t("time_part", { label: this.label || this.t("time") }),
         disabled: this.disabled,
         onEdit: (values) => this.edited("time", values),
         parsePaste: (text) => {
@@ -145,11 +149,11 @@ export class Picker {
     this.groups = {};
     const control = h("div", { class: "dp-control" });
     if (this.kind === "date") {
-      this.groups.date = dateGroup("date", this.label || "Date");
+      this.groups.date = dateGroup("date", this.label || this.t("date"));
       control.append(this.groups.date.root);
     } else if (this.kind === "range") {
-      this.groups.start = dateGroup("start", `${this.label || "Range"}, start date`);
-      this.groups.end = dateGroup("end", `${this.label || "Range"}, end date`);
+      this.groups.start = dateGroup("start", this.t("start_date", { label: this.label || this.t("range") }));
+      this.groups.end = dateGroup("end", this.t("end_date", { label: this.label || this.t("range") }));
       this.length = h("span", { class: "dp-length", "aria-live": "polite" });
       this.groups.start.links.after = this.groups.end;
       // The dash stays with the end date: below the field's minimum width the dates stack as
@@ -160,7 +164,7 @@ export class Picker {
       this.groups.time = timeGroup();
       control.append(this.groups.time.root);
     } else {
-      this.groups.date = dateGroup("date", `${this.label || "Date and time"}, date`);
+      this.groups.date = dateGroup("date", this.t("date_part", { label: this.label || this.t("date_and_time") }));
       this.groups.time = timeGroup();
       this.groups.date.links.after = this.groups.time;
       control.append(this.groups.date.root, h("span", { class: "dp-dash", "aria-hidden": "true", text: "·" }), this.groups.time.root);
@@ -175,7 +179,7 @@ export class Picker {
         "aria-haspopup": "dialog",
         "aria-expanded": "false",
         "aria-controls": `${this.idBase}-popover`,
-        "aria-label": isTime ? "Choose time" : this.kind === "range" ? "Choose dates" : "Choose date",
+        "aria-label": this.t(isTime ? "choose_time" : this.kind === "range" ? "choose_dates" : "choose_date"),
         disabled: this.disabled,
       }, [icon(isTime ? ICONS.clock : ICONS.calendar)]);
       this.opener.addEventListener("click", () => (this.isOpen ? this.close(true) : this.open()));
@@ -192,7 +196,7 @@ export class Picker {
         id: `${this.idBase}-popover`,
         class: "dp-popover",
         role: "dialog",
-        "aria-label": this.kind === "time" ? "Choose a time" : this.kind === "range" ? "Choose a range of days" : "Choose a date",
+        "aria-label": this.t(this.kind === "time" ? "choose_a_time" : this.kind === "range" ? "choose_a_range" : "choose_a_date"),
         "aria-hidden": "true",
         "data-kind": this.kind,
       });
@@ -368,7 +372,7 @@ export class Picker {
     if (this.kind === "range") {
       const [a, b] = [dateIso("start"), dateIso("end")];
       reason = a && b ? checkRange(rules, a, b) : (a && checkDate(rules, a)) || (b && checkDate(rules, b)) || null;
-      this.length.textContent = a && b && rangeLength(a, b) >= 1 ? `${rangeLength(a, b)} ${rangeLength(a, b) === 1 ? "day" : "days"}` : "";
+      this.length.textContent = a && b && rangeLength(a, b) >= 1 ? lengthWords(rangeLength(a, b), this.t) : "";
     } else if (this.kind === "time") {
       const t = this.timeOf(this.groups.time.values);
       reason = t ? checkTime(rules, t) : null;
@@ -381,7 +385,7 @@ export class Picker {
       }
     }
     this.reason = reason;
-    this.reasonText = reason ? reasonWords(reason, rules) : "";
+    this.reasonText = reason ? reasonWords(reason, rules, this.t) : "";
     // The server's own verdict (a changeset error) rides on the input it renders.
     const source = this.main || this.startInput;
     const server = source?.getAttribute("aria-invalid") === "true";
@@ -414,7 +418,7 @@ export class Picker {
       } else if (r.kind === "gap") {
         const day = formatDay(toISO(r.wall.y, r.wall.m, r.wall.d));
         parts.push(
-          h("span", { class: "dp-clock", role: "alert", "data-clock": "gap", text: `${wallText(r.wall)} does not exist on ${day} in ${this.zone}: clocks jump forward (${shownOffset(r.before)} to ${shownOffset(r.after)}). Pick another time.` }),
+          h("span", { class: "dp-clock", role: "alert", "data-clock": "gap", text: this.t("clock_gap", { time: wallText(r.wall), day, zone: this.zone, before: shownOffset(r.before), after: shownOffset(r.after) }) }),
         );
       } else if (r.kind === "ambiguous") {
         const day = formatDay(toISO(r.wall.y, r.wall.m, r.wall.d));
@@ -428,7 +432,7 @@ export class Picker {
           h("span", { class: "dp-choice", role: "alert", "data-clock": "ambiguous" }, [
             icon(ICONS.warning),
             h("span", { class: "dp-choice-body" }, [
-              h("span", { text: `${wallText(r.wall)} happens twice on ${day} in ${this.zone}: clocks go back. Which one?` }),
+              h("span", { text: this.t("clock_twice", { time: wallText(r.wall), day, zone: this.zone }) }),
               h("span", { class: "dp-choice-buttons" }, [choose(r.first), choose(r.second)]),
             ]),
           ]),
@@ -465,6 +469,7 @@ export class Picker {
     this.popupState = {
       mode: range ? "range" : "single",
       view: "days",
+      t: this.t,
       y: p.y,
       m: p.m,
       yearPage: p.y - 5,
@@ -540,9 +545,9 @@ export class Picker {
   renderPopup(focusDay = false) {
     const children = [
       h("div", { class: "dp-sheet-head" }, [
-        h("span", { class: "dp-sheet-title", text: this.label || (this.kind === "time" ? "Choose a time" : "Choose a date") }),
+        h("span", { class: "dp-sheet-title", text: this.label || this.t(this.kind === "time" ? "choose_a_time" : "choose_a_date") }),
         (() => {
-          const b = h("button", { type: "button", class: "dp-sheet-close", "aria-label": "Close" }, [icon(ICONS.close, "dp-icon dp-icon-lg")]);
+          const b = h("button", { type: "button", class: "dp-sheet-close", "aria-label": this.t("close") }, [icon(ICONS.close, "dp-icon dp-icon-lg")]);
           b.addEventListener("click", () => this.close(true));
           return b;
         })(),
@@ -552,7 +557,7 @@ export class Picker {
     if (this.kind === "time") {
       const options = timeOptions(this.step);
       children.push(
-        renderTimes(options, this.main.value || null, this.timeState.active, this.idBase, (t) => this.pickTime(t)),
+        renderTimes(options, this.main.value || null, this.timeState.active, this.idBase, (time) => this.pickTime(time), this.t),
       );
     } else {
       const presets = this.presetRow();
@@ -646,13 +651,13 @@ export class Picker {
     const items = this.presets
       .map((p) => {
         const key = typeof p === "string" ? p : p.key;
-        const label = p.label || PRESET_LABELS[key] || key;
+        const label = p.label || key;
         const value = p.value ?? presetValue(key, this.today, this.weekStart);
         return { key, label, value, custom: p.value !== undefined };
       })
       .filter((p) => p.value !== null && p.value !== undefined);
     if (!items.length) return null;
-    const row = h("div", { class: "dp-presets", role: "group", "aria-label": "Presets" });
+    const row = h("div", { class: "dp-presets", role: "group", "aria-label": this.t("presets") });
     for (const p of items) {
       const range = typeof p.value === "object";
       const wantsRange = this.kind === "range";
