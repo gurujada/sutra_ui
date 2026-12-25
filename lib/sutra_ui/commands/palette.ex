@@ -121,6 +121,7 @@ defmodule SutraUI.Commands.Palette do
         <SutraUI.Dialog.dialog
           id={"#{@id}-dialog"}
           show={@show}
+          label={@label || SutraUI.Labels.get(:command_palette)}
           class={Enum.join(["command-palette", @class], " ")}
         >
           <div class="command" data-command-palette data-state={@state}>

@@ -179,9 +179,13 @@ export const Select = {
     this.sync();
     if (this.invalidMessage) this.showInvalid();
     if (this.isOpen) {
+      const active = this.active;
       this.show();
       this.filter();
       if (this.search) this.search.value = this.query;
+      // The patch took the mark off the active option; it stays where the person was.
+      const list = this.enabled();
+      this.setActive(list.find((o) => o.id === active?.id) ?? list[0] ?? null);
     }
   },
 

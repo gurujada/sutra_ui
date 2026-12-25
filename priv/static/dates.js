@@ -1,4 +1,4 @@
-/* sutra_ui dates source-hash:e735ad8529c29f3a (built by mix assets.build; do not edit) */
+/* sutra_ui dates source-hash:6b48888dd5d64cdd (built by mix assets.build; do not edit) */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -1098,6 +1098,11 @@ var Picker = class {
     this.today = this.rules.today || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
     this.disabled = this.el.hasAttribute("data-disabled");
   }
+  /** What the field is built from. The rules and presets are not: they are read as they are used. */
+  shape() {
+    const d = this.el.dataset;
+    return [d.kind, d.labels, d.zone, d.locale, d.weekStart, d.label, d.step, d.hintLabel, "disabled" in d].join("|");
+  }
   refs() {
     const q = (role) => this.el.querySelector(`:scope > [data-dp="${role}"]`);
     this.main = q("main");
@@ -1110,6 +1115,7 @@ var Picker = class {
   build() {
     this.config();
     this.refs();
+    this.built = this.shape();
     this.ui.replaceChildren();
     const dateOrder = dateParts(this.locale, this.t);
     const onDate = (key) => (values) => this.edited(key, values);
@@ -1242,10 +1248,22 @@ var Picker = class {
   }
   updated() {
     this.refs();
+    if (this.shape() !== this.built) {
+      this.close(false);
+      this.build();
+      return;
+    }
+    this.config();
     this.enhance();
     if (this.snapshot() !== this.known) this.readNative();
     else if (this.kind === "datetime" && this.main.value !== (this.lastWall ?? "")) this.main.value = this.lastWall ?? "";
-    if (this.isOpen) this.show();
+    if (this.isOpen) {
+      if (this.popupState && JSON.stringify(this.popupState.rules) !== JSON.stringify(this.rules)) {
+        Object.assign(this.popupState, { rules: this.rules, today: this.today });
+        this.renderPopup(this.popupState.view === "days" && this.popover.contains(document.activeElement));
+      }
+      this.show();
+    }
     this.refresh();
   }
   // ── segments → native inputs ─────────────────────────────────────────────
@@ -1545,7 +1563,8 @@ var Picker = class {
         const day = Math.min(parse(state.focus).d, 28);
         showMonth(toISO(parse(next).y, parse(next).m, day));
         if (state.view === "years") state.yearPage += delta / 12;
-        this.renderPopup(state.view === "days");
+        this.renderPopup();
+        this.popover.querySelectorAll(".dp-nav")[delta < 0 ? 0 : 1]?.focus({ preventScroll: true });
       },
       view: (view) => {
         const state = s();

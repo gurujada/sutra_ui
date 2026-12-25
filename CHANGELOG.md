@@ -117,6 +117,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **date pickers**: rules, presets and `disabled` that change after the page has loaded are followed; Enter on the month arrows moves on by a month each time instead of choosing a day the second time
+- **select**: choosing in a multiple select with `phx-change` lost the highlighted option, and with it the place of the arrow keys
+- **command**: a patch while searching showed every item again; `command_dialog` opened with the last search still in it
+- **tabs**: tabs inside a panel lost their choice when the outer ones changed
+- **context_menu**: a click beside a link's text closed the menu without following it; a disabled item still ran its `phx-click`
 - **range_slider**: a disabled slider still moved with the keyboard, tooltips kept their first value, and a decimal `step` was rounded to whole numbers in the browser. With `pips` the handles sat below the track
 - **live_select**: typing over a choice erased the new text; disabled options could be picked; `disabled`, `placeholder` and the slots never followed a later render; after a reconnect tags showed their values
 - **carousel**: `loop` did nothing in the browser; with more than one slide in view the wrong one was marked and Next was off; an arrow could scroll the page; a patch went back to the first dot

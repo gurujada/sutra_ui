@@ -131,6 +131,14 @@ defmodule SutraUI.Command do
           this.refreshItems();
           this.markFirst();
           
+          // In a dialog, each opening starts with an empty search.
+          this.dialog = this.el.closest('.dialog');
+          this.resetHandler = () => {
+            this.input.value = '';
+            this.handleSearch('');
+          };
+          this.dialog?.addEventListener('phx:show-dialog', this.resetHandler);
+
           // Search/filter
           this.searchHandler = (e) => this.handleSearch(e.target.value);
           this.keydownHandler = (e) => this.handleKeydown(e);
@@ -150,12 +158,15 @@ defmodule SutraUI.Command do
           this.menu.addEventListener('click', this.menuClickHandler);
         },
 
+        // A patch puts back every item: filter them again.
         updated() {
           this.refreshItems();
+          this.filter(this.input.value);
           this.markFirst();
         },
 
         destroyed() {
+          this.dialog?.removeEventListener('phx:show-dialog', this.resetHandler);
           this.input?.removeEventListener('input', this.searchHandler);
           this.input?.removeEventListener('keydown', this.keydownHandler);
           this.menu?.removeEventListener('click', this.menuClickHandler);
@@ -173,7 +184,7 @@ defmodule SutraUI.Command do
           this.items = Array.from(this.el.querySelectorAll('[role="menuitem"]'));
         },
         
-        handleSearch(query) {
+        filter(query) {
           const normalizedQuery = query.toLowerCase().trim();
           
           this.items.forEach(item => {
@@ -185,6 +196,10 @@ defmodule SutraUI.Command do
             
             item.setAttribute('aria-hidden', !matches);
           });
+        },
+
+        handleSearch(query) {
+          this.filter(query);
           
           // Reset active item
           this.setActiveItem(-1);

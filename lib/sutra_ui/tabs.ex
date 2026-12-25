@@ -393,7 +393,7 @@ defmodule SutraUI.Tabs do
         },
 
         handleKeydown(e) {
-          const tabs = Array.from(this.el.querySelectorAll('[role="tab"]:not([disabled])'));
+          const tabs = Array.from(this.el.querySelectorAll(':scope > .tabs-list > [role="tab"]:not([disabled])'));
           if (!tabs.includes(document.activeElement) && e.target.closest('[role="tabpanel"]')) return;
           const manual = this.el.dataset.activation === 'manual';
           // Manual activation (URL tabs): arrows move focus, Enter or Space activates.
@@ -512,13 +512,17 @@ defmodule SutraUI.Tabs do
     panel = "##{tabs_id}-panel-#{value}"
 
     base =
-      JS.remove_class("tabs-trigger-active", to: "##{tabs_id} .tabs-trigger")
+      JS.remove_class("tabs-trigger-active", to: "##{tabs_id} > .tabs-list > .tabs-trigger")
       |> JS.add_class("tabs-trigger-active", to: tab)
-      |> JS.set_attribute({"aria-selected", "false"}, to: "##{tabs_id} [role='tab']")
+      |> JS.set_attribute({"aria-selected", "false"},
+        to: "##{tabs_id} > .tabs-list > [role='tab']"
+      )
       |> JS.set_attribute({"aria-selected", "true"}, to: tab)
-      |> JS.set_attribute({"data-state", "inactive"}, to: "##{tabs_id} [role='tab']")
+      |> JS.set_attribute({"data-state", "inactive"},
+        to: "##{tabs_id} > .tabs-list > [role='tab']"
+      )
       |> JS.set_attribute({"data-state", "active"}, to: tab)
-      |> JS.set_attribute({"tabindex", "-1"}, to: "##{tabs_id} [role='tab']")
+      |> JS.set_attribute({"tabindex", "-1"}, to: "##{tabs_id} > .tabs-list > [role='tab']")
       |> JS.set_attribute({"tabindex", "0"}, to: tab)
 
     others = Enum.reject(all_tabs, &(&1.value == value))

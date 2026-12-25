@@ -102,6 +102,12 @@ export class Picker {
     this.disabled = this.el.hasAttribute("data-disabled");
   }
 
+  /** What the field is built from. The rules and presets are not: they are read as they are used. */
+  shape() {
+    const d = this.el.dataset;
+    return [d.kind, d.labels, d.zone, d.locale, d.weekStart, d.label, d.step, d.hintLabel, "disabled" in d].join("|");
+  }
+
   refs() {
     const q = (role) => this.el.querySelector(`:scope > [data-dp="${role}"]`);
     this.main = q("main");
@@ -115,6 +121,7 @@ export class Picker {
   build() {
     this.config();
     this.refs();
+    this.built = this.shape();
     this.ui.replaceChildren();
 
     const dateOrder = dateParts(this.locale, this.t);
@@ -264,12 +271,25 @@ export class Picker {
 
   updated() {
     this.refs();
+    if (this.shape() !== this.built) {
+      this.close(false);
+      this.build();
+      return;
+    }
+    // The rules may follow another field: an end that is never before the start.
+    this.config();
     this.enhance();
     // Only a change from the server touches the segments: a half-typed value is not posted,
     // so a patch with nothing new must not wipe it.
     if (this.snapshot() !== this.known) this.readNative();
     else if (this.kind === "datetime" && this.main.value !== (this.lastWall ?? "")) this.main.value = this.lastWall ?? "";
-    if (this.isOpen) this.show();
+    if (this.isOpen) {
+      if (this.popupState && JSON.stringify(this.popupState.rules) !== JSON.stringify(this.rules)) {
+        Object.assign(this.popupState, { rules: this.rules, today: this.today });
+        this.renderPopup(this.popupState.view === "days" && this.popover.contains(document.activeElement));
+      }
+      this.show();
+    }
     this.refresh();
   }
 
@@ -603,7 +623,9 @@ export class Picker {
         const day = Math.min(parse(state.focus).d, 28);
         showMonth(toISO(parse(next).y, parse(next).m, day));
         if (state.view === "years") state.yearPage += delta / 12;
-        this.renderPopup(state.view === "days");
+        this.renderPopup();
+        // The focus stays on the arrow: another Enter is another month, not a chosen day.
+        this.popover.querySelectorAll(".dp-nav")[delta < 0 ? 0 : 1]?.focus({ preventScroll: true });
       },
       view: (view) => {
         const state = s();

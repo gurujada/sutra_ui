@@ -1,4 +1,4 @@
-/* sutra_ui select source-hash:ea8320d7f0e53274 (built by mix assets.build; do not edit) */
+/* sutra_ui select source-hash:3e1bbaa0d9388e44 (built by mix assets.build; do not edit) */
 
 // assets/js/fit/index.js
 function fit(content, trigger, wanted) {
@@ -178,9 +178,12 @@ var Select = {
     this.sync();
     if (this.invalidMessage) this.showInvalid();
     if (this.isOpen) {
+      const active = this.active;
       this.show();
       this.filter();
       if (this.search) this.search.value = this.query;
+      const list = this.enabled();
+      this.setActive(list.find((o) => o.id === active?.id) ?? list[0] ?? null);
     }
   },
   destroyed() {

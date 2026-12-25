@@ -108,7 +108,7 @@ defmodule SutraUI.ContextMenu do
           };
           this.dismissHandler = () => this.close(false);
           this.documentKeyHandler = (e) => {
-            if (e.key === 'Escape') {
+            if (e.key === 'Escape' && this.popover.getAttribute('aria-hidden') === 'false') {
               // A dialog around it hears the next Escape, not this one.
               e.stopPropagation();
               if (this.openSubmenu) { this.closeSubmenu(); return; }
@@ -122,9 +122,12 @@ defmodule SutraUI.ContextMenu do
           this.menuMouseMoveHandler = (e) => this.handleMouseMove(e);
           this.menuMouseLeaveHandler = () => this.setActive(-1);
           this.menuClickHandler = (e) => {
-            if (e.target.closest('[role^="menuitem"]') && !e.target.closest('.context-menu-sub-trigger')) {
-              this.close();
-            }
+            const item = e.target.closest('[role^="menuitem"]');
+            if (!item || item.matches('.context-menu-sub-trigger') || item.getAttribute('aria-disabled') === 'true') return;
+            // A link inside the item is smaller than the item: a click beside its text counts too.
+            const inner = item.querySelector('a, button');
+            if (inner && !inner.contains(e.target)) inner.click();
+            this.close();
           };
           this.submenuHandlers = [];
 
@@ -426,6 +429,8 @@ defmodule SutraUI.ContextMenu do
   or render a link/button inside the slot.
   """
   def context_menu_item(assigns) do
+    assigns = without_click(assigns)
+
     assigns =
       assign(assigns,
         classes: [
@@ -461,6 +466,12 @@ defmodule SutraUI.ContextMenu do
     """
   end
 
+  # A disabled item does nothing, whoever clicks it.
+  defp without_click(%{disabled: true} = assigns),
+    do: assign(assigns, :rest, Map.delete(assigns.rest, :"phx-click"))
+
+  defp without_click(assigns), do: assigns
+
   defp item_content(assigns) do
     ~H"""
     <span class="context-menu-item-content">
@@ -483,6 +494,8 @@ defmodule SutraUI.ContextMenu do
   Renders a checkbox menu item with `role="menuitemcheckbox"`.
   """
   def context_menu_checkbox_item(assigns) do
+    assigns = without_click(assigns)
+
     ~H"""
     <div
       role="menuitemcheckbox"
@@ -529,6 +542,8 @@ defmodule SutraUI.ContextMenu do
   Renders a radio menu item with `role="menuitemradio"`.
   """
   def context_menu_radio_item(assigns) do
+    assigns = without_click(assigns)
+
     ~H"""
     <div
       role="menuitemradio"
