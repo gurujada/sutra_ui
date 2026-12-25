@@ -610,6 +610,7 @@ defmodule SutraUI.LiveSelect do
     {:ok,
      assign(socket,
        options: [],
+       answers: 0,
        selection: [],
        value_mapper: & &1,
        mounted: false
@@ -631,7 +632,11 @@ defmodule SutraUI.LiveSelect do
     # Handle send_update with options
     socket =
       if Map.has_key?(assigns, :options) do
-        assign(socket, :options, do_normalize_options(assigns.options))
+        # Counted, so the browser hears of an answer that changes nothing: still no matches.
+        assign(socket,
+          options: do_normalize_options(assigns.options),
+          answers: socket.assigns.answers + 1
+        )
       else
         socket
       end
@@ -1003,6 +1008,7 @@ defmodule SutraUI.LiveSelect do
       phx-hook=".LiveSelect"
       data-mode={@mode}
       data-debounce={@debounce}
+      data-answers={@answers}
       data-update-min-len={@update_min_len}
       data-user-defined={@user_defined_options}
       data-max-selectable={@max_selectable}
@@ -1192,6 +1198,7 @@ defmodule SutraUI.LiveSelect do
             this.setupEventListeners();
             this.listenToServer();
 
+            this.answers = this.el.dataset.answers;
             // Initialize selection from hidden inputs (for page loads with pre-selected values)
             this.initSelectionFromDOM();
           },
@@ -1239,6 +1246,11 @@ defmodule SutraUI.LiveSelect do
 
             this.focusHandler = (e) => {
               if (!e.target.matches('[data-input]')) return;
+              // Typing replaces the chosen one; it does not go on after its last letter.
+              if (this.mode() === 'single' && this.selection.length > 0) {
+                e.target.select();
+                e.target.addEventListener('mouseup', (up) => up.preventDefault(), { once: true });
+              }
               if (this.hasOptions()) {
                 this.openDropdown();
               }
@@ -1424,7 +1436,14 @@ defmodule SutraUI.LiveSelect do
             this.updateActiveOption();
 
             // Open dropdown if we have options and either input is focused or we have a pending search
-            if (this.hasOptions() && (document.activeElement === this.input || this.pendingSearch)) {
+            // An answer without any says so.
+            const answered = this.el.dataset.answers !== this.answers;
+            this.answers = this.el.dataset.answers;
+            const focused = document.activeElement === this.input;
+            if (
+              (focused && (this.hasOptions() || this.dropdownOpen)) ||
+              (this.pendingSearch && (this.hasOptions() || answered))
+            ) {
               this.openDropdown();
               this.pendingSearch = false;
             }

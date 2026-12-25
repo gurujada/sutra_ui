@@ -154,6 +154,11 @@ defmodule SutraUI.Dialog do
     doc: "Event name (string) or JS commands to execute when dialog is closed"
   )
 
+  attr(:close_button, :boolean,
+    default: nil,
+    doc: "The cross in the corner; shown by default when there is an `on_cancel`"
+  )
+
   attr(:close_on_escape, :boolean, default: true, doc: "Whether ESC key closes the dialog")
 
   attr(:close_on_backdrop, :boolean,
@@ -258,7 +263,7 @@ defmodule SutraUI.Dialog do
           </footer>
 
           <button
-            :if={@on_cancel}
+            :if={if(is_nil(@close_button), do: @on_cancel, else: @close_button)}
             type="button"
             phx-click={close_action(@on_cancel, @id)}
             aria-label={SutraUI.Labels.get(:close)}

@@ -43,11 +43,12 @@ function fit(content, trigger, wanted) {
   let left;
   let top;
   if (side === "bottom" || side === "top") {
-    const room = Math.max(side === "bottom" ? below : above, 120);
+    const room = content.hasAttribute("data-whole") ? vh - 2 * margin : Math.max(side === "bottom" ? below : above, 120);
     content.style.maxHeight = room + "px";
     w = content.offsetWidth;
     left = align === "end" ? t.right - w : align === "center" ? t.left + (t.width - w) / 2 : t.left;
     top = side === "bottom" ? t.bottom + gap : t.top - gap - Math.min(h, room);
+    top = Math.max(margin, Math.min(top, vh - margin - Math.min(h, room)));
   } else {
     left = side === "right" ? t.right + gap : t.left - gap - w;
     top = align === "end" ? t.bottom - h : align === "center" ? t.top + (t.height - h) / 2 : t.top;

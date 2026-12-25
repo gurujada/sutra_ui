@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **rows_for**: rows of a form that people add, remove and reorder, over `inputs_for` and Ecto's `sort_param` and `drop_param`. The handle lifts a row with a mouse or a finger while the others make room, and moves it with the arrow keys; the focus goes where the work is
 - **async**: the states of an `assign_async` value: loading, failed with a `retry`, `:empty` and loaded. Loading again keeps the old value on the page
 - **chat_log, chat_message, chat_composer, chat_divider**: a conversation that follows its newest message unless the reader scrolled up (a button back counts what is new), loads earlier messages without moving the page, and shows who is typing, what is being sent and what failed. The box grows, sends on Enter, takes files by picker, drop and paste, keeps the text until the server has taken it, and turns into Stop while an answer is on its way
+- **dialog**: `close_button` shows the cross in the corner without an `on_cancel`
 - **confirm**: `data-confirm-keep` is the word on the Keep button. Browser code can ask with the dialog: dispatch `sutra-ui:ask` on `window` with `{prompt, yes}`
 - **form errors**: `config :sutra_ui, error_translator: {MyAppWeb.CoreComponents, :translate_error}` translates the errors of every form component
 - **radio_group**: `field`, `value` and `description`, as in `<.input>`
@@ -120,6 +121,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **live_select**: a search without a match said nothing (it says "No results found"); typing in a field that has a choice went on after its last letter instead of replacing it
+- **date_picker, popover**: with little room above and below, the card was cut to a scrolling strip; it is shown whole
+- **select**: the open field had a thick double ring
 - **dropdown_menu, select**: the button kept a thick ring after a click closed the menu, as if it were still open. The ring is for the keyboard now
 - **dropdown_menu**: a button class in `trigger_class` (`btn-icon-ghost`) is that button, without the menu's own border and size
 - **drawer_trigger**: with words in it, it was squeezed into the size of an icon, and named "Toggle drawer" over its own words

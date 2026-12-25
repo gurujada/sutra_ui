@@ -223,6 +223,8 @@ defmodule SutraUI.Chat do
         follow() {
           if (this.following) this.box.scrollTop = this.box.scrollHeight;
           this.showButton();
+          // A conversation too short to scroll has its beginning in view already.
+          this.askOlder();
         },
 
         showButton() {
@@ -364,7 +366,7 @@ defmodule SutraUI.Chat do
   """
   attr(:id, :string, required: true)
   attr(:name, :string, default: "message")
-  attr(:value, :string, default: nil, doc: "Text to start with")
+  attr(:value, :string, default: nil, doc: "Text to start with; a new one replaces what is there")
   attr(:placeholder, :string, default: nil)
   attr(:label, :string, default: nil, doc: "Its name for screen readers; default the placeholder")
   attr(:busy, :boolean, default: false, doc: "An answer is on its way: nothing can be sent")
@@ -413,6 +415,7 @@ defmodule SutraUI.Chat do
       data-busy={@busy && "true"}
       data-chat={@chat}
       data-error={@error && "true"}
+      data-value={@value}
       data-upload={@upload && @upload.name}
       phx-drop-target={@upload && @upload.ref}
       {@rest}
@@ -455,6 +458,7 @@ defmodule SutraUI.Chat do
         id={"#{@id}-text"}
         name={@name}
         rows="1"
+        phx-update="ignore"
         placeholder={@placeholder}
         aria-label={@label || @placeholder}
       >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
@@ -524,6 +528,7 @@ defmodule SutraUI.Chat do
       {
         mounted() {
           this.text = this.el.querySelector('textarea');
+          this.value = this.el.dataset.value;
           const grows = CSS.supports('field-sizing', 'content');
           this.fit = () => {
             if (grows) return;
@@ -585,14 +590,13 @@ defmodule SutraUI.Chat do
           this.text.focus();
         },
 
-        // LiveView puts a box without the focus back to what the server wrote; the server never
-        // saw a half-written message.
-        beforeUpdate() {
-          this.draft = { value: this.text.value, server: this.text.defaultValue };
-        },
-
+        // The text is the person's: LiveView leaves it alone. A new `value` from the server, such
+        // as a message to edit, replaces it.
         updated() {
-          if (this.draft && this.text.defaultValue === this.draft.server) this.text.value = this.draft.value;
+          if (this.el.dataset.value !== this.value) {
+            this.value = this.el.dataset.value;
+            this.text.value = this.value ?? '';
+          }
           this.fit();
         },
 

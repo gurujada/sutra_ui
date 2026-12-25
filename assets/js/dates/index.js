@@ -206,6 +206,7 @@ export class Picker {
         "aria-label": this.t(this.kind === "time" ? "choose_a_time" : this.kind === "range" ? "choose_a_range" : "choose_a_date"),
         "aria-hidden": "true",
         "data-kind": this.kind,
+        "data-whole": this.kind === "time" ? null : "",
       });
       this.popover.addEventListener("keydown", (e) => this.popupKeys(e));
       this.popover.addEventListener("mousedown", (e) => {

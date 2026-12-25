@@ -700,7 +700,7 @@
     }
 
     .file-upload-description {
-        @apply max-w-full truncate text-sm text-muted-foreground;
+        @apply max-w-full text-sm text-balance text-muted-foreground;
     }
 
     .file-upload-input {
@@ -1671,7 +1671,7 @@
         .dropdown-menu-trigger:not([class*="btn"]) {
             @apply flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-2 text-sm shadow-xs hover:bg-accent hover:text-accent-foreground whitespace-nowrap outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50;
         }
-        .dropdown-menu-trigger[aria-expanded="true"] {
+        .dropdown-menu-trigger[type="button"][aria-expanded="true"]:not(.btn, .btn-primary, .btn-destructive) {
             @apply bg-accent text-accent-foreground;
         }
 
@@ -1974,7 +1974,7 @@
         /* The circle is drawn here; the input itself covers the whole 40px-high row (a touch
            target of the row's size, not 16px) and is transparent. */
         &::before {
-            @apply content-[''] aspect-square size-4 shrink-0 rounded-full border border-input shadow-xs transition-[color,box-shadow] dark:bg-input/30;
+            @apply content-[''] aspect-square size-4 shrink-0 rounded-full border border-[color-mix(in_oklab,var(--input),var(--muted-foreground)_45%)] shadow-xs transition-[color,box-shadow] dark:bg-input/30;
         }
         &:has(> input:checked)::before {
             @apply border-primary;
@@ -2272,7 +2272,7 @@
                 }
             }
             &[data-state="open"] .select-trigger {
-                @apply ring-2 ring-ring ring-offset-2;
+                @apply border-ring;
             }
 
             /* Phones: the list is a bottom sheet over a backdrop, with the label as its title
@@ -3392,6 +3392,10 @@
         &[data-dragging] {
             @apply z-10 cursor-grabbing border-ring/60 bg-popover shadow-xl select-none;
             scale: 1.015;
+
+            .rows-for-handle {
+                @apply bg-transparent text-foreground ring-0;
+            }
         }
         [data-sorting] > &:not([data-dragging]) {
             transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
@@ -3753,9 +3757,7 @@
 
         & > aside {
             @apply fixed z-50 flex flex-col border-sidebar-border bg-sidebar text-sidebar-foreground shadow-lg;
-            transition:
-                translate 0.25s cubic-bezier(0.2, 0, 0, 1),
-                visibility 0.25s;
+            transition: translate 0.25s cubic-bezier(0.2, 0, 0, 1);
         }
         &[data-side="left"] > aside {
             @apply inset-y-0 left-0 w-[var(--drawer-width)] border-r;
@@ -3774,6 +3776,10 @@
         &[aria-hidden="true"] {
             & > aside {
                 @apply invisible shadow-none;
+                /* Hidden once it has slid out; seen at once when it opens, so it can take the focus. */
+                transition:
+                    translate 0.25s cubic-bezier(0.2, 0, 0, 1),
+                    visibility 0s 0.25s;
             }
             &[data-side="left"] > aside {
                 @apply -translate-x-full;
@@ -4796,7 +4802,12 @@
             }
             /* The segments and the open button are 40 px high inside the border. */
             .dp-control {
-                @apply py-0;
+                /* Room for the button, which stays at the end when the dates take two lines. */
+                @apply relative py-0 pr-11;
+
+                > .dp-open {
+                    @apply absolute top-1/2 right-0 -translate-y-1/2;
+                }
             }
             .dp-seg {
                 @apply h-10 min-w-7;
@@ -4883,8 +4894,15 @@
             @apply min-h-10;
         }
 
+        /* Nine of them side by side on a phone. */
+        .pagination-list {
+            @apply gap-0.5;
+        }
         .pagination-btn {
-            @apply h-10 min-w-10;
+            @apply h-10 w-auto min-w-8 px-1.5;
+        }
+        .pagination-ellipsis {
+            @apply w-5;
         }
         .input-otp-slot,
         .calendar-nav-btn,

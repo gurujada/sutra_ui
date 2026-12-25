@@ -7,7 +7,8 @@
  * Place the open card with `position: fixed`, from the trigger's rectangle, so a scrolling or
  * `overflow: hidden` ancestor (a dialog body) cannot clip it. It goes on the wanted side, flips
  * to the side with more room, shifts back in when it would run off a screen edge and caps its
- * height to the room. Call it again on scroll and resize while the card is open. Positions
+ * height to the room. A card with `data-whole` is shown whole instead, over the trigger if it
+ * must: a calendar cut in half is no calendar. Call it again on scroll and resize while the card is open. Positions
  * come from the CSSOM, never a style attribute.
  * @param {HTMLElement | null} content the card (a `data-popover` element)
  * @param {HTMLElement | null} trigger the element it hangs from
@@ -62,11 +63,12 @@ export function fit(content, trigger, wanted) {
   let left;
   let top;
   if (side === 'bottom' || side === 'top') {
-    const room = Math.max(side === 'bottom' ? below : above, 120);
+    const room = content.hasAttribute('data-whole') ? vh - 2 * margin : Math.max(side === 'bottom' ? below : above, 120);
     content.style.maxHeight = room + 'px';
     w = content.offsetWidth;
     left = align === 'end' ? t.right - w : align === 'center' ? t.left + (t.width - w) / 2 : t.left;
     top = side === 'bottom' ? t.bottom + gap : t.top - gap - Math.min(h, room);
+    top = Math.max(margin, Math.min(top, vh - margin - Math.min(h, room)));
   } else {
     left = side === 'right' ? t.right + gap : t.left - gap - w;
     top = align === 'end' ? t.bottom - h : align === 'center' ? t.top + (t.height - h) / 2 : t.top;
