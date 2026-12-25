@@ -5,7 +5,7 @@ defmodule SutraUI.CSPTest do
   import Phoenix.Component
 
   alias SutraUI.Avatar
-  alias SutraUI.Tooltip
+  alias SutraUI.Popover
 
   @lib Path.wildcard("lib/sutra_ui/*.ex")
 
@@ -28,7 +28,7 @@ defmodule SutraUI.CSPTest do
 
     html =
       rendered_to_string(~H"""
-      <Tooltip.tooltip id="t1" tooltip="Hi" nonce="n0nce">Hover</Tooltip.tooltip>
+      <Popover.popover id="t1" nonce="n0nce"><:trigger>Hi</:trigger>There</Popover.popover>
       """)
 
     assert html =~ ~r/<script[^>]*nonce="n0nce"/
@@ -127,10 +127,10 @@ defmodule SutraUI.CSPTest do
       </SutraUI.Accordion.accordion>
       """)
 
-    assert html =~ ~r/id="accordion-content-b"/
+    assert html =~ ~r/id="[\w-]+-content-b"/
 
-    assert html =~ ~r/id="accordion-content-b"[^>]*>/ or
-             html =~ ~r/class="accordion-content hidden"[^>]*id="accordion-content-b"/
+    assert html =~ ~r/id="[\w-]+-content-b"[^>]*>/ or
+             html =~ ~r/class="accordion-content hidden"[^>]*id="[\w-]+-content-b"/
 
     assert [_] = Regex.scan(~r/class="accordion-content hidden"/, html)
     refute html =~ "style="

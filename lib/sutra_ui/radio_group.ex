@@ -24,7 +24,13 @@ defmodule SutraUI.RadioGroup do
 
   ## Examples
 
-      # Basic radio group
+      # In a form: the field gives the name, the chosen value and the errors
+      <.radio_group field={@form[:plan]} label="Plan">
+        <:radio value="free" label="Free">For trying it out</:radio>
+        <:radio value="pro" label="Pro">For teams</:radio>
+      </.radio_group>
+
+      # Without a form
       <.radio_group name="theme" label="Choose your theme">
         <:radio value="light" label="Light" />
         <:radio value="dark" label="Dark" checked />
@@ -57,12 +63,20 @@ defmodule SutraUI.RadioGroup do
       </.radio_group>
   """
 
-  attr(:name, :string,
-    required: true,
-    doc: "The name attribute for all radio inputs in the group"
+  attr(:field, Phoenix.HTML.FormField,
+    default: nil,
+    doc: "A form field, such as `@form[:plan]`; gives the id, name, value and errors"
   )
 
+  attr(:name, :string,
+    default: nil,
+    doc: "The name attribute for all radio inputs in the group; required without `field`"
+  )
+
+  attr(:value, :any, default: nil, doc: "The chosen value; a radio's own `checked` wins")
+
   attr(:label, :string, default: nil, doc: "The label for the radio group")
+  attr(:description, :string, default: nil, doc: "Help text under the label")
   attr(:id, :string, default: nil, doc: "The ID for the fieldset element")
   attr(:errors, :list, default: [], doc: "List of error messages")
   attr(:required, :boolean, default: false, doc: "Whether the radio group is required")
@@ -82,12 +96,39 @@ defmodule SutraUI.RadioGroup do
     attr(:id, :string, doc: "Custom ID for this radio input")
   end
 
+  def radio_group(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
+    assigns
+    |> assign(
+      field: nil,
+      id: assigns.id || field.id,
+      name: assigns.name || field.name,
+      value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
+      errors: assigns.errors ++ SutraUI.FieldError.messages(field)
+    )
+    |> radio_group()
+  end
+
+  def radio_group(%{name: nil}),
+    do: raise(ArgumentError, "radio_group needs a `name` or a `field`")
+
   def radio_group(assigns) do
+    id = assigns.id || "radio-group-#{assigns.name}"
+
+    describedby =
+      [
+        assigns.rest[:"aria-describedby"],
+        assigns.description && "#{id}-description",
+        assigns.errors != [] && "#{id}-error"
+      ]
+      |> Enum.filter(& &1)
+      |> Enum.join(" ")
+
     assigns =
-      assigns
-      |> assign_new(:id, fn -> "radio-group-#{assigns.name}" end)
-      |> assign(:label_id, "#{assigns[:id] || "radio-group-#{assigns.name}"}-label")
-      |> assign(:error_id, "#{assigns[:id] || "radio-group-#{assigns.name}"}-error")
+      assign(assigns,
+        id: id,
+        describedby: if(describedby != "", do: describedby),
+        rest: Map.delete(assigns.rest, :"aria-describedby")
+      )
 
     ~H"""
     <div class={["radio-group", @class]}>
@@ -95,15 +136,15 @@ defmodule SutraUI.RadioGroup do
         id={@id}
         role="radiogroup"
         class="radio-group-fieldset"
-        aria-labelledby={@label && @label_id}
+        aria-labelledby={@label && "#{@id}-label"}
         aria-invalid={@errors != [] && "true"}
-        aria-describedby={@errors != [] && @error_id}
+        aria-describedby={@describedby}
         aria-required={@required && "true"}
         {@rest}
       >
         <legend
           :if={@label}
-          id={@label_id}
+          id={"#{@id}-label"}
           class={[
             "label",
             @required && "after:content-['*'] after:text-destructive after:ml-0.5"
@@ -111,6 +152,7 @@ defmodule SutraUI.RadioGroup do
         >
           {@label}
         </legend>
+        <p :if={@description} id={"#{@id}-description"} class="field-description">{@description}</p>
 
         <label
           :for={radio <- @radio}
@@ -124,7 +166,7 @@ defmodule SutraUI.RadioGroup do
             name={@name}
             value={radio.value}
             id={radio[:id] || "#{@id}-#{radio.value}"}
-            checked={radio[:checked]}
+            checked={Map.get(radio, :checked, chosen?(@value, radio.value))}
             disabled={radio[:disabled] || @disabled}
             required={@required}
             class="input"
@@ -139,10 +181,8 @@ defmodule SutraUI.RadioGroup do
         </label>
       </fieldset>
 
-      <div :if={@errors != []} id={@error_id} class="radio-group-errors">
-        <p :for={error <- @errors} class="radio-group-error">
-          {error}
-        </p>
+      <div :if={@errors != []} id={"#{@id}-error"} class="radio-group-errors">
+        <SutraUI.FieldError.error :for={msg <- @errors}>{msg}</SutraUI.FieldError.error>
       </div>
     </div>
     """
@@ -192,10 +232,8 @@ defmodule SutraUI.RadioGroup do
   slot(:inner_block, doc: "Optional description content")
 
   def radio(assigns) do
-    assigns =
-      assigns
-      |> assign_new(:id, fn -> "radio-#{assigns.name}-#{assigns.value}" end)
-      |> assign(:error_id, "#{assigns[:id] || "radio-#{assigns.name}-#{assigns.value}"}-error")
+    id = assigns.id || "radio-#{assigns.name}-#{assigns.value}"
+    assigns = assign(assigns, id: id, error_id: "#{id}-error")
 
     ~H"""
     <div class={["radio-group", @class]}>
@@ -224,13 +262,12 @@ defmodule SutraUI.RadioGroup do
       </label>
 
       <div :if={@errors != []} id={@error_id} class="ml-6 radio-group-errors">
-        <p :for={error <- @errors} class="radio-group-error">
-          {error}
-        </p>
+        <SutraUI.FieldError.error :for={msg <- @errors}>{msg}</SutraUI.FieldError.error>
       </div>
     </div>
     """
   end
 
-  # Removed radio_input_class as we now use "input" class
+  defp chosen?(nil, _value), do: false
+  defp chosen?(chosen, value), do: to_string(chosen) == to_string(value)
 end

@@ -191,7 +191,7 @@ Browse live form and component examples at [sutraui.gurujada.com](https://sutrau
 ### Radio Group
 
 ```heex
-<.radio_group name="plan" label="Plan">
+<.radio_group field={@form[:plan]} label="Plan">
   <:radio value="free" label="Free" checked={@selected_plan == "free"} />
   <:radio value="pro" label="Pro - $10/mo" checked={@selected_plan == "pro"} />
   <:radio
@@ -404,45 +404,14 @@ end
 ## Filter Forms
 {: .col-2}
 
-### Filter Bar (deprecated)
-
-Deprecated, removed in 0.6: filtering moves to LiveTable 0.5 (filter chips).
+### Filters in a Row
 
 ```heex
-<.filter_bar on_change="filter" on_clear="reset_filters" show_clear={@has_filters}>
-  <:filter>
-    <.input type="search" name="q" value={@query} placeholder="Search..." />
-  </:filter>
-  <:filter>
-    <.input
-      type="select"
-      name="status"
-      value={@status}
-      options={[{"All", ""}, {"Active", "active"}, {"Inactive", "inactive"}]}
-    />
-  </:filter>
-  <:filter>
-    <.input
-      type="select"
-      name="sort"
-      value={@sort}
-      options={[{"Newest", "newest"}, {"Oldest", "oldest"}, {"Name", "name"}]}
-    />
-  </:filter>
-</.filter_bar>
-```
-
-### Date Range Filter
-
-```heex
-<.filter_bar on_change="filter_dates" cols={2}>
-  <:filter>
-    <.input type="date" name="start_date" value={@start_date} />
-  </:filter>
-  <:filter>
-    <.input type="date" name="end_date" value={@end_date} />
-  </:filter>
-</.filter_bar>
+<.form for={%{}} phx-change="filter" class="grid items-end gap-3 sm:grid-cols-3">
+  <.input type="search" name="q" value={@query} placeholder="Search..." />
+  <.input type="select" name="status" value={@status} options={@statuses} />
+  <.date_range_picker id="dates" name="dates" presets={[:last_7_days, :this_month]} />
+</.form>
 ```
 
 ## Error Handling

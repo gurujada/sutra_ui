@@ -224,6 +224,15 @@ defmodule SutraUI.TabNav do
         },
 
         handleKeydown(e) {
+          if (e.key === 'Escape' && this.isMenuOpen()) {
+            e.stopPropagation();
+            this.closeMenu();
+            this.trigger.focus();
+            return;
+          }
+          // The dropdown of the narrow layout has plain buttons and links: their own keys work.
+          if (!e.target.closest('.tab-nav-list')) return;
+
           const tabs = Array.from(this.el.querySelectorAll('.tab-nav-list .tab-nav-item'));
           if (tabs.length === 0) return;
 

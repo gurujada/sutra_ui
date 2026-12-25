@@ -293,11 +293,9 @@ defmodule SutraUI.Input do
 
   # FormField handler - extracts field data and recurses
   def input(%{field: %FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
     assigns
     |> assign(field: nil, id: assigns.id || field.id)
-    |> assign(:errors, Enum.map(errors, &translate_error(&1)))
+    |> assign(:errors, SutraUI.FieldError.messages(field))
     |> assign(
       :name,
       assigns.name || if(assigns.multiple, do: field.name <> "[]", else: field.name)
@@ -359,7 +357,7 @@ defmodule SutraUI.Input do
       assigns
       |> assign(
         :id,
-        assigns.id || (assigns.name && String.replace(assigns.name, ~r/[^A-Za-z0-9_-]+/, "_"))
+        assigns.id || id_from_name(assigns.name)
       )
       |> assign_field_accessibility()
 
@@ -402,7 +400,7 @@ defmodule SutraUI.Input do
       assigns
       |> assign(
         :id,
-        assigns.id || (assigns.name && String.replace(assigns.name, ~r/[^A-Za-z0-9_-]+/, "_"))
+        assigns.id || id_from_name(assigns.name)
       )
       |> assign(:picker_rules, picker_rules(assigns))
       |> assign(
@@ -460,13 +458,7 @@ defmodule SutraUI.Input do
 
   # Textarea input - delegates to SutraUI.Textarea
   def input(%{type: "textarea"} = assigns) do
-    assigns =
-      assigns
-      |> assign(
-        :textarea_value,
-        Phoenix.HTML.Form.normalize_value("textarea", assigns.value)
-      )
-      |> assign_field_accessibility()
+    assigns = assign_field_accessibility(assigns)
 
     ~H"""
     <div class="fieldset mb-5 gap-1.5">
@@ -478,7 +470,7 @@ defmodule SutraUI.Input do
         <SutraUI.Textarea.textarea
           id={@id}
           name={@name}
-          value={@textarea_value}
+          value={@value}
           class={@class}
           aria-invalid={@errors != [] && "true"}
           aria-describedby={@describedby}
@@ -533,18 +525,15 @@ defmodule SutraUI.Input do
 
   # Range input - delegates to SutraUI.Slider
   def input(%{type: "range"} = assigns) do
-    # Generate a unique ID if not provided (required by Slider)
     assigns =
       assigns
-      |> assign_new(:id, fn -> "range-#{System.unique_integer([:positive])}" end)
+      |> assign(:id, assigns.id || id_from_name(assigns.name) || "range")
       |> assign(:slider_value, assigns.value || 50)
       |> assign_field_accessibility()
 
     ~H"""
     <div class="fieldset mb-5 gap-1.5">
-      <label :if={@label}>
-        <span class="label">{@label}</span>
-      </label>
+      <label :if={@label} for={@id} class="label">{@label}</label>
       <p :if={@description} id={@description_id} class="field-description">
         {@description}
       </p>
@@ -553,6 +542,7 @@ defmodule SutraUI.Input do
         name={@name}
         value={@slider_value}
         class={@class}
+        aria-invalid={@errors != [] && "true"}
         aria-describedby={@describedby}
         {@rest}
       />
@@ -592,6 +582,11 @@ defmodule SutraUI.Input do
     </div>
     """
   end
+
+  defp id_from_name(nil), do: nil
+
+  defp id_from_name(name),
+    do: name |> String.replace(~r/[^A-Za-z0-9_-]+/, "_") |> String.trim("_")
 
   # `min` and `max` of the browser input become the picker's rules (an explicit `rules` wins).
   defp picker_rules(%{rules: rules}) when rules != nil, do: rules
@@ -658,21 +653,23 @@ defmodule SutraUI.Input do
   defp error(assigns), do: SutraUI.FieldError.error(assigns)
 
   @doc """
-  Translates an error message using gettext.
+  Turns a changeset error into text.
+
+  In English by default. To translate errors, name your app's own function; Phoenix generates
+  one in `CoreComponents`:
+
+      config :sutra_ui, error_translator: {MyAppWeb.CoreComponents, :translate_error}
   """
-  def translate_error({msg, opts}) do
-    # You can make use of gettext to translate error messages by
-    # uncommenting and adjusting the following code:
+  def translate_error({msg, opts} = error) do
+    case Application.get_env(:sutra_ui, :error_translator) do
+      {module, function} ->
+        apply(module, function, [error])
 
-    # if count = opts[:count] do
-    #   Gettext.dngettext(MyAppWeb.Gettext, "errors", msg, msg, count, opts)
-    # else
-    #   Gettext.dgettext(MyAppWeb.Gettext, "errors", msg, opts)
-    # end
-
-    Enum.reduce(opts, msg, fn {key, value}, acc ->
-      String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
-    end)
+      nil ->
+        Enum.reduce(opts, msg, fn {key, value}, acc ->
+          String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
+        end)
+    end
   end
 
   @doc """

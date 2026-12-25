@@ -235,8 +235,8 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `textarea/1` - Multi-line text input
 - `checkbox/1` - Checkbox input
 - `switch/1` - Toggle switch
-- `radio_group/1`, `radio/1` - Radio button groups
-- `simple_form/1` - Styled plain form shell; use Phoenix `<.form class="form">` for changeset-backed LiveView forms
+- `radio_group/1`, `radio/1` - Radio button groups (`field`, as `<.input>`)
+- `simple_form/1` - **Deprecated** (removed in 0.6): use `<.form class="form">`
 - `date_picker/1`, `date_range_picker/1`, `time_picker/1`, `datetime_picker/1` - Segmented field + calendar (JS hook, extracted); `rules={%SutraUI.DateRules{}}` for min/max/disabled days and the same checks on the server (`DateRules.validate/4`); datetime needs `zone`; segment order from `config :sutra_ui, locale:` or `locale=` (default day-month-year); tests `import SutraUI.Test` (`pick/4`)
 - `select/1` - Form select: a real `<select>` plus SutraUI's list (JS hook, extracted; bottom sheet on phones). Use `options`/`field`; `select_option` only for custom option content
 - `slider/1` - Range slider (JS hook)
@@ -262,7 +262,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 
 ### Navigation & Interactive
 - `breadcrumb/1` - Breadcrumb navigation
-- `pagination/1` - Page navigation
+- `pagination/1` - Page navigation; prefer `path={&~p"/posts?page=#{&1}"}` over `on_page_change`
 - `accordion/1` - Collapsible content sections
 - `tabs/1` - Tab panels (JS hook); per tab `patch` (URL tabs of one LiveView: set `value` from `handle_params`, optional `keep`), `navigate` (a nav of links, separate LiveViews) or neither (client-only)
 - `segmented/1` - Single choice out of 2-6 (radio group; form `field`/`name` or standalone `click`)
@@ -291,7 +291,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `activity/1` - Safe user-facing progress: rows with a `status` and an optional `time`; `timeline/1` is for past events
 
 ### Layout Helpers
-- `filter_bar/1` - **Deprecated** (removed in 0.6): filtering moves to LiveTable 0.5; do not use in new code
+- `filter_bar/1` - **Deprecated** (removed in 0.6): use a `<.form phx-change>` in a grid
 - `input_group/1` - Input with prefix/suffix
 - `item/1` - Versatile list item
 - `loading_state/1` - Loading indicator with message
@@ -443,8 +443,8 @@ end
   <:action :let={user}>
     <.dropdown_menu id={"user-actions-#{user.id}"}>
       <:trigger>Actions</:trigger>
-      <.dropdown_item><.link navigate={~p"/users/#{user.id}"}>View</.link></.dropdown_item>
-      <.dropdown_item><.link navigate={~p"/users/#{user.id}/edit"}>Edit</.link></.dropdown_item>
+      <.dropdown_item navigate={~p"/users/#{user.id}"}>View</.dropdown_item>
+      <.dropdown_item navigate={~p"/users/#{user.id}/edit"}>Edit</.dropdown_item>
       <.dropdown_separator />
       <.dropdown_item variant="destructive" phx-click="delete_user" phx-value-id={user.id}>
         Delete

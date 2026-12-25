@@ -163,17 +163,40 @@ defmodule SutraUI.Table do
         <:col :let={user} label="Name">{user.name}</:col>
         <:col :let={user} label="Email">{user.email}</:col>
         <:action :let={user}>
-          <.link href={~p"/users/\#{user.id}"}>View</.link>
+          <.link navigate={~p"/users/\#{user}"}>View</.link>
         </:action>
       </.data_table>
+
+      # A stream, with rows that open on a click
+      <.data_table
+        id="users"
+        rows={@streams.users}
+        row_click={fn {_id, user} -> JS.navigate(~p"/users/\#{user}") end}
+      >
+        <:col :let={{_id, user}} label="Name">{user.name}</:col>
+      </.data_table>
+
+  It takes the same attributes as the `table/1` Phoenix generates in `CoreComponents`. A table
+  wider than its place needs a scrolling parent: `<div class="overflow-x-auto">`.
   """
-  attr(:rows, :list, required: true, doc: "The list of data to display")
+  attr(:id, :string, default: nil, doc: "Required for a stream")
+  attr(:rows, :any, required: true, doc: "The rows: a list or a stream")
+
+  attr(:row_id, :any,
+    default: nil,
+    doc: "A function from a row to its DOM id; a stream has its own"
+  )
+
+  attr(:row_click, :any, default: nil, doc: "A function from a row to its `phx-click`")
+
+  attr(:row_item, :any,
+    default: &Function.identity/1,
+    doc: "A function from a row to what the slots get"
+  )
+
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
-  attr(:rest, :global,
-    include: ~w(id),
-    doc: "Additional HTML attributes"
-  )
+  attr(:rest, :global, doc: "Additional HTML attributes")
 
   slot(:caption, doc: "Optional table caption")
 
@@ -189,8 +212,16 @@ defmodule SutraUI.Table do
   slot(:footer, doc: "Optional table footer content")
 
   def data_table(assigns) do
+    stream? = is_struct(assigns.rows, Phoenix.LiveView.LiveStream)
+
+    assigns =
+      assign(assigns,
+        stream?: stream?,
+        row_id: assigns.row_id || if(stream?, do: fn {id, _item} -> id end)
+      )
+
     ~H"""
-    <table class={["table", @class]} {@rest}>
+    <table id={@id} class={["table", @class]} {@rest}>
       <%= if @caption != [] do %>
         <caption>{render_slot(@caption)}</caption>
       <% end %>
@@ -199,18 +230,22 @@ defmodule SutraUI.Table do
         <tr>
           <th :for={col <- @col} class={col[:class]}>{col.label}</th>
           <th :if={@action != []}>
-            {if hd(@action)[:label], do: hd(@action).label, else: ""}
+            {hd(@action)[:label]}
           </th>
         </tr>
       </thead>
 
-      <tbody>
-        <tr :for={row <- @rows}>
-          <td :for={col <- @col} class={col[:class]}>
-            {render_slot(col, row)}
+      <tbody id={@stream? && "#{@id}-rows"} phx-update={@stream? && "stream"}>
+        <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
+          <td
+            :for={col <- @col}
+            class={[col[:class], @row_click && "cursor-pointer"]}
+            phx-click={@row_click && @row_click.(row)}
+          >
+            {render_slot(col, @row_item.(row))}
           </td>
           <td :if={@action != []}>
-            {render_slot(@action, row)}
+            {render_slot(@action, @row_item.(row))}
           </td>
         </tr>
       </tbody>

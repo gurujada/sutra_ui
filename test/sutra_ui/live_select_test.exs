@@ -1013,3 +1013,63 @@ defmodule SutraUI.LiveSelectBugPreventionTest do
     end
   end
 end
+
+defmodule SutraUI.LiveSelectFieldTest do
+  use ExUnit.Case, async: true
+  import Phoenix.LiveViewTest, only: [render_component: 2]
+
+  alias SutraUI.LiveSelect
+
+  defp form(params, errors \\ []), do: Phoenix.Component.to_form(params, as: :f, errors: errors)
+
+  defp render(attrs), do: render_component(LiveSelect, [id: "s"] ++ attrs)
+
+  test "a field's value is the first choice, shown by its label" do
+    html = render(field: form(%{"city" => "2"})[:city], options: [{"Oslo", 1}, {"Lima", 2}])
+    assert html =~ ~r/data-input[^>]* value="Lima"/
+    assert html =~ ~s(name="f[city][value]" value="2")
+  end
+
+  test "label, description and errors, as every other control" do
+    html =
+      render(
+        field: form(%{"city" => ""}, city: {"can't be blank", []})[:city],
+        label: "City",
+        description: "Where you live"
+      )
+
+    assert html =~ ~s(<label for="s-input")
+    assert html =~ ~s(aria-describedby="s-description s-error")
+    assert html =~ "can&#39;t be blank"
+  end
+
+  test "disabled and sticky are words the hook can read" do
+    html =
+      render(
+        mode: :tags,
+        options: [%{label: "A", value: "a", disabled: true}],
+        value: [%{label: "B", value: "b", sticky: true}]
+      )
+
+    assert html =~ ~s(data-disabled="true")
+    assert html =~ ~s(data-sticky="true")
+  end
+
+  test "attributes follow later renders; send_update keeps the ones it leaves out" do
+    socket = %Phoenix.LiveView.Socket{}
+    {:ok, socket} = LiveSelect.mount(socket)
+    {:ok, socket} = LiveSelect.update(%{id: "s", disabled: false, placeholder: "Pick"}, socket)
+    {:ok, socket} = LiveSelect.update(%{id: "s", disabled: true, placeholder: "Pick"}, socket)
+    assert socket.assigns.disabled
+    {:ok, socket} = LiveSelect.update(%{id: "s", options: ["a"]}, socket)
+    assert socket.assigns.disabled and socket.assigns.placeholder == "Pick"
+  end
+
+  test "typing over the choice drops it without answering" do
+    {:ok, socket} = LiveSelect.mount(%Phoenix.LiveView.Socket{})
+    {:ok, socket} = LiveSelect.update(%{id: "s", options: ["a"], value: "a"}, socket)
+    {:noreply, socket} = LiveSelect.handle_event("typing", %{}, socket)
+    assert socket.assigns.selection == []
+    refute Map.has_key?(socket.private[:live_temp] || %{}, :push_events)
+  end
+end

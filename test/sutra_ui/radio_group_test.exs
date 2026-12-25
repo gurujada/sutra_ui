@@ -327,4 +327,22 @@ defmodule SutraUI.RadioGroupTest do
       assert rule =~ ~r/& > input\[type="radio"\] \{[^}]*absolute inset-0[^}]*size-full/
     end
   end
+
+  test "a field gives the ids, the chosen value and the errors" do
+    form = Phoenix.Component.to_form(%{"plan" => "pro"}, as: :f, errors: [plan: {"is full", []}])
+    assigns = %{form: form}
+
+    html =
+      rendered_to_string(~H"""
+      <SutraUI.RadioGroup.radio_group field={@form[:plan]} label="Plan" description="Change it later">
+        <:radio value="free" label="Free" />
+        <:radio value="pro" label="Pro" />
+      </SutraUI.RadioGroup.radio_group>
+      """)
+
+    assert html =~ ~r/value="pro" id="f_plan-pro" checked/
+    refute html =~ ~r/value="free" id="f_plan-free" checked/
+    assert html =~ ~s(aria-describedby="f_plan-description f_plan-error")
+    assert html =~ "is full"
+  end
 end

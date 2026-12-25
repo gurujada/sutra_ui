@@ -164,7 +164,9 @@ defmodule SutraUI.TreeView do
               btn._treeSelectHandler = () => {
                 const item = btn.closest('.tree-item');
                 const value = item?.dataset.value;
-                this.pushEvent(this.selectEvent, { node: value });
+                const target = this.el.getAttribute('phx-target');
+                if (target) this.pushEventTo(target, this.selectEvent, { node: value });
+                else this.pushEvent(this.selectEvent, { node: value });
               };
               btn.addEventListener('click', btn._treeSelectHandler);
             });

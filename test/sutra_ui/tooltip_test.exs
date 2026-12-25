@@ -127,18 +127,8 @@ defmodule SutraUI.TooltipTest do
       assert html =~ ~s(id="my-tooltip")
     end
 
-    test "has aria-describedby linking trigger to tooltip" do
-      assigns = %{}
-
-      html =
-        rendered_to_string(~H"""
-        <Tooltip.tooltip id="my-tooltip" tooltip="Help text">
-          <button>Hover</button>
-        </Tooltip.tooltip>
-        """)
-
-      assert html =~ ~s(aria-describedby="my-tooltip-content")
-      assert html =~ ~s(id="my-tooltip-content")
+    test "the hook describes the control inside, which has the focus" do
+      assert File.read!("lib/sutra_ui/tooltip.ex") =~ "setAttribute(control, 'aria-describedby'"
     end
 
     test "has role=tooltip on tooltip content" do

@@ -204,8 +204,8 @@ defmodule SutraUI.AccordionTest do
         </Accordion.accordion>
         """)
 
-      assert html =~ ~s(aria-controls="accordion-content-test-item")
-      assert html =~ ~s(id="accordion-content-test-item")
+      assert html =~ ~r/aria-controls="accordion-\d+-content-test-item"/
+      assert html =~ ~r/id="accordion-\d+-content-test-item"/
     end
 
     test "content region is labelled by trigger" do
@@ -218,8 +218,8 @@ defmodule SutraUI.AccordionTest do
         </Accordion.accordion>
         """)
 
-      assert html =~ ~s(id="accordion-trigger-test-item")
-      assert html =~ ~s(aria-labelledby="accordion-trigger-test-item")
+      assert html =~ ~r/id="accordion-\d+-trigger-test-item"/
+      assert html =~ ~r/aria-labelledby="accordion-\d+-trigger-test-item"/
     end
 
     test "content has role=region" do
@@ -249,5 +249,20 @@ defmodule SutraUI.AccordionTest do
       assert html =~ "<svg"
       assert html =~ "m6 9 6 6 6-6"
     end
+  end
+
+  test "without an id it keeps the same one on every render, and two never share item ids" do
+    render = fn value ->
+      assigns = %{value: value}
+
+      rendered_to_string(~H"""
+      <SutraUI.Accordion.accordion>
+        <:item value={@value} title="A">x</:item>
+      </SutraUI.Accordion.accordion>
+      """)
+    end
+
+    assert render.("a") == render.("a")
+    refute render.("a") == render.("b")
   end
 end

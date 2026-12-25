@@ -74,6 +74,9 @@ defmodule SutraUI.Badge do
     doc: "Fill: solid, soft (tinted) or dashed (dashed border)"
   )
 
+  attr(:navigate, :string, default: nil, doc: "LiveView navigate path; the badge is a link")
+  attr(:patch, :string, default: nil, doc: "LiveView patch path; the badge is a link")
+
   attr(:href, :string,
     default: nil,
     doc: "Optional link URL"
@@ -105,9 +108,11 @@ defmodule SutraUI.Badge do
         )
       )
 
-    if assigns.href do
+    if assigns.navigate || assigns.patch || assigns.href do
       ~H"""
-      <a
+      <.link
+        navigate={@navigate}
+        patch={@patch}
         href={@href}
         class={@classes}
         data-variant={!@unstyled && @variant}
@@ -116,7 +121,7 @@ defmodule SutraUI.Badge do
       >
         <span :if={@icon != []} class="badge-icon" aria-hidden="true">{render_slot(@icon)}</span>
         {render_slot(@inner_block)}
-      </a>
+      </.link>
       """
     else
       ~H"""

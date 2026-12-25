@@ -87,7 +87,7 @@ writing HEEx.
   `SutraUI.DateRules`; datetime needs a `zone`), `input`, `textarea`, `checkbox`, `switch`, `radio_group`, `select` (real
   `<select>` + SutraUI list; `options`, `field`, `multiple`, `searchable`, `native`),
   `slider`, `range_slider`, `live_select` (LiveComponent), `input_otp`, `file_upload`,
-  `simple_form`, `input_group`, `label` (`filter_bar` is deprecated: use LiveTable filters)
+  `input_group`, `label` (`simple_form` and `filter_bar` are deprecated: use `<.form>`)
 - Layout/data: `card`, `header`, `table`, `item`, `separator`, `marquee`,
   `calendar`, `timeline`, `tree_view`, `stepper`, `stepper_wizard`, `drawer`
 - Feedback: `alert`, `flash`, `progress`, `skeleton`, `empty`,

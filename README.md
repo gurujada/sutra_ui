@@ -259,11 +259,11 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 - `range_slider` - Dual-handle range slider
 - `live_select` - LiveComponent async searchable select with tags
 - `label` - Form labels
-- `simple_form` - Form with auto-styling
+- `simple_form` - Deprecated; use `<.form class="form">`
 - `input_group` - Input with prefix/suffix
 - `input_otp` - One-time password and PIN input, with a label and errors
 - `file_upload` - LiveView upload dropzone
-- `filter_bar` - Filter controls layout (deprecated: filtering moves to LiveTable 0.5; removed in 0.6)
+- `filter_bar` - Deprecated; use a `<.form>` in a grid
 
 ### Layout
 - `card` - Content container with header/footer

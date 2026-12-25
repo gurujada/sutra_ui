@@ -1469,7 +1469,7 @@
         }
 
         .dialog-panel {
-            @apply bg-background relative z-10 flex flex-col w-fit max-w-[calc(100%_-_2rem)] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg max-h-[calc(100%_-_2rem)] overflow-y-auto;
+            @apply bg-background relative z-10 flex flex-col w-full max-w-[calc(100%_-_2rem)] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg max-h-[calc(100%_-_2rem)] overflow-y-auto;
             @apply opacity-0 scale-95 transition-all duration-200;
 
             > header {
@@ -1959,7 +1959,14 @@
         @apply flex flex-col gap-3;
     }
     .radio-group-fieldset {
-        @apply grid gap-3;
+        @apply grid gap-1;
+
+        > legend {
+            @apply mb-1;
+        }
+        > .field-description {
+            @apply -mt-1 mb-1;
+        }
     }
     .radio-group-label {
         @apply relative flex min-h-10 cursor-pointer items-center gap-2 text-sm font-normal;
@@ -1983,7 +1990,7 @@
             @apply opacity-50;
         }
         & > input[type="radio"] {
-            @apply absolute inset-0 m-0 aspect-auto size-full cursor-pointer opacity-0 disabled:cursor-not-allowed;
+            @apply absolute inset-0 m-0 aspect-auto size-full cursor-pointer opacity-0! disabled:cursor-not-allowed;
         }
     }
     .radio-group-label-disabled {
@@ -2001,8 +2008,12 @@
     .radio-group-errors {
         @apply flex flex-col gap-1;
     }
-    .radio-group-error {
-        @apply text-destructive text-sm;
+    .field-error {
+        @apply flex items-start gap-1.5 text-sm text-destructive;
+
+        > svg {
+            @apply mt-0.75 size-3.5 shrink-0;
+        }
     }
 }
 
@@ -2011,7 +2022,7 @@
     :is(.form, .field) input[type="range"],
     .input[type="range"],
     input.slider[type="range"] {
-        @apply appearance-none flex items-center p-0 outline-none disabled:pointer-events-none disabled:opacity-50;
+        @apply flex w-full appearance-none items-center p-0 outline-none disabled:pointer-events-none disabled:opacity-50;
         --slider-value: var(--pct, 20%);
 
         &:hover:not(:disabled),
@@ -2533,63 +2544,13 @@
     .tooltip-trigger {
         @apply relative inline-flex;
 
+        /* Placed by the hook (sutra_ui/fit), so a scrolling ancestor cannot clip it. */
         .tooltip-content {
-            @apply absolute bg-primary text-primary-foreground z-[60] truncate max-w-xs w-fit rounded-md px-3 py-1.5 text-xs invisible opacity-0 scale-95 transition-all pointer-events-none whitespace-nowrap;
-        }
+            @apply pointer-events-none invisible fixed z-[60] w-max max-w-xs scale-95 rounded-md bg-primary px-3 py-1.5 text-xs text-balance text-primary-foreground opacity-0 transition-all;
+            min-width: 0 !important;
 
-        &:hover .tooltip-content,
-        &:focus-within .tooltip-content {
-            &:not([aria-hidden="true"]) {
-                @apply visible opacity-100 scale-100;
-            }
-        }
-
-        /* Top positioning (default) */
-        &:not([data-side]) .tooltip-content,
-        &[data-side="top"] .tooltip-content,
-        &[data-side="auto"]:not([data-computed-side]) .tooltip-content,
-        &[data-side="auto"][data-computed-side="top"] .tooltip-content {
-            @apply bottom-full left-1/2 -translate-x-1/2 mb-2;
-        }
-        /* Bottom positioning */
-        &[data-side="bottom"] .tooltip-content,
-        &[data-side="auto"][data-computed-side="bottom"] .tooltip-content {
-            @apply top-full left-1/2 -translate-x-1/2 mt-2;
-        }
-        /* Left positioning */
-        &[data-side="left"] .tooltip-content,
-        &[data-side="auto"][data-computed-side="left"] .tooltip-content {
-            @apply right-full top-1/2 -translate-y-1/2 mr-2;
-        }
-        /* Right positioning */
-        &[data-side="right"] .tooltip-content,
-        &[data-side="auto"][data-computed-side="right"] .tooltip-content {
-            @apply left-full top-1/2 -translate-y-1/2 ml-2;
-        }
-        /* Alignment overrides for top/bottom */
-        &:not([data-side]),
-        &[data-side="top"],
-        &[data-side="bottom"],
-        &[data-side="auto"]:not([data-computed-side]),
-        &[data-side="auto"][data-computed-side="top"],
-        &[data-side="auto"][data-computed-side="bottom"] {
-            &[data-align="start"] .tooltip-content {
-                @apply left-0 translate-x-0;
-            }
-            &[data-align="end"] .tooltip-content {
-                @apply left-auto right-0 translate-x-0;
-            }
-        }
-        /* Alignment overrides for left/right */
-        &[data-side="left"],
-        &[data-side="right"],
-        &[data-side="auto"][data-computed-side="left"],
-        &[data-side="auto"][data-computed-side="right"] {
-            &[data-align="start"] .tooltip-content {
-                @apply top-0 translate-y-0;
-            }
-            &[data-align="end"] .tooltip-content {
-                @apply top-auto bottom-0 translate-y-0;
+            &[aria-hidden="false"] {
+                @apply visible scale-100 opacity-100;
             }
         }
     }
@@ -3758,7 +3719,8 @@
             width 150ms ease-out;
     }
     .range-slider-thumb {
-        @apply absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-5 bg-background border-2 border-primary rounded-full shadow-md cursor-grab outline-none z-10;
+        /* The middle of the track, which marks below it would move */
+        @apply absolute top-3 -translate-y-1/2 -translate-x-1/2 size-5 bg-background border-2 border-primary rounded-full shadow-md cursor-grab outline-none z-10;
         left: var(--pct, 0%);
         /* Smooth transition for server updates, but not during drag */
         transition:

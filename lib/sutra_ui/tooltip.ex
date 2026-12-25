@@ -2,31 +2,23 @@ defmodule SutraUI.Tooltip do
   @moduledoc """
   A popup that displays information related to an element when hovered.
 
-  Supports dynamic positioning that automatically adjusts based on viewport
-  boundaries to prevent the tooltip from being clipped.
+  It goes above its element, or below when there is no room, and stays inside the window and
+  out of scrolling containers that would cut it off.
 
-  ## Examples
-
-      <.tooltip id="add-btn-tip" tooltip="Add to library">
-        <button class="btn">Hover me</button>
+      <.tooltip id="add-tip" tooltip="Add to library">
+        <.button size="icon" aria-label="Add"><.icon name="lucide-plus" /></.button>
       </.tooltip>
 
-      <.tooltip id="right-tip" tooltip="Right side tooltip" side="right">
-        <button class="btn">Right</button>
-      </.tooltip>
-
-      <.tooltip id="auto-tip" tooltip="Auto-positions based on space" side="auto">
-        <button class="btn">Smart Position</button>
+      <.tooltip id="save-tip" tooltip="Saves a draft" side="right">
+        <.button>Save</.button>
       </.tooltip>
 
   ## Accessibility
 
-  - The tooltip is triggered by both hover and keyboard focus
-  - Adds `aria-describedby` on the wrapper around the trigger content
-  - Uses `role="tooltip"` on the tooltip content
-  - For custom focusable triggers, put `aria-describedby={"\#{id}-content"}` on the
-    focusable element when the description must be announced reliably
-  - Note: Critical information should not be placed solely in tooltips
+  - Shows on hover and on keyboard focus, and hides with Escape
+  - The control inside is described by it (`aria-describedby`). It is not the control's name:
+    an icon button still needs its `aria-label`
+  - On a phone there is no hover: do not put anything there that people need
   """
 
   use Phoenix.Component
@@ -56,89 +48,81 @@ defmodule SutraUI.Tooltip do
 
   slot(:inner_block, required: true, doc: "The element that triggers the tooltip on hover")
 
-  attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
+  attr(:nonce, :string, default: nil, doc: "Unused: the hook ships with the app's bundle")
 
   def tooltip(assigns) do
     ~H"""
     <span
       id={@id}
       data-side={@side}
-      data-align={@align}
       class={["tooltip-trigger", @class]}
       phx-hook=".Tooltip"
       {@rest}
     >
-      <span aria-describedby={"#{@id}-content"}>
-        {render_slot(@inner_block)}
-      </span>
+      {render_slot(@inner_block)}
       <span
         id={"#{@id}-content"}
         role="tooltip"
         class="tooltip-content"
+        data-side={if @side == "auto", do: "top", else: @side}
+        data-align={@align}
         aria-hidden="true"
       >
         {@tooltip}
       </span>
     </span>
 
-    <script :type={ColocatedHook} name=".Tooltip" runtime nonce={@nonce}>
-      {
+    <script :type={ColocatedHook} name=".Tooltip">
+      import {fit} from "sutra_ui/fit"
+
+      export default {
         mounted() {
-          this.tooltipContent = this.el.querySelector('[role="tooltip"]');
+          this.content = this.el.querySelector(':scope > [role="tooltip"]');
+          this.describe();
 
-          // Show/hide tooltip and update aria-hidden
-          this.showTooltip = () => {
-            this.calculatePosition();
-            this.tooltipContent.setAttribute('aria-hidden', 'false');
+          // Sticky, so a patch from the server leaves a shown tooltip shown.
+          this.toggle = (show) => this.js().setAttribute(this.content, 'aria-hidden', String(!show));
+          this.show = () => {
+            this.toggle(true);
+            this.refit();
+          };
+          this.hide = () => this.toggle(false);
+          this.refit = () => {
+            const side = this.el.dataset.side === 'auto' ? 'top' : this.el.dataset.side;
+            if (this.isShown() && !fit(this.content, this.el, side)) this.hide();
+          };
+          this.onKey = (e) => {
+            if (e.key === 'Escape' && this.isShown()) this.hide();
           };
 
-          this.hideTooltip = () => {
-            this.tooltipContent.setAttribute('aria-hidden', 'true');
-          };
+          this.el.addEventListener('mouseenter', this.show);
+          this.el.addEventListener('mouseleave', this.hide);
+          this.el.addEventListener('focusin', this.show);
+          this.el.addEventListener('focusout', this.hide);
+          document.addEventListener('keydown', this.onKey);
+          window.addEventListener('scroll', this.refit, { capture: true, passive: true });
+        },
 
-          this.el.addEventListener('mouseenter', this.showTooltip);
-          this.el.addEventListener('mouseleave', this.hideTooltip);
-          this.el.addEventListener('focusin', this.showTooltip);
-          this.el.addEventListener('focusout', this.hideTooltip);
-
-          // Handle Escape key to close tooltip
-          this.handleEscape = (e) => {
-            if (e.key === 'Escape' && this.tooltipContent.getAttribute('aria-hidden') === 'false') {
-              this.hideTooltip();
-            }
-          };
-          this.el.addEventListener('keydown', this.handleEscape);
+        updated() {
+          this.describe();
+          this.refit();
         },
 
         destroyed() {
-          this.el.removeEventListener('mouseenter', this.showTooltip);
-          this.el.removeEventListener('mouseleave', this.hideTooltip);
-          this.el.removeEventListener('focusin', this.showTooltip);
-          this.el.removeEventListener('focusout', this.hideTooltip);
-          this.el.removeEventListener('keydown', this.handleEscape);
+          document.removeEventListener('keydown', this.onKey);
+          window.removeEventListener('scroll', this.refit, { capture: true });
         },
 
-        calculatePosition() {
-          // Only enable dynamic positioning for side="auto"
-          if (this.el.dataset.side !== 'auto') return;
+        isShown() {
+          return this.content.getAttribute('aria-hidden') === 'false';
+        },
 
-          const rect = this.el.getBoundingClientRect();
-
-          // Check available space on each side
-          const spaceTop = rect.top;
-          const spaceBottom = window.innerHeight - rect.bottom;
-          const spaceLeft = rect.left;
-          const spaceRight = window.innerWidth - rect.right;
-
-          // Prefer top, then bottom, then right, then left
-          let side = 'top';
-          if (spaceTop < 50 && spaceBottom > spaceTop) {
-            side = 'bottom';
-          } else if (spaceTop < 50 && spaceBottom < 50) {
-            side = spaceRight > spaceLeft ? 'right' : 'left';
+        // Screen readers read the description of what has the focus, so it goes on the control.
+        describe() {
+          const control = this.el.querySelector('a,button,input,select,textarea,[tabindex]');
+          if (control && !control.hasAttribute('aria-describedby')) {
+            this.js().setAttribute(control, 'aria-describedby', this.content.id);
           }
-
-          this.el.setAttribute('data-computed-side', side);
         }
       }
     </script>

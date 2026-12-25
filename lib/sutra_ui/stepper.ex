@@ -154,8 +154,9 @@ defmodule SutraUI.Stepper do
               type="button"
               class="stepper-marker stepper-marker-button"
               phx-click={@select_event}
+              phx-target={@rest[:"phx-target"]}
               phx-value-step={step[:value]}
-              aria-label={"Go to step #{index}"}
+              aria-label={SutraUI.Labels.get(:go_to_step, index: index)}
             >
               {render_marker(step, index, @current, @errors)}
             </button>

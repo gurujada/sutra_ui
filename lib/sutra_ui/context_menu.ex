@@ -109,6 +109,8 @@ defmodule SutraUI.ContextMenu do
           this.dismissHandler = () => this.close(false);
           this.documentKeyHandler = (e) => {
             if (e.key === 'Escape') {
+              // A dialog around it hears the next Escape, not this one.
+              e.stopPropagation();
               if (this.openSubmenu) { this.closeSubmenu(); return; }
               this.close();
             }
@@ -404,11 +406,18 @@ defmodule SutraUI.ContextMenu do
 
   # -- Item --
 
+  attr(:navigate, :string, default: nil, doc: "LiveView navigate path; the item is a link")
+  attr(:patch, :string, default: nil, doc: "LiveView patch path; the item is a link")
+  attr(:href, :string, default: nil, doc: "URL; the item is a link")
   attr(:variant, :string, default: "default", values: ~w(default destructive))
   attr(:disabled, :boolean, default: false)
   attr(:shortcut, :string, default: nil)
   attr(:class, :any, default: nil)
-  attr(:rest, :global)
+
+  attr(:rest, :global,
+    include: ~w(method csrf_token replace target rel download),
+    doc: "Such as `phx-click`, or `method` with `href`"
+  )
 
   slot(:inner_block, required: true)
 
@@ -417,22 +426,47 @@ defmodule SutraUI.ContextMenu do
   or render a link/button inside the slot.
   """
   def context_menu_item(assigns) do
+    assigns =
+      assign(assigns,
+        classes: [
+          "context-menu-item",
+          assigns.variant == "destructive" && "context-menu-item-destructive",
+          assigns.class
+        ],
+        link?: !assigns.disabled && (assigns.navigate || assigns.patch || assigns.href) != nil
+      )
+
     ~H"""
-    <div
+    <.link
+      :if={@link?}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
       role="menuitem"
-      class={[
-        "context-menu-item",
-        @variant == "destructive" && "context-menu-item-destructive",
-        @class
-      ]}
+      tabindex="-1"
+      class={@classes}
+      {@rest}
+    >
+      <.item_content shortcut={@shortcut}>{render_slot(@inner_block)}</.item_content>
+    </.link>
+    <div
+      :if={!@link?}
+      role="menuitem"
+      class={@classes}
       aria-disabled={@disabled && "true"}
       {@rest}
     >
-      <span class="context-menu-item-content">
-        {render_slot(@inner_block)}
-      </span>
-      <kbd :if={@shortcut} class="context-menu-shortcut">{@shortcut}</kbd>
+      <.item_content shortcut={@shortcut}>{render_slot(@inner_block)}</.item_content>
     </div>
+    """
+  end
+
+  defp item_content(assigns) do
+    ~H"""
+    <span class="context-menu-item-content">
+      {render_slot(@inner_block)}
+    </span>
+    <kbd :if={@shortcut} class="context-menu-shortcut">{@shortcut}</kbd>
     """
   end
 

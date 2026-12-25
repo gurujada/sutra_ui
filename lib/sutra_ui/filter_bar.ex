@@ -1,48 +1,22 @@
 defmodule SutraUI.FilterBar do
   @moduledoc """
-  **Deprecated.** Filtering moves to LiveTable 0.5 (filter chips); `SutraUI.FilterBar` and
-  `filter_bar/1` are removed in SutraUI 0.6. Use LiveTable's filters for list pages.
+  **Deprecated**, removed in SutraUI 0.6. It was a form in a grid; write that instead:
 
-  A filter bar component for index pages with consistent styling and layout.
-
-  The filter bar provides a standardized way to add filter controls to list pages,
-  with support for multiple filter inputs and an optional clear filters button.
-
-  Uses a responsive grid layout that adapts to screen sizes.
-
-  ## Examples
-
-      # Basic filter bar (3 columns by default)
-      <.filter_bar on_change="filter">
-        <:filter>
-          <.input type="text" name="search" value={@filters.search} placeholder="Search..." />
-        </:filter>
-        <:filter>
-          <.input
-            type="select"
-            name="status"
-            value={@filters.status}
-            options={[{"All Statuses", ""}, {"Active", "active"}, {"Inactive", "inactive"}]}
-          />
-        </:filter>
+      # before
+      <.filter_bar on_change="filter" on_clear="clear" show_clear={@filtered?}>
+        <:filter><.input name="search" value={@search} /></:filter>
+        <:filter><.input type="select" name="status" value={@status} options={@statuses} /></:filter>
       </.filter_bar>
 
-      # With custom column count
-      <.filter_bar on_change="filter" cols={2}>
-        <:filter>
-          <.input type="text" name="search" value={@search} />
-        </:filter>
-        <:filter>
-          <.input type="select" name="status" value={@status} options={@status_options} />
-        </:filter>
-      </.filter_bar>
+      # after
+      <.form for={%{}} phx-change="filter" class="grid items-end gap-3 sm:grid-cols-3">
+        <.input name="search" value={@search} />
+        <.input type="select" name="status" value={@status} options={@statuses} />
+        <.button :if={@filtered?} variant="ghost" phx-click="clear">Clear</.button>
+      </.form>
 
-      # With clear button
-      <.filter_bar on_change="filter" on_clear="clear_filters" show_clear={@has_filters}>
-        <:filter>
-          <.input type="text" name="search" value={@search} />
-        </:filter>
-      </.filter_bar>
+  The handlers stay as they are. For the filters of a table, see
+  [LiveTable](https://hexdocs.pm/live_table).
   """
 
   use Phoenix.Component
@@ -94,7 +68,7 @@ defmodule SutraUI.FilterBar do
     doc: "Filter input elements"
   )
 
-  @deprecated "Filtering moves to LiveTable 0.5 (filter chips); filter_bar is removed in SutraUI 0.6"
+  @deprecated "use a <.form> in a grid, as in the module docs; filter_bar is removed in SutraUI 0.6"
   def filter_bar(assigns) do
     grid_class = grid_cols_class(assigns.cols)
     assigns = assign(assigns, :grid_class, grid_class)

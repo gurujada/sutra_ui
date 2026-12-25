@@ -178,12 +178,13 @@ defmodule SutraUI.RangeSlider do
 
   def range_slider(assigns) do
     # Determine mode from step type
-    float_mode = is_float(assigns.step)
+    step = parse_step(assigns.step)
+    float_mode = is_float(step)
 
     # Keep values in their native type based on step
     min = ensure_numeric(assigns.min, float_mode)
     max = ensure_numeric(assigns.max, float_mode)
-    step = ensure_numeric(assigns.step, float_mode)
+    precision = if float_mode, do: Kernel.max(decimals(step), decimals(min)), else: 0
 
     # Calculate default values if not provided (25% and 75% of range)
     range = max - min
@@ -198,8 +199,8 @@ defmodule SutraUI.RangeSlider do
       if assigns.value_max, do: ensure_numeric(assigns.value_max, float_mode), else: default_max
 
     # Ensure values are within bounds and snapped to step
-    value_min = snap_to_step(clamp(value_min, min, max), step, min, float_mode)
-    value_max = snap_to_step(clamp(value_max, min, max), step, min, float_mode)
+    value_min = snap_to_step(clamp(value_min, min, max), step, min, precision)
+    value_max = snap_to_step(clamp(value_max, min, max), step, min, precision)
 
     # Ensure value_min <= value_max
     value_min = Kernel.min(value_min, value_max)
@@ -220,7 +221,9 @@ defmodule SutraUI.RangeSlider do
       |> assign(:min, min)
       |> assign(:max, max)
       |> assign(:step, step)
-      |> assign(:float_mode, float_mode)
+      |> assign(:precision, precision)
+      |> assign(:name_min, bound_name(assigns.name, "min"))
+      |> assign(:name_max, bound_name(assigns.name, "max"))
       |> assign(:value_min, value_min)
       |> assign(:value_max, value_max)
       |> assign(:display_min, display_min)
@@ -239,15 +242,16 @@ defmodule SutraUI.RangeSlider do
       data-min={@min}
       data-max={@max}
       data-step={@step}
-      data-float-mode={@float_mode}
+      data-precision={@precision}
       data-value-min={@value_min}
       data-value-max={@value_max}
-      data-name={@name}
+      data-name-min={@name_min}
+      data-name-max={@name_max}
       data-on-slide={@on_slide}
       data-on-change={@on_change}
       data-debounce={@debounce}
-      data-tooltips={@tooltips}
-      data-disabled={@disabled}
+      data-tooltips={to_string(@tooltips)}
+      data-disabled={to_string(@disabled)}
       {@rest}
     >
       <div class="range-slider-track">
@@ -291,8 +295,8 @@ defmodule SutraUI.RangeSlider do
         </div>
       </div>
 
-      <input type="hidden" name={"#{@name}_min"} value={@value_min} />
-      <input type="hidden" name={"#{@name}_max"} value={@value_max} />
+      <input type="hidden" name={@name_min} value={@value_min} disabled={@disabled} data-bound="min" />
+      <input type="hidden" name={@name_max} value={@value_max} disabled={@disabled} data-bound="max" />
 
       <div :if={@pips_data != []} class="range-slider-pips">
         <div
@@ -311,12 +315,11 @@ defmodule SutraUI.RangeSlider do
         mounted() {
           this.initializeState();
           this.cacheElements();
-          if (!this.disabled) {
-            this.setupEventListeners();
-          }
+          this.setupEventListeners();
         },
 
         updated() {
+          this.readConfig();
           // Sync values from server after LiveView update
           const newMin = parseFloat(this.el.dataset.valueMin);
           const newMax = parseFloat(this.el.dataset.valueMax);
@@ -332,21 +335,25 @@ defmodule SutraUI.RangeSlider do
         },
 
         initializeState() {
-          this.min = parseFloat(this.el.dataset.min);
-          this.max = parseFloat(this.el.dataset.max);
-          this.step = parseFloat(this.el.dataset.step) || 1;
-          this.floatMode = this.el.dataset.floatMode === 'true';
+          this.readConfig();
           this.valueMin = parseFloat(this.el.dataset.valueMin);
           this.valueMax = parseFloat(this.el.dataset.valueMax);
-          this.name = this.el.dataset.name;
-          this.onSlide = this.el.dataset.onSlide;
-          this.onChange = this.el.dataset.onChange;
-          this.debounceMs = parseInt(this.el.dataset.debounce) || 50;
-          this.tooltips = this.el.dataset.tooltips === 'true';
-          this.disabled = this.el.dataset.disabled === 'true';
           this.activeThumb = null;
           this.isDragging = false;
           this.debounceTimer = null;
+        },
+
+        readConfig() {
+          const data = this.el.dataset;
+          this.min = parseFloat(data.min);
+          this.max = parseFloat(data.max);
+          this.step = parseFloat(data.step) || 1;
+          this.precision = parseInt(data.precision) || 0;
+          this.onSlide = data.onSlide;
+          this.onChange = data.onChange;
+          this.debounceMs = parseInt(data.debounce) || 50;
+          this.tooltips = data.tooltips === 'true';
+          this.disabled = data.disabled === 'true';
         },
 
         cacheElements() {
@@ -354,8 +361,8 @@ defmodule SutraUI.RangeSlider do
           this.range = this.el.querySelector('.range-slider-range');
           this.thumbs = Array.from(this.el.querySelectorAll('.range-slider-thumb'));
           this.inputs = {
-            min: this.el.querySelector('input[name$="_min"]'),
-            max: this.el.querySelector('input[name$="_max"]')
+            min: this.el.querySelector('[data-bound="min"]'),
+            max: this.el.querySelector('[data-bound="max"]')
           };
         },
 
@@ -596,13 +603,11 @@ defmodule SutraUI.RangeSlider do
 
         snapToStep(value) {
           const steppedValue = Math.round((value - this.min) / this.step) * this.step + this.min;
-          // In integer mode, round to nearest integer to avoid floating point errors
-          const rounded = this.floatMode ? steppedValue : Math.round(steppedValue);
-          return Math.max(this.min, Math.min(this.max, rounded));
+          return Math.max(this.min, Math.min(this.max, this.formatValue(steppedValue)));
         },
 
         formatValue(value) {
-          return this.floatMode ? value : Math.round(value);
+          return Number(value.toFixed(this.precision));
         },
 
         updateUI() {
@@ -647,9 +652,15 @@ defmodule SutraUI.RangeSlider do
           const formattedMin = this.formatValue(this.valueMin);
           const formattedMax = this.formatValue(this.valueMax);
           return {
-            [`${this.name}_min`]: formattedMin,
-            [`${this.name}_max`]: formattedMax
+            [this.el.dataset.nameMin]: formattedMin,
+            [this.el.dataset.nameMax]: formattedMax
           };
+        },
+
+        push(event) {
+          const target = this.el.getAttribute('phx-target');
+          if (target) this.pushEventTo(target, event, this.getPayload());
+          else this.pushEvent(event, this.getPayload());
         },
 
         emitSlide() {
@@ -668,7 +679,7 @@ defmodule SutraUI.RangeSlider do
               clearTimeout(this.debounceTimer);
             }
             this.debounceTimer = setTimeout(() => {
-              this.pushEvent(this.onSlide, this.getPayload());
+              this.push(this.onSlide);
             }, this.debounceMs);
           }
         },
@@ -685,7 +696,7 @@ defmodule SutraUI.RangeSlider do
 
           // pushEvent for on_change attribute
           if (this.onChange) {
-            this.pushEvent(this.onChange, this.getPayload());
+            this.push(this.onChange);
           }
 
           // Trigger input event on hidden inputs to work with phx-change on parent form
@@ -704,14 +715,34 @@ defmodule SutraUI.RangeSlider do
   end
 
   # Snap value to nearest step
-  defp snap_to_step(value, step, min, true) do
-    steps = Float.round((value - min) / step)
-    min + steps * step
+  defp snap_to_step(value, step, min, 0), do: min + round((value - min) / step) * step
+
+  defp snap_to_step(value, step, min, precision),
+    do: Float.round(min + Float.round((value - min) / step) * step, precision)
+
+  # `step="0.5"` in a template is a string
+  defp parse_step(step) when is_binary(step) do
+    case Integer.parse(step) do
+      {int, ""} -> parse_step(int)
+      _ -> step |> Float.parse() |> then(&if(&1 == :error, do: 1, else: parse_step(elem(&1, 0))))
+    end
   end
 
-  defp snap_to_step(value, step, min, false) do
-    steps = round((value - min) / step)
-    min + steps * step
+  defp parse_step(step) when is_number(step) and step > 0, do: step
+  defp parse_step(_step), do: 1
+
+  defp decimals(number) do
+    [_, decimals] =
+      number |> :erlang.float_to_binary([:compact, decimals: 10]) |> String.split(".")
+
+    if decimals == "0", do: 1, else: String.length(decimals)
+  end
+
+  # `filter[price]` posts `filter[price_min]` and `filter[price_max]`
+  defp bound_name(name, bound) do
+    if String.ends_with?(name, "]"),
+      do: String.slice(name, 0..-2//1) <> "_#{bound}]",
+      else: "#{name}_#{bound}"
   end
 
   defp calculate_percent(value, min, max) do

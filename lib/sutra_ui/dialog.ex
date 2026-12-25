@@ -144,6 +144,11 @@ defmodule SutraUI.Dialog do
   attr(:show, :boolean, default: false, doc: "Whether the dialog is visible")
   attr(:class, :any, default: nil, doc: "Additional CSS classes for the dialog panel")
 
+  attr(:label, :string,
+    default: nil,
+    doc: "Its name for screen readers when there is no `:title`"
+  )
+
   attr(:on_cancel, :any,
     default: nil,
     doc: "Event name (string) or JS commands to execute when dialog is closed"
@@ -231,6 +236,7 @@ defmodule SutraUI.Dialog do
           class={["dialog-panel", @class]}
           role={if @alert, do: "alertdialog", else: "dialog"}
           aria-modal="true"
+          aria-label={@title == [] && @label}
           aria-labelledby={@title != [] && "#{@id}-title"}
           aria-describedby={@description != [] && "#{@id}-description"}
         >

@@ -147,7 +147,7 @@ defmodule SutraUI.Button do
 
   attr(:rest, :global,
     include:
-      ~w(id name value form aria-label aria-pressed aria-describedby aria-expanded aria-controls aria-haspopup phx-click phx-target phx-value-id phx-disable-with download popovertarget popovertargetaction formaction formenctype formmethod formnovalidate formtarget command commandfor),
+      ~w(id name value form aria-label aria-pressed aria-describedby aria-expanded aria-controls aria-haspopup phx-click phx-target phx-value-id phx-disable-with download popovertarget popovertargetaction formaction formenctype formmethod formnovalidate formtarget command commandfor method csrf_token replace target rel hreflang),
     doc: "Additional HTML attributes"
   )
 
@@ -191,7 +191,7 @@ defmodule SutraUI.Button do
 
       assigns.href ->
         ~H"""
-        <a
+        <.link
           href={@href}
           class={@classes}
           aria-busy={@aria_busy}
@@ -200,7 +200,7 @@ defmodule SutraUI.Button do
           {@rest}
         >
           {render_slot(@inner_block)}
-        </a>
+        </.link>
         """
 
       true ->

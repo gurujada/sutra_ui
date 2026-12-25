@@ -2,6 +2,7 @@ defmodule SutraUI.RangeSliderTest do
   use ExUnit.Case, async: true
 
   import Phoenix.LiveViewTest
+  import Phoenix.Component, only: [sigil_H: 2]
   import SutraUI.RangeSlider
 
   describe "range_slider/1" do
@@ -68,7 +69,7 @@ defmodule SutraUI.RangeSliderTest do
 
       # With float step, values render in float mode.
       assert html =~ ~s(data-step="0.5")
-      assert html =~ ~s(data-float-mode)
+      assert html =~ "data-precision="
       assert html =~ ~s(data-value-min="1.5")
       assert html =~ ~s(data-value-max="4.0")
     end
@@ -85,7 +86,7 @@ defmodule SutraUI.RangeSliderTest do
         })
 
       assert html =~ ~s(data-step="0.01")
-      assert html =~ ~s(data-float-mode)
+      assert html =~ "data-precision="
       # Float mode preserves float values (may have floating point representation)
       assert html =~ "data-value-min=\"2.55"
       assert html =~ ~s(data-value-max="7.75")
@@ -100,8 +101,8 @@ defmodule SutraUI.RangeSliderTest do
 
       # Integer step uses integer mode.
       assert html =~ ~s(data-step="10")
-      # No data-float-mode attribute when in integer mode
-      refute html =~ ~s(data-float-mode)
+      # Whole numbers
+      assert html =~ ~s(data-precision="0")
     end
 
     test "renders with tooltips when enabled" do
@@ -245,7 +246,7 @@ defmodule SutraUI.RangeSliderTest do
           name: "price"
         })
 
-      assert html =~ ~s(data-name="price")
+      assert html =~ ~s(data-name-min="price_min")
     end
 
     test "calculates default values when not provided" do
@@ -492,7 +493,7 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ~s(value="25")
       assert html =~ ~s(value="75")
       # No float-mode attribute in integer mode
-      refute html =~ ~s(data-float-mode)
+      assert html =~ ~s(data-precision="0")
     end
 
     test "integer step with larger increment renders integer-mode values" do
@@ -509,7 +510,7 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ~s(data-step="50")
       assert html =~ ~s(data-value-min="200")
       assert html =~ ~s(data-value-max="800")
-      refute html =~ ~s(data-float-mode)
+      assert html =~ ~s(data-precision="0")
     end
 
     test "float step renders float-mode values in data attributes" do
@@ -532,7 +533,7 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ~s(value="1.5")
       assert html =~ ~s(value="4.0")
       # Float-mode attribute present
-      assert html =~ ~s(data-float-mode)
+      assert html =~ "data-precision="
     end
 
     test "float step 1.0 renders float-mode values for whole number increments" do
@@ -552,7 +553,7 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ~s(data-step="1.0")
       assert html =~ ~s(data-value-min="3.0")
       assert html =~ ~s(data-value-max="7.0")
-      assert html =~ ~s(data-float-mode)
+      assert html =~ "data-precision="
     end
 
     test "integer step converts float inputs to integers" do
@@ -600,7 +601,7 @@ defmodule SutraUI.RangeSliderTest do
 
       # Default step is 1 (integer), so integer mode
       assert html =~ ~s(data-step="1")
-      refute html =~ ~s(data-float-mode)
+      assert html =~ ~s(data-precision="0")
       assert html =~ ~s(data-value-min="25")
       assert html =~ ~s(data-value-max="75")
     end
@@ -690,5 +691,26 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ">2.5<"
       assert html =~ ">5.0<"
     end
+  end
+
+  test "states the browser reads are words, and a form name keeps its brackets" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <SutraUI.RangeSlider.range_slider
+        name="filter[price]"
+        step="0.1"
+        value_min={0.3}
+        disabled
+        tooltips
+      />
+      """)
+
+    # `data-x={true}` would render an empty attribute, which the hook took for "off"
+    assert html =~ ~s(data-disabled="true")
+    assert html =~ ~s(data-tooltips="true")
+    assert html =~ ~s(data-precision="1")
+    assert html =~ ~s(name="filter[price_min]" value="0.3")
   end
 end

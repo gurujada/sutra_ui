@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **form errors**: `config :sutra_ui, error_translator: {MyAppWeb.CoreComponents, :translate_error}` translates the errors of every form component
+- **radio_group**: `field`, `value` and `description`, as in `<.input>`
+- **live_select**: `label`, `description` and `errors`; a `field`'s value is the first choice, and its errors show
+- **pagination**: `path`, a function from a page to its path, makes the pages patch links
+- **data_table**: streams, `row_id`, `row_click` and `row_item`, as in the table Phoenix generates
+- **links**: `navigate` and `patch` on `dropdown_item`, `context_menu_item`, `drawer_item`, `item` (`as="a"`) and `badge`; `patch` on a breadcrumb item; `method` and `target` on a `button` with `href`
+- **phx-target**: `pagination`, `calendar`, `stepper`, `tree_view`, `input_otp`, `file_upload` and `range_slider` send their events to it, so they work in a LiveComponent
+- **labels**: `calendar_months`, `calendar_weekdays` and `go_to_step`
+- **dialog**: `label`, its name when there is no title
 - **activity**: `time` on a row (a duration or a time at its end)
 - **tree_item**: `navigate` and `patch`, beside `href`
 - **calendar**: `week_start={7}` is Sunday, as in the date pickers (`0` still is too)
@@ -51,6 +60,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **dialog**: as wide as its size allows, whatever is in it; it was as narrow as its content
+- **tooltip**: the hook is extracted (`sutra_ui/fit`), so a tooltip is no longer cut off by a scrolling container and stays inside the window. It describes the control inside, not a wrapper around it
+- **range_slider**: a form name keeps its brackets: `filter[price]` posts `filter[price_min]`, not `filter[price]_min`
+- **accordion**: item ids start with the accordion's own, so two on a page cannot clash
+- **form errors**: a small outline icon and `.field-error`; `.radio-group-error` is gone
+- **drawer**: focus moves in and back, Escape closes it, and a `current` you set is left alone
 - **command_palette, command_dialog**: on the popover surface instead of the page background, 36 px rows (44 px on phones), more room above each heading. An action's icon is 16 px whatever size its icon class sets. The command menu starts with its first item active, so Enter works at once
 - **date pickers, calendar**: today is a dot under the number instead of a box; the popup is as wide as its calendar, not as the field; the parts of the field are evenly spaced; presets are quiet buttons, four of them two by two
 - **input_otp**: one even line between slots. **segmented**: the active option looks like an active tab. **file_upload**: a 1 px dashed edge. **input**: the label sits 6 px above every kind of input
@@ -85,7 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
-- **filter_bar**: `SutraUI.FilterBar` and `filter_bar/1` are `@deprecated`: filtering moves to LiveTable 0.5 (filter chips). Removed in 0.6
+- **simple_form**: use `<.form class="form">`; the module docs show the change. Removed in 0.6
+- **filter_bar**: `SutraUI.FilterBar` and `filter_bar/1` are `@deprecated`: use a `<.form>` in a grid; the module docs show the change. Removed in 0.6
 - **toast_container/1** (removed in 0.6) and the `variant` attribute of `toast/1` (use `kind`): see Changed
 
 ### Removed
@@ -96,6 +112,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **range_slider**: a disabled slider still moved with the keyboard, tooltips kept their first value, and a decimal `step` was rounded to whole numbers in the browser. With `pips` the handles sat below the track
+- **live_select**: typing over a choice erased the new text; disabled options could be picked; `disabled`, `placeholder` and the slots never followed a later render; after a reconnect tags showed their values
+- **carousel**: `loop` did nothing in the browser; with more than one slide in view the wrong one was marked and Next was off; an arrow could scroll the page; a patch went back to the first dot
+- **accordion**: without an `id` every update closed it
+- **drawer**: a patch closed an open drawer
+- **tab_nav**: Enter and Space did nothing in the phone dropdown
+- **dropdown_menu**: a click beside a link's text closed the menu without following it
+- **popover, dropdown_menu, context_menu, live_select**: Escape also closed the dialog around them
+- **input**: `type="range"` without an `id` had none for its hook, and no label or error state. **radio_group**: without an `id` two groups shared radio ids
+- **slider**: takes the width it is given; `step="0.1"` keeps its decimals. **textarea**: a first empty line was lost
+- **item**: `as="button"` submitted the form around it. **breadcrumb**: every item without a link was the current page
 - **input_otp**: a code filled in by a phone (from the SMS) or a password manager kept only its first digit; it is now spread over the slots. A digit typed over another replaces it
 - **confirm_dialog**: a field in the dialog kept the text typed the last time it was open
 - **stepper**: the line of a vertical stepper ran 4 px beside its markers
@@ -130,7 +157,7 @@ Breaking changes, in the order an app meets them:
 8. **skeleton, carousel**: `width`, `height` and `gap` take classes only (see Removed)
 9. **Pickers**: `SutraUI.Calendar` stays as the server-driven month grid and the pickers do not use it. Replace hand-made date `<input>`s with `date_picker` and friends. A datetime now posts an ISO 8601 string with an offset: read it with `SutraUI.Time.parse_datetime/3` (a form without JavaScript posts the wall time `2027-03-15T09:00`, which it also reads). Configure a time zone database (`tz`) for zones
 10. **tabs**: `default_value` is no longer required when `value` is given; a call must not mix `patch` and `navigate` tabs
-11. **filter_bar**: plan the move to LiveTable 0.5 filters; it is removed in 0.6
+11. **filter_bar, simple_form, toast_container**: each still works and warns when you compile; their docs show what to write instead. Removed in 0.6
 12. **Name clashes**: `use SutraUI` now imports `command_palette/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
 13. **CSP details** (see the Content-Security-Policy section of the JavaScript Hooks guide): `nonce` is needed on `command_dialog` and goes on the `live_component` call of `SutraUI.LiveSelect`; LiveViews get the nonce through the session (first render) and connect params (after live navigation), with the plug and `on_mount` code in the guide; a strict `style-src 'self'` also rules out external fonts and stylesheets and inline `style=` in your own markup
 14. **confirm_dialog `values`**: sent with the event, not as hidden inputs (no more "input named id" warning); a field of your own in the dialog must not be named `id`

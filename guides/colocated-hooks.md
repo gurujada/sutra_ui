@@ -58,7 +58,7 @@ Several Sutra UI components use colocated hooks for interactivity:
 | `toast_group` | `.ToastGroup` | Extracted | Toast timers, exit animation, connection notice (imports `sutra_ui/toast`) |
 | `confirm_host` | `.ConfirmHost` | Extracted | Catches `data-confirm` before LiveView and phoenix_html (imports `sutra_ui/confirm`) |
 | `theme_switcher` | `.ThemeSwitcher` | Runtime | Theme toggle event dispatch |
-| `tooltip` | `.Tooltip` | Runtime | Tooltip visibility and positioning |
+| `tooltip` | `.Tooltip` | Extracted | Tooltip visibility and positioning (imports `sutra_ui/fit`) |
 | `tree_view` | `SutraUI.TreeView.TreeView` | Runtime | Keyboard navigation when `id` is set |
 
 Extracted hooks without `runtime` are exceptions. If you use one, merge the
@@ -115,7 +115,7 @@ renders a runtime hook accepts a `nonce` attribute and puts it on that script:
 
 ```heex
 <.dropdown_menu id="actions" nonce={@csp_nonce}>...</.dropdown_menu>
-<.tooltip id="tip" tooltip="Hi" nonce={@csp_nonce}>...</.tooltip>
+<.popover id="info" nonce={@csp_nonce}>...</.popover>
 ```
 
 Generate a nonce per request in a plug, put it in `conn.assigns`, send the same value in the
@@ -150,7 +150,7 @@ no nonce.
 
 ### Where the nonce goes
 
-- Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `tooltip`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view` and so on.
+- Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view` and so on.
 - `SutraUI.LiveSelect` is a LiveComponent: pass it on the `live_component` call, `<.live_component module={SutraUI.LiveSelect} id="tags" nonce={@csp_nonce} ... />`.
 - Extracted hooks (`dialog`, `select`, `confirm_host`, `toast_group`, `response`, `command_palette`, `hover_card`, the pickers) are bundled into your JavaScript and need no nonce.
 

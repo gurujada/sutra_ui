@@ -250,21 +250,6 @@ end
 </.form>
 ```
 
-### Filter Bar (deprecated)
-
-Deprecated, removed in 0.6: filtering moves to LiveTable 0.5 (filter chips).
-
-```heex
-<.filter_bar on_change="filter">
-  <:filter>
-    <.input type="search" name="q" placeholder="Search..." />
-  </:filter>
-  <:filter>
-    <.input type="select" name="status" options={@status_options} />
-  </:filter>
-</.filter_bar>
-```
-
 ## Layout
 {: .col-2}
 
@@ -332,11 +317,11 @@ Deprecated, removed in 0.6: filtering moves to LiveTable 0.5 (filter chips).
     <img src="/logo.svg" alt="Logo" />
   </:header>
   <.drawer_group label="Navigation">
-    <.drawer_item href="/">Home</.drawer_item>
-    <.drawer_item href="/users">Users</.drawer_item>
+    <.drawer_item navigate="/">Home</.drawer_item>
+    <.drawer_item navigate="/users">Users</.drawer_item>
   </.drawer_group>
   <:footer>
-    <.drawer_item href="/settings">Settings</.drawer_item>
+    <.drawer_item navigate="/settings">Settings</.drawer_item>
   </:footer>
 </.drawer>
 
@@ -344,8 +329,8 @@ Deprecated, removed in 0.6: filtering moves to LiveTable 0.5 (filter chips).
 <.drawer_trigger for="app-drawer" />
 <.drawer id="app-drawer" open>
   <.drawer_group label="Main">
-    <.drawer_item href="/">Home</.drawer_item>
-    <.drawer_item href="/dashboard">Dashboard</.drawer_item>
+    <.drawer_item navigate="/">Home</.drawer_item>
+    <.drawer_item navigate="/dashboard">Dashboard</.drawer_item>
   </.drawer_group>
 </.drawer>
 
@@ -355,7 +340,7 @@ Deprecated, removed in 0.6: filtering moves to LiveTable 0.5 (filter chips).
 </.drawer_trigger>
 <.drawer id="filter-drawer" side="right">
   <.drawer_group label="Filters">
-    <.drawer_item href="/active">Active</.drawer_item>
+    <.drawer_item navigate="/active">Active</.drawer_item>
   </.drawer_group>
 </.drawer>
 ```
@@ -721,7 +706,7 @@ Keys: `mod+k` opens, arrows move, Enter runs, Escape steps back then closes, `?`
 ### Pagination
 
 ```heex
-<.pagination 
+<.pagination
   page={@page} 
   total_pages={@total_pages}
   on_page_change="page_changed"

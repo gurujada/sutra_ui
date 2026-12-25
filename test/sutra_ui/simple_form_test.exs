@@ -6,15 +6,18 @@ defmodule SutraUI.SimpleFormTest do
 
   alias SutraUI.SimpleForm
 
+  # Deprecated; called dynamically so the tests compile without warnings.
+  defp old(assigns), do: apply(SimpleForm, :simple_form, [assigns])
+
   describe "simple_form/1 rendering" do
     test "renders form element with form class" do
       assigns = %{}
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form>
+        <.old>
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ "<form"
@@ -26,10 +29,10 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form>
+        <.old>
           <label>Username</label>
           <input type="text" name="username" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ "<label>Username</label>"
@@ -43,9 +46,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form action="/submit">
+        <.old action="/submit">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ ~s(action="/submit")
@@ -56,9 +59,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form method="post">
+        <.old method="post">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ ~s(method="post")
@@ -69,9 +72,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form phx-change="validate">
+        <.old phx-change="validate">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ ~s(phx-change="validate")
@@ -82,9 +85,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form phx-submit="save">
+        <.old phx-submit="save">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ ~s(phx-submit="save")
@@ -95,9 +98,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form id="my-form">
+        <.old id="my-form">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ ~s(id="my-form")
@@ -110,9 +113,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form class="space-y-4">
+        <.old class="space-y-4">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ "form"
@@ -124,9 +127,9 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form class="my-class another-class">
+        <.old class="my-class another-class">
           <input type="text" />
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ "form"
@@ -141,7 +144,7 @@ defmodule SutraUI.SimpleFormTest do
 
       html =
         rendered_to_string(~H"""
-        <SimpleForm.simple_form>
+        <.old>
           <input type="text" />
           <input type="email" />
           <input type="password" />
@@ -150,7 +153,7 @@ defmodule SutraUI.SimpleFormTest do
           <select>
             <option>Option</option>
           </select>
-        </SimpleForm.simple_form>
+        </.old>
         """)
 
       assert html =~ ~s(type="text")

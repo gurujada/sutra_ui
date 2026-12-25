@@ -926,7 +926,7 @@ defmodule SutraUI.InputTest do
         <Input.input type="range" name="volume" label="Volume" />
         """)
 
-      assert html =~ ~s(<span class="label">Volume</span>)
+      assert html =~ ~s(<label for="volume" class="label">Volume</label>)
     end
 
     test "renders range with its fill percentage for the stylesheet" do
@@ -980,7 +980,7 @@ defmodule SutraUI.InputTest do
 
       # Errors are displayed via the input wrapper's error component
       assert html =~ "must be less than 100"
-      assert html =~ "text-destructive"
+      assert html =~ "field-error"
     end
 
     test "does not duplicate min/max/step attributes" do
@@ -1186,4 +1186,33 @@ defmodule SutraUI.InputTest do
       assert Input.translate_errors(errors, :email) == []
     end
   end
+
+  describe "input/1 names and messages" do
+    test "a range without an id still has one for its hook, a label and its error state" do
+      form =
+        Phoenix.Component.to_form(%{"level" => "3"},
+          as: :f,
+          errors: [level: {"too low", []}]
+        )
+
+      assigns = %{form: form}
+
+      html =
+        rendered_to_string(~H|<Input.input field={@form[:level]} type="range" label="Level" />|)
+
+      assert html =~ ~s(for="f_level")
+      assert html =~ ~s(aria-invalid="true")
+
+      html = rendered_to_string(~H|<Input.input name="a[b]" type="range" label="Level" />|)
+      assert html =~ ~s(id="a_b")
+    end
+
+    test "errors go through the app's own translator" do
+      Application.put_env(:sutra_ui, :error_translator, {__MODULE__, :shout})
+      on_exit(fn -> Application.delete_env(:sutra_ui, :error_translator) end)
+      assert Input.translate_error({"is %{what}", [what: "wrong"]}) == "IS %{WHAT}!"
+    end
+  end
+
+  def shout({msg, _opts}), do: String.upcase(msg) <> "!"
 end

@@ -68,6 +68,7 @@ defmodule SutraUI.Textarea do
     |> assign(:id, assigns[:id] || field.id)
     |> assign(:name, assigns[:name] || field.name)
     |> assign(:value, assigns[:value] || field.value)
+    |> assign(:invalid, SutraUI.FieldError.messages(field) != [])
     |> textarea_impl()
   end
 
@@ -83,8 +84,9 @@ defmodule SutraUI.Textarea do
       placeholder={@placeholder}
       rows={@rows}
       class={["textarea", @class]}
+      aria-invalid={assigns[:invalid] && "true"}
       {@rest}
-    >{@value}</textarea>
+    >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
     """
   end
 end

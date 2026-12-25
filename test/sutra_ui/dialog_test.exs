@@ -286,13 +286,13 @@ defmodule SutraUI.DialogTest do
                html =~ ~r/class="dialog-focus"[^>]*id="tall-dialog-focus-wrap"/
     end
 
-    test "the wrap fills the screen and the panel keeps its natural width" do
+    test "the wrap fills the screen and the panel has one width whatever is in it" do
       css = File.read!("priv/static/sutra_ui.css")
 
       assert css =~ ~r/\.dialog-focus \{\s*@apply flex h-full w-full items-center justify-center;/
 
       assert css =~
-               ~r/\.dialog-panel \{\s*@apply bg-background relative z-10 flex flex-col w-fit /
+               ~r/\.dialog-panel \{\s*@apply bg-background relative z-10 flex flex-col w-full /
     end
   end
 

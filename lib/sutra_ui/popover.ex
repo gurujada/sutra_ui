@@ -104,6 +104,7 @@ defmodule SutraUI.Popover do
     >
       <button
         type="button"
+        id={"#{@id}-trigger"}
         class="popover-trigger"
         aria-expanded="false"
         aria-controls={"#{@id}-content"}
@@ -126,6 +127,7 @@ defmodule SutraUI.Popover do
         data-side={@side}
         data-align={@align}
         role="dialog"
+        aria-labelledby={"#{@id}-trigger"}
         aria-hidden="true"
       >
         {render_slot(@inner_block)}
@@ -150,6 +152,8 @@ defmodule SutraUI.Popover do
           // Close on Escape key
           this.escapeHandler = (e) => {
             if (e.key === 'Escape' && this.isOpen()) {
+              // A dialog around it hears the next Escape, not this one.
+              e.stopPropagation();
               this.close();
               this.trigger.focus();
             }

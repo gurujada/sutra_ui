@@ -71,7 +71,7 @@ defmodule SutraUI.Accordion do
     assigns =
       assigns
       |> assign(:default_open, default_open)
-      |> assign(:id, assigns.id || "accordion-#{System.unique_integer([:positive])}")
+      |> assign(:id, assigns.id || stable_id(assigns.item))
 
     ~H"""
     <div id={@id} class={["accordion", @class]} data-type={@type} {@rest}>
@@ -79,15 +79,15 @@ defmodule SutraUI.Accordion do
         <div
           class={["accordion-item", item[:disabled] && "accordion-disabled"]}
           data-state={if item.value in @default_open, do: "open", else: "closed"}
-          id={"accordion-item-#{item.value}"}
+          id={"#{@id}-item-#{item.value}"}
         >
           <h3 class="accordion-header">
             <button
-              id={"accordion-trigger-#{item.value}"}
+              id={"#{@id}-trigger-#{item.value}"}
               type="button"
               class="accordion-trigger"
               aria-expanded={if item.value in @default_open, do: "true", else: "false"}
-              aria-controls={"accordion-content-#{item.value}"}
+              aria-controls={"#{@id}-content-#{item.value}"}
               disabled={item[:disabled]}
               phx-click={toggle_item(@id, item.value, @type)}
             >
@@ -110,10 +110,10 @@ defmodule SutraUI.Accordion do
             </button>
           </h3>
           <div
-            id={"accordion-content-#{item.value}"}
+            id={"#{@id}-content-#{item.value}"}
             class={["accordion-content", item.value not in @default_open && "hidden"]}
             role="region"
-            aria-labelledby={"accordion-trigger-#{item.value}"}
+            aria-labelledby={"#{@id}-trigger-#{item.value}"}
           >
             <div class="accordion-content-inner">
               {render_slot([item])}
@@ -125,14 +125,17 @@ defmodule SutraUI.Accordion do
     """
   end
 
+  # The same on every render: a new id would close what is open.
+  defp stable_id(items), do: "accordion-#{:erlang.phash2(Enum.map(items, & &1.value))}"
+
   defp toggle_item(root_id, value, "single") do
     JS.set_attribute({"aria-expanded", "false"},
-      to: "##{root_id} .accordion-trigger:not(#accordion-trigger-#{value})"
+      to: "##{root_id} .accordion-trigger:not(##{root_id}-trigger-#{value})"
     )
     |> JS.set_attribute({"data-state", "closed"},
-      to: "##{root_id} .accordion-item:not(#accordion-item-#{value})"
+      to: "##{root_id} .accordion-item:not(##{root_id}-item-#{value})"
     )
-    |> JS.hide(to: "##{root_id} .accordion-content:not(#accordion-content-#{value})")
+    |> JS.hide(to: "##{root_id} .accordion-content:not(##{root_id}-content-#{value})")
     |> toggle_target_item(root_id, value)
   end
 
@@ -140,11 +143,11 @@ defmodule SutraUI.Accordion do
 
   defp toggle_target_item(js, root_id, value) do
     JS.toggle_attribute(js, {"aria-expanded", "true", "false"},
-      to: "##{root_id} #accordion-item-#{value} .accordion-trigger"
+      to: "##{root_id} ##{root_id}-item-#{value} .accordion-trigger"
     )
     |> JS.toggle_attribute({"data-state", "open", "closed"},
-      to: "##{root_id} #accordion-item-#{value}"
+      to: "##{root_id} ##{root_id}-item-#{value}"
     )
-    |> JS.toggle(to: "##{root_id} #accordion-content-#{value}")
+    |> JS.toggle(to: "##{root_id} ##{root_id}-content-#{value}")
   end
 end

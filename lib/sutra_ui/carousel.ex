@@ -96,7 +96,7 @@ defmodule SutraUI.Carousel do
       id={@id}
       class={["carousel", @width, @height, @class]}
       phx-hook=".Carousel"
-      data-loop={@loop}
+      data-loop={to_string(@loop)}
       {@rest}
     >
       <div
@@ -189,7 +189,7 @@ defmodule SutraUI.Carousel do
         aria-atomic="true"
         data-carousel-live-region
       >
-        Slide 1 of {@item_count}
+        {SutraUI.Labels.get(:slide, index: 1, count: @item_count)}
       </div>
     </div>
 
@@ -206,19 +206,14 @@ defmodule SutraUI.Carousel do
           this.loop = this.el.dataset.loop === 'true';
           this.indicatorHandlers = [];
           
-          // Set up intersection observer for indicators
-          if (this.indicators.length > 0 || this.prevBtn || this.nextBtn) {
-            this.observer = new IntersectionObserver(
-              (entries) => this.handleIntersection(entries),
-              {
-                root: this.viewport,
-                threshold: 0.5
-              }
-            );
-            
-            this.items.forEach(item => this.observer.observe(item));
-          }
-          
+          this.scrollHandler = () => {
+            cancelAnimationFrame(this.frame);
+            this.frame = requestAnimationFrame(() => this.sync());
+          };
+          this.viewport.addEventListener('scroll', this.scrollHandler, { passive: true });
+          this.resizeObserver = new ResizeObserver(this.scrollHandler);
+          this.resizeObserver.observe(this.viewport);
+
           // Indicator clicks
           this.indicators.forEach((indicator, index) => {
             const handler = () => this.scrollToItem(index);
@@ -240,14 +235,21 @@ defmodule SutraUI.Carousel do
           this.keydownHandler = (e) => this.handleKeydown(e);
           this.viewport.addEventListener('keydown', this.keydownHandler);
           
-          // Initial button state
-          this.updateButtonStates();
+          this.sync();
+        },
+
+        // A patch puts back the first slide's marks: work them out again.
+        updated() {
+          this.items = Array.from(this.el.querySelectorAll('[data-carousel-item]'));
+          this.indicators = Array.from(this.el.querySelectorAll('[data-carousel-indicator]'));
+          this.loop = this.el.dataset.loop === 'true';
+          this.sync();
         },
         
         destroyed() {
-          if (this.observer) {
-            this.observer.disconnect();
-          }
+          cancelAnimationFrame(this.frame);
+          this.resizeObserver?.disconnect();
+          this.viewport?.removeEventListener('scroll', this.scrollHandler);
           this.indicatorHandlers?.forEach(({ indicator, handler }) => {
             indicator.removeEventListener('click', handler);
           });
@@ -257,54 +259,39 @@ defmodule SutraUI.Carousel do
           this.viewport?.removeEventListener('keydown', this.keydownHandler);
         },
         
-        handleIntersection(entries) {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              const index = parseInt(entry.target.dataset.carouselItem, 10);
-              this.setActiveIndicator(index);
-            }
-          });
+        left(item) {
+          return item.offsetLeft - this.items[0].offsetLeft;
         },
-        
-        setActiveIndicator(index) {
-          this.currentIndex = index;
+
+        // The current slide is the one at the left edge.
+        sync() {
+          if (this.items.length === 0) return;
+          const at = this.viewport.scrollLeft;
+          const distance = (item) => Math.abs(this.left(item) - at);
+          const index = this.items.reduce((best, item, i) => (distance(item) < distance(this.items[best]) ? i : best), 0);
+          const atEnd = at + this.viewport.clientWidth >= this.viewport.scrollWidth - 1;
 
           this.indicators.forEach((indicator, i) => {
-            const isActive = i === index;
-            indicator.classList.toggle('carousel-indicator-active', isActive);
-            indicator.setAttribute('aria-selected', String(isActive));
+            indicator.classList.toggle('carousel-indicator-active', i === index);
+            indicator.setAttribute('aria-selected', String(i === index));
           });
-
-          // Update live region to announce slide change
-          if (this.liveRegion) {
-            this.liveRegion.textContent = `Slide ${index + 1} of ${this.items.length}`;
+          if (this.liveRegion && index !== this.currentIndex) {
+            this.liveRegion.textContent = this.items[index].getAttribute('aria-label');
           }
+          this.currentIndex = index;
+          this.atEnd = atEnd;
+          if (this.prevBtn) this.prevBtn.disabled = !this.loop && index === 0;
+          if (this.nextBtn) this.nextBtn.disabled = !this.loop && atEnd;
+        },
 
-          this.updateButtonStates();
-        },
-        
-        updateButtonStates() {
-          if (!this.loop) {
-            if (this.prevBtn) {
-              this.prevBtn.disabled = this.currentIndex === 0;
-            }
-            if (this.nextBtn) {
-              this.nextBtn.disabled = this.currentIndex === this.items.length - 1;
-            }
-          }
-        },
-        
         scrollToItem(index) {
           const item = this.items[index];
-          if (item) {
-            item.scrollIntoView({
-              behavior: 'smooth',
-              block: 'nearest',
-              inline: 'start'
-            });
-          }
+          if (!item) return;
+          // Not scrollIntoView, which would move the page too.
+          const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          this.viewport.scrollTo({ left: this.left(item), behavior: calm ? 'auto' : 'smooth' });
         },
-        
+
         prev() {
           if (this.currentIndex > 0) {
             this.scrollToItem(this.currentIndex - 1);
@@ -314,7 +301,7 @@ defmodule SutraUI.Carousel do
         },
         
         next() {
-          if (this.currentIndex < this.items.length - 1) {
+          if (!this.atEnd) {
             this.scrollToItem(this.currentIndex + 1);
           } else if (this.loop) {
             this.scrollToItem(0);

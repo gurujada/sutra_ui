@@ -1,37 +1,10 @@
 defmodule SutraUI.Drawer do
   @moduledoc """
-  A collapsible drawer navigation component with mobile toggle support.
+  Navigation that slides in over the page, from any side.
 
-  The drawer provides a responsive navigation panel that can be toggled open/closed.
-  By default, drawers are closed on desktop and require a trigger button or programmatic
-  control to open. Use the `open` attribute to make a drawer initially open.
-
-  It supports:
-  - Mobile overlay mode with backdrop
-  - Desktop persistent mode (via `open` attribute)
-  - Left, right, top, or bottom positioning
-  - Collapsible submenu sections
-  - Active page highlighting
-  - Custom header and footer sections
-
-  ## JavaScript Hook
-
-  The drawer requires JavaScript for:
-  - Mobile toggle functionality
-  - Close on backdrop click
-  - Close on click outside (when drawer is open)
-  - Responsive breakpoint handling
-  - Active page link detection and highlighting
-  - Managing open/closed state
-
-  The component uses a colocated JavaScript hook that is initialized by
-  providing a unique `id` attribute.
-
-  ## Click Outside to Close
-
-  When the drawer is open, clicking anywhere outside of it (except on trigger buttons)
-  will automatically close the drawer. This provides an intuitive way to dismiss
-  the drawer without requiring an explicit close button.
+  It opens with `drawer_trigger/1` and closes with Escape, a click outside, or, on a phone, a
+  pick. It is always an overlay: for a sidebar that stays beside the content, lay one out
+  yourself and use the drawer below that width.
 
   ## Examples
 
@@ -40,15 +13,14 @@ defmodule SutraUI.Drawer do
   ```heex
   <.drawer_trigger for="main-drawer" />
   <.drawer id="main-drawer">
-    <ul>
-      <li><a href="/">Home</a></li>
-      <li><a href="/dashboard">Dashboard</a></li>
-      <li><a href="/settings">Settings</a></li>
-    </ul>
+    <.drawer_group>
+      <.drawer_item navigate="/">Home</.drawer_item>
+      <.drawer_item navigate="/dashboard">Dashboard</.drawer_item>
+    </.drawer_group>
   </.drawer>
   ```
 
-  Drawer initially open on desktop:
+  Open at first on wide screens:
 
   ```heex
   <.drawer_trigger for="app-drawer" />
@@ -61,12 +33,12 @@ defmodule SutraUI.Drawer do
     </:header>
 
     <.drawer_group label="Main">
-      <.drawer_item href="/">Home</.drawer_item>
-      <.drawer_item href="/dashboard">Dashboard</.drawer_item>
+      <.drawer_item navigate="/">Home</.drawer_item>
+      <.drawer_item navigate="/dashboard">Dashboard</.drawer_item>
     </.drawer_group>
 
     <:footer>
-      <.drawer_item href="/settings">Settings</.drawer_item>
+      <.drawer_item navigate="/settings">Settings</.drawer_item>
     </:footer>
   </.drawer>
   ```
@@ -77,14 +49,14 @@ defmodule SutraUI.Drawer do
   <.drawer_trigger for="nav-drawer" />
   <.drawer id="nav-drawer">
     <.drawer_group label="Navigation">
-      <.drawer_item href="/">Overview</.drawer_item>
+      <.drawer_item navigate="/">Overview</.drawer_item>
 
       <.drawer_submenu label="Projects" open>
-        <.drawer_item href="/projects/active">Active</.drawer_item>
-        <.drawer_item href="/projects/archived">Archived</.drawer_item>
+        <.drawer_item navigate="/projects/active">Active</.drawer_item>
+        <.drawer_item navigate="/projects/archived">Archived</.drawer_item>
       </.drawer_submenu>
 
-      <.drawer_item href="/team">Team</.drawer_item>
+      <.drawer_item navigate="/team">Team</.drawer_item>
     </.drawer_group>
   </.drawer>
   ```
@@ -121,34 +93,21 @@ defmodule SutraUI.Drawer do
         detail: { id: 'main-drawer', action: 'close' }
       }));
 
-  ## Accessibility
+  ## Good to know
 
-  - Uses semantic `<aside>` and `<nav>` elements
-  - Includes ARIA labels and `aria-hidden` state
-  - Trigger buttons expose `aria-controls` and synchronized `aria-expanded`
-  - Sets `inert` attribute when closed to prevent keyboard navigation
-  - Prevents keyboard focus from entering the drawer while it is closed
-  - Active page links marked with `aria-current="page"`
-
-  ## Mobile Behavior
-
-  On mobile (below breakpoint):
-  - Drawer becomes a full-screen overlay
-  - Clicking outside the nav closes the drawer
-  - Clicking links automatically closes the drawer
-  - Use `data-keep-mobile-drawer-open` attribute to prevent auto-close on specific elements
+  - The link of the page you are on gets `aria-current="page"` by itself. Set `current` for a
+    section (`/users` while on `/users/1`), or `data-ignore-current` to leave a link out
+  - `data-keep-mobile-drawer-open` on a link or button keeps the drawer open after a tap
+  - Focus moves into the drawer and back to its trigger. While closed it is `inert`
 
   ## CSS Variables
 
   The drawer uses these CSS variables:
   - `--drawer-width`: Desktop drawer width (default: 16rem)
   - `--drawer-mobile-width`: Mobile drawer width (default: 18rem)
-  - `--drawer`: Background color
-  - `--drawer-foreground`: Text color
-  - `--drawer-accent`: Hover/active background
-  - `--drawer-accent-foreground`: Hover/active text color
-  - `--drawer-border`: Border color
-  - `--drawer-ring`: Focus ring color
+
+  Its colours are the theme's `--sidebar`, `--sidebar-foreground`, `--sidebar-accent` and
+  `--sidebar-border`.
   """
 
   use Phoenix.Component
@@ -245,13 +204,20 @@ defmodule SutraUI.Drawer do
         },
 
         updated() {
-          // Re-scan for current page links when content updates
+          // The server's `open` counts when it changes; otherwise a patch leaves the state alone.
+          if (this.el.dataset.initialOpen !== this.serverOpen) {
+            this.serverOpen = this.el.dataset.initialOpen;
+            this.open = this.serverOpen === 'true';
+          }
+          this.updateState();
           this.updateCurrentPageLinks();
         },
 
         destroyed() {
           // Clean up event listeners
           window.removeEventListener('popstate', this.updateCurrentPageLinksHandler);
+          window.removeEventListener('phx:navigate', this.updateCurrentPageLinksHandler);
+          document.removeEventListener('keydown', this.keydownHandler);
           window.removeEventListener('sutra-ui:locationchange', this.updateCurrentPageLinksHandler);
           document.removeEventListener('sutra-ui:drawer', this.drawerEventHandler);
           document.removeEventListener('click', this.handleClickOutside);
@@ -265,12 +231,14 @@ defmodule SutraUI.Drawer do
           const breakpoint = parseInt(this.el.dataset.breakpoint) || 768;
 
           // Determine initial state based on screen size
+          this.serverOpen = this.el.dataset.initialOpen;
           this.open = breakpoint > 0
             ? (window.innerWidth >= breakpoint ? initialOpen : initialMobileOpen)
             : initialOpen;
 
           this.breakpoint = breakpoint;
           this.drawerId = this.el.id;
+          this.marked = new Set();
           this.backdrop = this.el.querySelector('.drawer-backdrop');
           this.aside = this.el.querySelector('aside');
 
@@ -282,6 +250,7 @@ defmodule SutraUI.Drawer do
 
           // Listen for navigation events to update current page links
           window.addEventListener('popstate', this.updateCurrentPageLinksHandler);
+          window.addEventListener('phx:navigate', this.updateCurrentPageLinksHandler);
           window.addEventListener('sutra-ui:locationchange', this.updateCurrentPageLinksHandler);
 
           // Listen for programmatic control events
@@ -295,7 +264,15 @@ defmodule SutraUI.Drawer do
           // Handle clicks on links to close on mobile
           this.aside.addEventListener('click', this.asideClickHandler);
 
-          // Handle clicks outside drawer to close (for demo containers)
+          this.keydownHandler = (event) => {
+            if (event.key === 'Escape' && this.open) {
+              event.stopPropagation();
+              this.setState(false);
+            }
+          };
+          document.addEventListener('keydown', this.keydownHandler);
+
+          // Handle clicks outside drawer to close
           this.handleClickOutside = (event) => {
             if (this.open && !this.aside.contains(event.target) && !event.target.closest('.drawer-trigger')) {
               this.setState(false);
@@ -335,29 +312,36 @@ defmodule SutraUI.Drawer do
 
           // On mobile, close drawer when clicking links or buttons (unless marked to keep open)
           if (isMobile && target.closest('a, button') && !target.closest('[data-keep-mobile-drawer-open]')) {
-            if (document.activeElement) document.activeElement.blur();
             this.setState(false);
           }
         },
 
+        // Marks the link of the page we are on. A `current` the server set (the section a page
+        // belongs to) stays; only a mark of our own is taken away.
         updateCurrentPageLinks() {
-          const currentPath = window.location.pathname.replace(/\/$/, '');
-          this.el.querySelectorAll('a').forEach(link => {
-            // Skip links marked with data-ignore-current
-            if (link.hasAttribute('data-ignore-current')) return;
-
-            const linkPath = new URL(link.href).pathname.replace(/\/$/, '');
-            if (linkPath === currentPath) {
+          const path = (url) => url.pathname.replace(/\/$/, '');
+          this.el.querySelectorAll('a[href]').forEach((link) => {
+            if (link.hasAttribute('data-ignore-current') || link.getAttribute('href').startsWith('#')) return;
+            if (path(new URL(link.href)) === path(window.location)) {
+              if (!link.hasAttribute('aria-current')) this.marked.add(link);
               link.setAttribute('aria-current', 'page');
-            } else {
+            } else if (this.marked.delete(link)) {
               link.removeAttribute('aria-current');
             }
           });
         },
 
         setState(state) {
+          if (state === this.open) return;
           this.open = state;
+          const active = document.activeElement;
+          if (state) this.opener = active;
+          const focusWasInside = this.aside.contains(active) || active === document.body;
           this.updateState();
+
+          // Into the drawer when it opens, back to what opened it when it closes.
+          if (state) this.aside.querySelector('a[href], button, input, select, textarea, summary')?.focus();
+          else if (focusWasInside && this.opener?.isConnected) this.opener.focus();
         },
 
         updateState() {
@@ -387,12 +371,12 @@ defmodule SutraUI.Drawer do
   ## Examples
 
       <.drawer_group label="Navigation">
-        <.drawer_item href="/">Home</.drawer_item>
-        <.drawer_item href="/about">About</.drawer_item>
+        <.drawer_item navigate="/">Home</.drawer_item>
+        <.drawer_item navigate="/about">About</.drawer_item>
       </.drawer_group>
 
       <.drawer_group>
-        <.drawer_item href="/settings">Settings</.drawer_item>
+        <.drawer_item navigate="/settings">Settings</.drawer_item>
       </.drawer_group>
   """
   attr(:label, :string, default: nil, doc: "Optional heading for the group")
@@ -424,21 +408,23 @@ defmodule SutraUI.Drawer do
 
   ## Examples
 
-      <.drawer_item href="/">Home</.drawer_item>
+      <.drawer_item navigate="/">Home</.drawer_item>
 
-      <.drawer_item href="/dashboard" variant="outline">
+      <.drawer_item navigate="/dashboard" variant="outline">
         Dashboard
       </.drawer_item>
 
-      <.drawer_item href="/settings" current>
+      <.drawer_item navigate="/settings" current>
         Settings
       </.drawer_item>
 
-      <.drawer_item href="/profile" size="sm">
+      <.drawer_item navigate="/profile" size="sm">
         Profile
       </.drawer_item>
   """
-  attr(:href, :string, required: true, doc: "URL for the link")
+  attr(:navigate, :string, default: nil, doc: "LiveView navigate path")
+  attr(:patch, :string, default: nil, doc: "LiveView patch path")
+  attr(:href, :string, default: nil, doc: "URL; loads the page anew")
 
   attr(:variant, :string,
     default: "default",
@@ -460,7 +446,9 @@ defmodule SutraUI.Drawer do
   def drawer_item(assigns) do
     ~H"""
     <li>
-      <a
+      <.link
+        navigate={@navigate}
+        patch={@patch}
         href={@href}
         data-variant={@variant}
         data-size={@size}
@@ -469,7 +457,7 @@ defmodule SutraUI.Drawer do
         {@rest}
       >
         <span>{render_slot(@inner_block)}</span>
-      </a>
+      </.link>
     </li>
     """
   end
@@ -486,13 +474,13 @@ defmodule SutraUI.Drawer do
   ## Examples
 
       <.drawer_submenu label="Projects">
-        <.drawer_item href="/projects/active">Active</.drawer_item>
-        <.drawer_item href="/projects/archived">Archived</.drawer_item>
+        <.drawer_item navigate="/projects/active">Active</.drawer_item>
+        <.drawer_item navigate="/projects/archived">Archived</.drawer_item>
       </.drawer_submenu>
 
       <.drawer_submenu label="Admin" open>
-        <.drawer_item href="/admin/users">Users</.drawer_item>
-        <.drawer_item href="/admin/settings">Settings</.drawer_item>
+        <.drawer_item navigate="/admin/users">Users</.drawer_item>
+        <.drawer_item navigate="/admin/settings">Settings</.drawer_item>
       </.drawer_submenu>
   """
   attr(:label, :string, required: true, doc: "Label for the submenu")

@@ -71,11 +71,11 @@ defmodule SutraUI do
   | `SutraUI.RangeSlider` | Dual-handle range (hook) |
   | `SutraUI.LiveSelect` | LiveComponent async searchable select (hook) |
   | `SutraUI.Label` | Form labels |
-  | `SutraUI.SimpleForm` | Form with auto-styling |
+  | `SutraUI.SimpleForm` | Deprecated, removed in 0.6 |
   | `SutraUI.InputGroup` | Input with prefix/suffix |
   | `SutraUI.InputOTP` | One-time password inputs (hook) |
   | `SutraUI.FileUpload` | LiveView upload dropzone |
-  | `SutraUI.FilterBar` | Filter controls layout (deprecated, removed in 0.6) |
+  | `SutraUI.FilterBar` | Deprecated, removed in 0.6 |
 
   ### Layout
 

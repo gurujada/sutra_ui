@@ -22,6 +22,7 @@ defmodule SutraUI.Labels do
        toggle_drawer: "Toggle drawer",
        tab_nav: "Tab navigation",
        steps: "Steps",
+       go_to_step: "Go to step %{index}",
        tree: "Tree view",
        activity: "Activity",
        status_pending: "Pending",
@@ -34,6 +35,12 @@ defmodule SutraUI.Labels do
        next_slide: "Next slide",
        go_to_slide: "Go to slide %{index}",
        toggle_theme: "Toggle theme"
+     ]},
+    {"Calendar",
+     [
+       calendar_months:
+         "January February March April May June July August September October November December",
+       calendar_weekdays: "Sun Mon Tue Wed Thu Fri Sat"
      ]},
     {"Forms",
      [

@@ -1,17 +1,14 @@
 defmodule SutraUI.Pagination do
-  @moduledoc """
-  Pagination with page navigation, next and previous links.
-
-  Provides a complete pagination UI with support for first/last page,
-  previous/next navigation, and page number links.
+  @moduledoc ~S"""
+  Page numbers with previous and next.
 
   ## Examples
 
-      <.pagination
-        page={@page}
-        total_pages={@total_pages}
-        on_page_change="page_changed"
-      />
+      # The page lives in the URL: links that open in a new tab, and Back works
+      <.pagination page={@page} total_pages={@total_pages} path={&~p"/posts?page=#{&1}"} />
+
+      # Or an event, which gets %{"page" => "3"}
+      <.pagination page={@page} total_pages={@total_pages} on_page_change="page_changed" />
 
       <.pagination
         page={@page}
@@ -61,6 +58,12 @@ defmodule SutraUI.Pagination do
     doc: "Number of sibling pages to show on each side of current page"
   )
 
+  attr(:path, :any,
+    default: nil,
+    doc:
+      "A function from a page number to its path. The pages become patch links, so the URL holds the page"
+  )
+
   attr(:on_page_change, :string,
     default: nil,
     doc: "Event name to send when page changes (sends page number)"
@@ -80,20 +83,24 @@ defmodule SutraUI.Pagination do
     assigns =
       assign(assigns,
         pages: pages(assigns),
-        last?: last?(assigns)
+        last?: last?(assigns),
+        control: %{
+          path: assigns.path,
+          event: assigns.on_page_change,
+          target: assigns.rest[:"phx-target"]
+        }
       )
 
     ~H"""
     <nav aria-label={Labels.get(:pagination)} class={["pagination", @class]} {@rest}>
       <ul class="pagination-list">
         <li>
-          <button
-            type="button"
+          <.page_control
             class="pagination-btn pagination-prev"
+            page={@page - 1}
             disabled={@page <= 1}
             aria-label={Labels.get(:previous_page)}
-            phx-click={@on_page_change}
-            phx-value-page={@page - 1}
+            {@control}
           >
             <%= if @previous != [] do %>
               {render_slot(@previous)}
@@ -114,7 +121,7 @@ defmodule SutraUI.Pagination do
                 <path d="m15 18-6-6 6-6" />
               </svg>
             <% end %>
-          </button>
+          </.page_control>
         </li>
 
         <%= for page_item <- @pages do %>
@@ -135,27 +142,25 @@ defmodule SutraUI.Pagination do
               </li>
             <% page_num -> %>
               <li>
-                <button
-                  type="button"
+                <.page_control
                   class={["pagination-btn pagination-page", page_num == @page && "pagination-active"]}
+                  page={page_num}
                   aria-current={page_num == @page && "page"}
-                  phx-click={@on_page_change}
-                  phx-value-page={page_num}
+                  {@control}
                 >
                   {page_num}
-                </button>
+                </.page_control>
               </li>
           <% end %>
         <% end %>
 
         <li>
-          <button
-            type="button"
+          <.page_control
             class="pagination-btn pagination-next"
+            page={@page + 1}
             disabled={@last?}
             aria-label={Labels.get(:next_page)}
-            phx-click={@on_page_change}
-            phx-value-page={@page + 1}
+            {@control}
           >
             <%= if @next != [] do %>
               {render_slot(@next)}
@@ -176,10 +181,41 @@ defmodule SutraUI.Pagination do
                 <path d="m9 18 6-6-6-6" />
               </svg>
             <% end %>
-          </button>
+          </.page_control>
         </li>
       </ul>
     </nav>
+    """
+  end
+
+  attr(:page, :integer, required: true)
+  attr(:path, :any, required: true)
+  attr(:event, :string, required: true)
+  attr(:target, :any, required: true)
+  attr(:class, :any, required: true)
+  attr(:disabled, :boolean, default: false)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  defp page_control(%{path: path, disabled: false} = assigns) when is_function(path, 1) do
+    ~H"""
+    <.link patch={@path.(@page)} class={@class} {@rest}>{render_slot(@inner_block)}</.link>
+    """
+  end
+
+  defp page_control(assigns) do
+    ~H"""
+    <button
+      type="button"
+      class={@class}
+      disabled={@disabled}
+      phx-click={@event}
+      phx-value-page={@page}
+      phx-target={@target}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
     """
   end
 

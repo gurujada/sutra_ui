@@ -224,6 +224,7 @@ defmodule SutraUI.FileUpload do
                 class="file-upload-entry-remove"
                 aria-label={SutraUI.Labels.get(:upload_remove, name: entry.client_name)}
                 phx-click={@cancel_event}
+                phx-target={@rest[:"phx-target"]}
                 phx-value-upload={@upload.name}
                 phx-value-ref={entry.ref}
               >

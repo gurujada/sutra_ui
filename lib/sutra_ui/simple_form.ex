@@ -1,72 +1,16 @@
 defmodule SutraUI.SimpleForm do
   @moduledoc """
-  Simple form wrapper component for non-LiveView forms with automatic styling.
+  **Deprecated.** `simple_form/1` is a `<form>` with the class `form`, no more. Write that class
+  on Phoenix's own form, which also has CSRF protection, changesets and uploads:
 
-  The `.form` class acts as a context selector that enables automatic styling
-  for all child input, label, textarea, select, checkbox, radio, and switch elements
-  without requiring explicit classes on each element.
+      # before
+      <.simple_form action="/login" method="post">...</.simple_form>
 
-  This component provides a simple wrapper that adds the `.form` class to enable
-  automatic form element styling. For LiveView forms with changesets,
-  use the standard `Phoenix.Component.form/1` and add the `class="form"` attribute.
+      # after
+      <.form for={@form} action="/login" class="form">...</.form>
 
-  ## Supported Elements
-
-  The `.form` class enables automatic styling for:
-  - Labels
-  - Text, email, password, number inputs
-  - File, tel, url, search inputs
-  - Date, datetime-local, month, week, time inputs
-  - Textareas
-  - Selects
-  - Checkboxes and radio buttons
-  - Range inputs
-  - Switches (`input[type='checkbox'][role='switch']`)
-
-  ## Examples
-
-      # Simple HTML form (no changeset)
-      <.simple_form class="grid gap-6">
-        <div class="grid gap-2">
-          <label for="username">Username</label>
-          <input type="text" id="username" placeholder="Enter username" />
-          <p class="text-muted-foreground text-sm">This is your public display name.</p>
-        </div>
-
-        <div class="grid gap-2">
-          <label for="email">Email</label>
-          <input type="email" id="email" placeholder="m@example.com" />
-        </div>
-
-        <div class="grid gap-2">
-          <label for="bio">Bio</label>
-          <textarea id="bio" placeholder="Tell us about yourself..." rows="3"></textarea>
-        </div>
-
-        <button type="submit" class="btn">Submit</button>
-      </.simple_form>
-
-      # With Phoenix.Component.form for LiveView integration
-      <.form :let={f} for={@changeset} class="form grid gap-6" phx-change="validate" phx-submit="save">
-        <div class="grid gap-2">
-          <label for={f[:name].id}>Name</label>
-          <input type="text" name={f[:name].name} value={f[:name].value} />
-        </div>
-        <button type="submit" class="btn">Save</button>
-      </.form>
-
-      # With action and method for traditional forms
-      <.simple_form action="/login" method="post" class="space-y-4">
-        <div class="grid gap-2">
-          <label for="email">Email</label>
-          <input type="email" name="email" id="email" required />
-        </div>
-        <div class="grid gap-2">
-          <label for="password">Password</label>
-          <input type="password" name="password" id="password" required />
-        </div>
-        <button type="submit" class="btn w-full">Sign In</button>
-      </.simple_form>
+  Inside a `form`, plain `<input>`, `<select>`, `<textarea>` and `<label>` elements are styled
+  without classes of their own. With `<.input>` you do not need the class at all.
   """
 
   use Phoenix.Component
@@ -99,6 +43,7 @@ defmodule SutraUI.SimpleForm do
     doc: "The form content"
   )
 
+  @deprecated "use <.form class=\"form\"> instead; simple_form is removed in SutraUI 0.6"
   def simple_form(assigns) do
     ~H"""
     <form class={["form", @class]} {@rest}>

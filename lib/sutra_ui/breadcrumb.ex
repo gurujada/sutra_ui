@@ -40,6 +40,7 @@ defmodule SutraUI.Breadcrumb do
 
   slot :item, required: true, doc: "Breadcrumb items" do
     attr(:navigate, :string, doc: "The path to navigate to (makes it a link)")
+    attr(:patch, :string, doc: "The path to patch to (makes it a link)")
     attr(:href, :string, doc: "External URL (makes it a link)")
     attr(:class, :any, doc: "Additional CSS classes for the item")
   end
@@ -55,20 +56,22 @@ defmodule SutraUI.Breadcrumb do
                 {separator_svg(@separator)}
               </span>
             <% end %>
-            <%= if item[:navigate] do %>
-              <.link navigate={item[:navigate]} class="breadcrumb-link">
+            <%= if item[:navigate] || item[:patch] || item[:href] do %>
+              <.link
+                navigate={item[:navigate]}
+                patch={item[:patch]}
+                href={item[:href]}
+                class="breadcrumb-link"
+              >
                 {render_slot([item])}
               </.link>
             <% else %>
-              <%= if item[:href] do %>
-                <.link href={item[:href]} class="breadcrumb-link">
-                  {render_slot([item])}
-                </.link>
-              <% else %>
-                <span class="breadcrumb-page" aria-current="page">
-                  {render_slot([item])}
-                </span>
-              <% end %>
+              <span
+                class={index == length(@item) - 1 && "breadcrumb-page"}
+                aria-current={index == length(@item) - 1 && "page"}
+              >
+                {render_slot([item])}
+              </span>
             <% end %>
           </li>
         <% end %>

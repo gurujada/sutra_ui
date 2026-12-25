@@ -84,8 +84,6 @@ defmodule SutraUI.Calendar do
 
   use Phoenix.Component
 
-  @month_names ~w(January February March April May June July August September October November December)
-
   attr(:year, :integer,
     default: nil,
     doc: "Displayed year. Defaults to selected year, then current year"
@@ -155,7 +153,7 @@ defmodule SutraUI.Calendar do
       |> assign(:today_date, today)
       |> assign(:weeks, weeks)
       |> assign(:weekdays, weekdays)
-      |> assign(:month_label, Enum.at(@month_names, month - 1))
+      |> assign(:month_label, names(:calendar_months) |> Enum.at(month - 1))
       |> assign(:prev, prev)
       |> assign(:next, next)
       |> assign(:nav_event, nav_event)
@@ -177,6 +175,7 @@ defmodule SutraUI.Calendar do
           aria-label={SutraUI.Labels.get(:previous_month)}
           disabled={is_nil(@nav_event)}
           phx-click={@nav_event}
+          phx-target={@rest[:"phx-target"]}
           phx-value-year={@prev.year}
           phx-value-month={@prev.month}
         >
@@ -201,6 +200,7 @@ defmodule SutraUI.Calendar do
           aria-label={SutraUI.Labels.get(:next_month)}
           disabled={is_nil(@nav_event)}
           phx-click={@nav_event}
+          phx-target={@rest[:"phx-target"]}
           phx-value-year={@next.year}
           phx-value-month={@next.month}
         >
@@ -254,6 +254,7 @@ defmodule SutraUI.Calendar do
               aria-current={same_date?(day, @today_date) && "date"}
               disabled={day_disabled?(day, @display_date, @disabled_set)}
               phx-click={@select_event}
+              phx-target={@rest[:"phx-target"]}
               phx-value-date={Date.to_iso8601(day)}
             >
               {day.day}
@@ -302,10 +303,12 @@ defmodule SutraUI.Calendar do
   end
 
   defp weekday_labels(week_start) do
-    labels = ~w(Sun Mon Tue Wed Thu Fri Sat)
+    labels = names(:calendar_weekdays)
     {head, tail} = Enum.split(labels, rem(week_start, 7))
     tail ++ head
   end
+
+  defp names(key), do: key |> SutraUI.Labels.get() |> String.split()
 
   defp same_date?(_, nil), do: false
   defp same_date?(%Date{} = a, %Date{} = b), do: Date.compare(a, b) == :eq

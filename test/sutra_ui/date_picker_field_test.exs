@@ -37,7 +37,7 @@ defmodule SutraUI.DatePickerFieldTest do
         assert_selector(html, ~s(label.label[for="f"]))
         assert html =~ "When"
         assert_selector(html, "p#f-description.field-description")
-        assert_selector(html, "#f-error p.text-destructive")
+        assert_selector(html, "#f-error p.field-error")
         assert html =~ "can&#39;t be blank" or html =~ "can't be blank"
         assert get_attribute(html, "input[data-dp]", "aria-invalid") == "true"
         assert get_attribute(html, "input[data-dp]", "aria-describedby") =~ "f-description"

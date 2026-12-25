@@ -254,10 +254,18 @@ defmodule SutraUI.Slider do
     end
   end
 
+  # `step="0.5"` in a template is a string
+  defp infer_precision(step) when is_binary(step) do
+    case Integer.parse(step) do
+      {_, ""} -> 0
+      _ -> step |> to_float() |> infer_precision()
+    end
+  end
+
   defp infer_precision(_), do: 0
 
   # Format value for the DOM based on precision.
-  defp format_value(value, 0), do: trunc(value)
+  defp format_value(value, 0), do: round(value)
   defp format_value(value, precision), do: Float.round(value, precision)
 
   # Clamp value to bounds

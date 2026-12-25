@@ -482,10 +482,7 @@ defmodule SutraUI.DatePicker do
   # Id, name and value from the field; the rules resolved against today in the zone; the
   # wrapper's data attributes the hook reads.
   defp common(%{field: %FormField{} = field} = assigns, kind) do
-    errors =
-      if Phoenix.Component.used_input?(field),
-        do: Enum.map(field.errors, &SutraUI.Input.translate_error/1),
-        else: []
+    errors = SutraUI.FieldError.messages(field)
 
     assigns
     |> assign(field: nil, id: assigns.id || field.id, name: assigns.name || field.name)

@@ -303,6 +303,7 @@ defmodule SutraUI.Command do
     <SutraUI.Dialog.dialog
       id={@id}
       show={@show}
+      label={@placeholder || SutraUI.Labels.get(:commands)}
       class={Enum.join(["command-dialog", @class], " ")}
       {@rest}
     >

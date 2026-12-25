@@ -584,6 +584,27 @@ defmodule SutraUI.LiveSelect do
   # LiveComponent Callbacks
   # ============================================================================
 
+  @attributes [
+    nonce: nil,
+    "phx-target": nil,
+    mode: :single,
+    field: nil,
+    label: nil,
+    description: nil,
+    errors: [],
+    placeholder: nil,
+    disabled: false,
+    allow_clear: false,
+    debounce: 100,
+    update_min_len: 1,
+    class: nil,
+    option: [],
+    tag: [],
+    user_defined_options: false,
+    max_selectable: 0,
+    value_mapper: &Function.identity/1
+  ]
+
   @impl true
   def mount(socket) do
     {:ok,
@@ -597,34 +618,15 @@ defmodule SutraUI.LiveSelect do
 
   @impl true
   def update(assigns, socket) do
-    # Always update id
-    socket = assign(socket, :id, assigns[:id])
-    socket = assign(socket, :nonce, assigns[:nonce])
-
-    # Handle phx-target for routing events
+    # A `send_update` carries only what changes; a parent render carries every attribute.
     socket =
-      if Map.has_key?(assigns, :"phx-target") do
-        assign(socket, :"phx-target", assigns[:"phx-target"])
-      else
-        assign_new(socket, :"phx-target", fn -> nil end)
-      end
-
-    # Assign defaults (only on first render)
-    socket =
-      socket
-      |> assign_new(:mode, fn -> assigns[:mode] || :single end)
-      |> assign_new(:field, fn -> assigns[:field] end)
-      |> assign_new(:placeholder, fn -> assigns[:placeholder] end)
-      |> assign_new(:disabled, fn -> assigns[:disabled] || false end)
-      |> assign_new(:allow_clear, fn -> assigns[:allow_clear] || false end)
-      |> assign_new(:debounce, fn -> assigns[:debounce] || 100 end)
-      |> assign_new(:update_min_len, fn -> assigns[:update_min_len] || 1 end)
-      |> assign_new(:class, fn -> assigns[:class] end)
-      |> assign_new(:option, fn -> assigns[:option] || [] end)
-      |> assign_new(:tag, fn -> assigns[:tag] || [] end)
-      |> assign_new(:user_defined_options, fn -> assigns[:user_defined_options] || false end)
-      |> assign_new(:max_selectable, fn -> assigns[:max_selectable] || 0 end)
-      |> assign_new(:value_mapper, fn -> assigns[:value_mapper] || (& &1) end)
+      Enum.reduce(@attributes, assign(socket, :id, assigns[:id]), fn {key, default}, socket ->
+        case assigns do
+          %{^key => nil} -> assign(socket, key, default)
+          %{^key => value} -> assign(socket, key, value)
+          _ -> assign_new(socket, key, fn -> default end)
+        end
+      end)
 
     # Handle send_update with options
     socket =
@@ -655,11 +657,11 @@ defmodule SutraUI.LiveSelect do
           |> set_selection(assigns.reset_value)
           |> push_selected()
 
-        # Initial value on first mount only (mounted == false)
+        # Initial value on first mount only (mounted == false): `value`, or the field's own.
         # Don't push_selected - JS will read from rendered HTML on mount
-        Map.has_key?(assigns, :value) and socket.assigns.mounted == false ->
+        socket.assigns.mounted == false ->
           socket
-          |> set_selection(assigns.value)
+          |> set_selection(Map.get_lazy(assigns, :value, fn -> field_value(assigns[:field]) end))
           |> assign(:mounted, true)
 
         true ->
@@ -689,6 +691,9 @@ defmodule SutraUI.LiveSelect do
         {:noreply, push_selected(socket)}
     end
   end
+
+  # Typing over the choice drops it. The browser already did: an answer would erase the new text.
+  def handle_event("typing", _params, socket), do: {:noreply, assign(socket, :selection, [])}
 
   # User-defined option: create from typed text
   def handle_event("select", %{"text" => text}, socket) do
@@ -778,8 +783,21 @@ defmodule SutraUI.LiveSelect do
   end
 
   defp already_selected?(option, selection) do
-    Enum.any?(selection, &(&1.value == option.value))
+    Enum.any?(selection, &same?(&1.value, option.value))
   end
+
+  defp field_value(%Phoenix.HTML.FormField{value: %{"value" => value}}), do: blank_to_nil(value)
+
+  defp field_value(%Phoenix.HTML.FormField{value: %{"id" => ids}}) when is_list(ids),
+    do: Enum.reject(ids, &(&1 == ""))
+
+  defp field_value(%Phoenix.HTML.FormField{value: value}) when not is_map(value),
+    do: blank_to_nil(value)
+
+  defp field_value(_field), do: nil
+
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(value), do: value
 
   defp set_selection(socket, nil), do: assign(socket, :selection, [])
 
@@ -804,7 +822,7 @@ defmodule SutraUI.LiveSelect do
     mapped = assigns.value_mapper.(value)
 
     # Try to find in current options
-    if option = Enum.find(assigns.options, &(&1.value == mapped)) do
+    if option = Enum.find(assigns.options, &same?(&1.value, mapped)) do
       option
     else
       # Normalize the mapped value as an option
@@ -932,14 +950,24 @@ defmodule SutraUI.LiveSelect do
   defp input_name(_), do: "live_select"
 
   defp encode_value(%{value: value}) when is_atom(value), do: Atom.to_string(value)
+  defp encode_value(%{value: [value]}), do: encode_value(%{value: value})
+
+  defp encode_value(%{value: value})
+       when is_list(value) or (is_map(value) and not is_struct(value)),
+       do: Phoenix.json_library().encode!(value)
+
   defp encode_value(%{value: value}), do: to_string(value)
+
+  # A value back from the browser is text: "1" is the option whose value is 1.
+  defp same?(value, value), do: true
+  defp same?(a, b), do: encode_value(%{value: a}) == encode_value(%{value: b})
 
   defp tag_label(option) do
     option[:tag_label] || option.label
   end
 
   defp is_selected?(option, selection) do
-    Enum.any?(selection, &(&1.value == option.value))
+    Enum.any?(selection, &same?(&1.value, option.value))
   end
 
   # ============================================================================
@@ -948,6 +976,26 @@ defmodule SutraUI.LiveSelect do
 
   @impl true
   def render(assigns) do
+    errors =
+      assigns.errors ++
+        if(is_struct(assigns.field, Phoenix.HTML.FormField),
+          do: SutraUI.FieldError.messages(assigns.field),
+          else: []
+        )
+
+    describedby =
+      [assigns.description && "#{assigns.id}-description", errors != [] && "#{assigns.id}-error"]
+      |> Enum.filter(& &1)
+      |> Enum.join(" ")
+
+    assigns =
+      assign(assigns,
+        messages: errors,
+        describedby: if(describedby != "", do: describedby),
+        text:
+          if(assigns.mode == :single && assigns.selection != [], do: hd(assigns.selection).label)
+      )
+
     ~H"""
     <div
       id={@id}
@@ -961,13 +1009,18 @@ defmodule SutraUI.LiveSelect do
       data-field={field_name(assigns)}
       data-phx-target={assigns[:"phx-target"]}
     >
+      <label :if={@label} for={"#{@id}-input"} class="label mb-1.5">{@label}</label>
+      <p :if={@description} id={"#{@id}-description"} class="field-description mb-1.5">
+        {@description}
+      </p>
+
       <%!-- Tags (tags/quick_tags modes) --%>
       <div :if={@mode in [:tags, :quick_tags] && @selection != []} class="live-select-tags">
         <%= for {option, index} <- Enum.with_index(@selection) do %>
           <span
             class={["live-select-tag", option[:sticky] && "live-select-tag-sticky"]}
             data-tag-index={index}
-            data-sticky={option[:sticky]}
+            data-sticky={option[:sticky] && "true"}
           >
             <%= if @tag != [] do %>
               {render_slot(@tag, option)}
@@ -1007,7 +1060,9 @@ defmodule SutraUI.LiveSelect do
       <div class="live-select-input-container">
         <input
           type="text"
+          id={"#{@id}-input"}
           data-input
+          value={@text}
           class="live-select-input"
           placeholder={@placeholder}
           autocomplete="off"
@@ -1017,6 +1072,9 @@ defmodule SutraUI.LiveSelect do
           aria-expanded="false"
           aria-controls={"#{@id}-dropdown"}
           aria-activedescendant=""
+          aria-label={!@label && @placeholder}
+          aria-invalid={@messages != [] && "true"}
+          aria-describedby={@describedby}
         />
 
         <%!-- Clear button (single mode) --%>
@@ -1052,14 +1110,15 @@ defmodule SutraUI.LiveSelect do
         data-dropdown
         class="live-select-dropdown"
         role="listbox"
+        aria-label={@label || @placeholder}
         hidden
       >
         <%= for {option, index} <- Enum.with_index(@options) do %>
           <li
             id={"#{@id}-option-#{index}"}
             data-index={index}
-            data-disabled={option[:disabled]}
-            data-selected={is_selected?(option, @selection)}
+            data-disabled={option[:disabled] && "true"}
+            data-selected={is_selected?(option, @selection) && "true"}
             class={[
               "live-select-option",
               option[:disabled] && "live-select-option-disabled",
@@ -1078,7 +1137,7 @@ defmodule SutraUI.LiveSelect do
         <% end %>
         <%!-- Empty state when no options --%>
         <li :if={@options == []} class="live-select-empty-item">
-          No results found
+          {SutraUI.Labels.get(:no_results)}
         </li>
       </ul>
 
@@ -1088,6 +1147,7 @@ defmodule SutraUI.LiveSelect do
           type="hidden"
           name={"#{input_name(assigns)}[value]"}
           value={if @selection != [], do: encode_value(hd(@selection)), else: ""}
+          data-label={@text}
           data-live-select-input
         />
       <% else %>
@@ -1099,11 +1159,18 @@ defmodule SutraUI.LiveSelect do
               type="hidden"
               name={"#{input_name(assigns)}[id][]"}
               value={encode_value(option)}
+              data-label={option.label}
+              data-tag-label={option[:tag_label]}
+              data-sticky={option[:sticky] && "true"}
               data-live-select-input
             />
           <% end %>
         <% end %>
       <% end %>
+
+      <div :if={@messages != []} id={"#{@id}-error"} class="mt-1.5">
+        <SutraUI.FieldError.error :for={msg <- @messages}>{msg}</SutraUI.FieldError.error>
+      </div>
 
       <script :type={ColocatedHook} name=".LiveSelect" runtime nonce={@nonce}>
         {
@@ -1127,35 +1194,18 @@ defmodule SutraUI.LiveSelect do
 
             // Initialize selection from hidden inputs (for page loads with pre-selected values)
             this.initSelectionFromDOM();
-
-            // Set initial input value for single mode
-            if (this.mode() === 'single' && this.selection.length > 0) {
-              this.input.value = this.selection[0].label || '';
-            }
           },
 
+          // What the server rendered, kept so a reconnect can hand it back.
           initSelectionFromDOM() {
-            // Read selection from hidden inputs that were server-rendered.
-            // Single flat hidden input per selection, plain values (not JSON).
-            const selection = [];
-
-            if (this.mode() === 'single') {
-              const valueInput = this.el.querySelector('[data-live-select-input]');
-              if (valueInput && valueInput.value) {
-                // Label comes from the visible text input (server-rendered)
-                const label = this.input ? this.input.value : valueInput.value;
-                selection.push({ label: label, value: valueInput.value });
-              }
-            } else {
-              const valueInputs = this.el.querySelectorAll('[data-live-select-input]');
-              valueInputs.forEach(input => {
-                if (input.value && input.value !== '') {
-                  selection.push({ label: input.value, value: input.value });
-                }
-              });
-            }
-
-            this.selection = selection;
+            this.selection = Array.from(this.el.querySelectorAll('[data-live-select-input]'))
+              .filter((input) => input.value !== '')
+              .map((input) => ({
+                label: input.dataset.label || input.value,
+                value: input.value,
+                tag_label: input.dataset.tagLabel || null,
+                sticky: input.dataset.sticky === 'true'
+              }));
           },
 
           setupEventListeners() {
@@ -1172,8 +1222,9 @@ defmodule SutraUI.LiveSelect do
               // Clear the current selection so blur doesn't restore it
               if (this.mode() === 'single' && this.selection.length > 0) {
                 this.selection = [];
-                // Tell server to clear so hidden input is updated
-                this.pushEventTo(this.el, 'clear', {});
+                this.pushEventTo(this.el, 'typing', {});
+                this.syncHiddenInputs();
+                this.dispatchFormChange();
               }
 
               if (text.length >= this.updateMinLen()) {
@@ -1225,6 +1276,7 @@ defmodule SutraUI.LiveSelect do
                     }
                   }
                   this.activeIndex = this.nextSelectable(this.activeIndex);
+                  this.byKeyboard = true;
                   this.updateActiveOption();
                   this.scrollToActive();
                   break;
@@ -1244,6 +1296,7 @@ defmodule SutraUI.LiveSelect do
                     }
                   }
                   this.activeIndex = this.prevSelectable(this.activeIndex);
+                  this.byKeyboard = true;
                   this.updateActiveOption();
                   this.scrollToActive();
                   break;
@@ -1252,8 +1305,9 @@ defmodule SutraUI.LiveSelect do
                   e.preventDefault();
                   e.stopPropagation();
                   const inputText = e.target.value.trim();
-                  // User-defined tags: if user typed something, create a tag (regardless of dropdown state)
-                  if (this.userDefined() && inputText) {
+                  // User-defined tags: typed text makes a tag, unless an option was reached with the arrows
+                  const chosen = this.byKeyboard && this.activeIndex >= 0 && this.dropdownOpen;
+                  if (this.userDefined() && inputText && !chosen) {
                     this.pushEventTo(this.el, 'select', { text: inputText });
                   } else if (this.activeIndex >= 0 && this.dropdownOpen) {
                     // Otherwise select from dropdown if open and has active option
@@ -1262,9 +1316,11 @@ defmodule SutraUI.LiveSelect do
                   return false; // Extra protection against form submit
 
                 case 'Escape':
+                  // Closes the list only; a dialog around it hears the next one.
+                  if (!this.dropdownOpen) break;
                   e.preventDefault();
+                  e.stopPropagation();
                   this.closeDropdown();
-                  this.input.blur();
                   break;
 
                 case 'Backspace':
@@ -1303,6 +1359,7 @@ defmodule SutraUI.LiveSelect do
               const option = e.target.closest('[data-index]');
               if (option && option.dataset.disabled !== 'true') {
                 this.activeIndex = parseInt(option.dataset.index);
+                this.byKeyboard = false;
                 this.updateActiveOption();
               }
             };
@@ -1520,7 +1577,7 @@ defmodule SutraUI.LiveSelect do
             }
 
             if (value === null || value === undefined) return '';
-            return String(value);
+            return typeof value === 'object' ? JSON.stringify(value) : String(value);
           },
 
           pushSearchEvent(text) {

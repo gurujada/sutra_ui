@@ -106,7 +106,8 @@ defmodule SutraUI.Item do
   )
 
   attr(:rest, :global,
-    include: ~w(id href target rel role tabindex aria-label aria-current),
+    include:
+      ~w(id href navigate patch method target rel role tabindex type disabled name value form aria-label aria-current),
     doc: "Additional HTML attributes"
   )
 
@@ -175,11 +176,11 @@ defmodule SutraUI.Item do
     ~H"""
     <%= case @name do %>
       <% "a" -> %>
-        <a class={@class} {@rest}>
+        <.link class={@class} {@rest}>
           {render_slot(@inner_block)}
-        </a>
+        </.link>
       <% "button" -> %>
-        <button class={@class} {@rest}>
+        <button type={@rest[:type] || "button"} class={@class} {Map.delete(@rest, :type)}>
           {render_slot(@inner_block)}
         </button>
       <% "div" -> %>

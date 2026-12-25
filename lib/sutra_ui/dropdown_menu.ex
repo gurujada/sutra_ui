@@ -23,51 +23,43 @@ defmodule SutraUI.DropdownMenu do
       # Basic dropdown menu
       <.dropdown_menu id="user-menu">
         <:trigger>Options</:trigger>
-        <.dropdown_item><a href="/profile">Profile</a></.dropdown_item>
-        <.dropdown_item><.link navigate={~p"/settings"}>Settings</.link></.dropdown_item>
+        <.dropdown_item href="/profile">Profile</.dropdown_item>
+        <.dropdown_item navigate={~p"/settings"}>Settings</.dropdown_item>
         <.dropdown_separator />
-        <.dropdown_item variant="destructive">
-          <.link href={~p"/logout"} method="delete">Logout</.link>
-        </.dropdown_item>
+        <.dropdown_item href={~p"/logout"} method="delete" variant="destructive">Logout</.dropdown_item>
       </.dropdown_menu>
 
       # With icons and shortcuts
       <.dropdown_menu id="file-menu">
         <:trigger>File</:trigger>
-        <.dropdown_item shortcut="Ctrl+N">
-          <a href="/new">New</a>
-        </.dropdown_item>
-        <.dropdown_item shortcut="Ctrl+O">
-          <a href="/open">Open</a>
-        </.dropdown_item>
+        <.dropdown_item navigate="/new" shortcut="Ctrl+N">New</.dropdown_item>
+        <.dropdown_item phx-click="open" shortcut="Ctrl+O">Open</.dropdown_item>
       </.dropdown_menu>
 
       # With groups and labels
       <.dropdown_menu id="settings-menu">
         <:trigger>Settings</:trigger>
         <.dropdown_label>Account</.dropdown_label>
-        <.dropdown_item><a href="/profile">Profile</a></.dropdown_item>
-        <.dropdown_item><a href="/billing">Billing</a></.dropdown_item>
+        <.dropdown_item href="/profile">Profile</.dropdown_item>
+        <.dropdown_item href="/billing">Billing</.dropdown_item>
         <.dropdown_separator />
         <.dropdown_label>Danger Zone</.dropdown_label>
-        <.dropdown_item variant="destructive">
-          <button phx-click="delete_account">Delete Account</button>
-        </.dropdown_item>
+        <.dropdown_item phx-click="delete_account" variant="destructive">Delete Account</.dropdown_item>
       </.dropdown_menu>
 
       # With disabled items
       <.dropdown_menu id="edit-menu">
         <:trigger>Edit</:trigger>
-        <.dropdown_item><button phx-click="cut">Cut</button></.dropdown_item>
-        <.dropdown_item><button phx-click="copy">Copy</button></.dropdown_item>
-        <.dropdown_item disabled><button>Paste</button></.dropdown_item>
+        <.dropdown_item phx-click="cut">Cut</.dropdown_item>
+        <.dropdown_item phx-click="copy">Copy</.dropdown_item>
+        <.dropdown_item disabled>Paste</.dropdown_item>
       </.dropdown_menu>
 
       # Custom positioning
       <.dropdown_menu id="actions-menu" side="top" align="end">
         <:trigger>Actions</:trigger>
-        <.dropdown_item><button phx-click="action1">Action 1</button></.dropdown_item>
-        <.dropdown_item><button phx-click="action2">Action 2</button></.dropdown_item>
+        <.dropdown_item phx-click="action1">Action 1</.dropdown_item>
+        <.dropdown_item phx-click="action2">Action 2</.dropdown_item>
       </.dropdown_menu>
 
   ## Accessibility
@@ -434,7 +426,11 @@ defmodule SutraUI.DropdownMenu do
           const isExpanded = this.trigger.getAttribute('aria-expanded') === 'true';
 
           if (event.key === 'Escape') {
-            if (isExpanded) this.closePopover();
+            if (isExpanded) {
+              // A dialog around it hears the next Escape, not this one.
+              event.stopPropagation();
+              this.closePopover();
+            }
             return;
           }
 
@@ -505,9 +501,12 @@ defmodule SutraUI.DropdownMenu do
         },
 
         handleMenuClick(event) {
-          if (event.target.closest('[role^="menuitem"]')) {
-            this.closePopover();
-          }
+          const item = event.target.closest('[role^="menuitem"]');
+          if (!item || item.getAttribute('aria-disabled') === 'true') return;
+          // A link inside the item is smaller than the item: a click beside its text counts too.
+          const inner = item.querySelector('a, button');
+          if (inner && !inner.contains(event.target)) inner.click();
+          this.closePopover();
         }
       }
     </script>
@@ -528,38 +527,70 @@ defmodule SutraUI.DropdownMenu do
 
   ## Examples
 
-      <.dropdown_item><a href="/profile">Profile</a></.dropdown_item>
+      <.dropdown_item href="/profile">Profile</.dropdown_item>
       <.dropdown_item shortcut="Ctrl+S"><button phx-click="save">Save</button></.dropdown_item>
-      <.dropdown_item variant="destructive"><button phx-click="delete">Delete</button></.dropdown_item>
-      <.dropdown_item disabled><button>Unavailable</button></.dropdown_item>
+      <.dropdown_item phx-click="delete" variant="destructive">Delete</.dropdown_item>
+      <.dropdown_item disabled>Unavailable</.dropdown_item>
   """
+  attr(:navigate, :string, default: nil, doc: "LiveView navigate path; the item is a link")
+  attr(:patch, :string, default: nil, doc: "LiveView patch path; the item is a link")
+  attr(:href, :string, default: nil, doc: "URL; the item is a link")
   attr(:variant, :string, default: "default", values: ~w(default destructive))
   attr(:disabled, :boolean, default: false)
   attr(:shortcut, :string, default: nil, doc: "Keyboard shortcut to display")
   attr(:class, :any, default: nil)
 
-  attr(:rest, :global)
+  attr(:rest, :global,
+    include: ~w(method csrf_token replace target rel download),
+    doc: "Such as `phx-click`, or `method` with `href`"
+  )
 
   slot(:inner_block, required: true)
 
   def dropdown_item(assigns) do
+    assigns =
+      assign(assigns,
+        classes: [
+          "dropdown-menu-item",
+          assigns.variant == "destructive" && "dropdown-menu-item-destructive",
+          assigns.disabled && "dropdown-menu-item-disabled",
+          assigns.class
+        ],
+        link?: !assigns.disabled && (assigns.navigate || assigns.patch || assigns.href) != nil,
+        rest: if(assigns.disabled, do: Map.delete(assigns.rest, :"phx-click"), else: assigns.rest)
+      )
+
     ~H"""
-    <div
+    <.link
+      :if={@link?}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
       role="menuitem"
-      class={[
-        "dropdown-menu-item",
-        @variant == "destructive" && "dropdown-menu-item-destructive",
-        @disabled && "dropdown-menu-item-disabled",
-        @class
-      ]}
+      tabindex="-1"
+      class={@classes}
+      {@rest}
+    >
+      <.item_content shortcut={@shortcut}>{render_slot(@inner_block)}</.item_content>
+    </.link>
+    <div
+      :if={!@link?}
+      role="menuitem"
+      class={@classes}
       aria-disabled={@disabled && "true"}
       {@rest}
     >
-      <span class="dropdown-menu-item-content">
-        {render_slot(@inner_block)}
-      </span>
-      <kbd :if={@shortcut} class="dropdown-menu-shortcut">{@shortcut}</kbd>
+      <.item_content shortcut={@shortcut}>{render_slot(@inner_block)}</.item_content>
     </div>
+    """
+  end
+
+  defp item_content(assigns) do
+    ~H"""
+    <span class="dropdown-menu-item-content">
+      {render_slot(@inner_block)}
+    </span>
+    <kbd :if={@shortcut} class="dropdown-menu-shortcut">{@shortcut}</kbd>
     """
   end
 
@@ -568,9 +599,9 @@ defmodule SutraUI.DropdownMenu do
 
   ## Examples
 
-      <.dropdown_item><a href="/profile">Profile</a></.dropdown_item>
+      <.dropdown_item href="/profile">Profile</.dropdown_item>
       <.dropdown_separator />
-      <.dropdown_item><a href="/logout">Logout</a></.dropdown_item>
+      <.dropdown_item href="/logout">Logout</.dropdown_item>
   """
   attr(:class, :any, default: nil)
 
@@ -586,8 +617,8 @@ defmodule SutraUI.DropdownMenu do
   ## Examples
 
       <.dropdown_label>Account</.dropdown_label>
-      <.dropdown_item><a href="/profile">Profile</a></.dropdown_item>
-      <.dropdown_item><a href="/settings">Settings</a></.dropdown_item>
+      <.dropdown_item href="/profile">Profile</.dropdown_item>
+      <.dropdown_item href="/settings">Settings</.dropdown_item>
   """
   attr(:class, :any, default: nil)
 

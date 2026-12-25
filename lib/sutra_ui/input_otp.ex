@@ -105,18 +105,13 @@ defmodule SutraUI.InputOTP do
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
   def input_otp(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors =
-      if Phoenix.Component.used_input?(field),
-        do: Enum.map(field.errors, &SutraUI.Input.translate_error/1),
-        else: []
-
     assigns
     |> assign(
       field: nil,
       id: assigns.id || field.id,
       name: assigns.name || field.name,
       value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
-      errors: assigns.errors ++ errors
+      errors: assigns.errors ++ SutraUI.FieldError.messages(field)
     )
     |> input_otp()
   end
@@ -324,7 +319,9 @@ defmodule SutraUI.InputOTP do
           }
           if (value !== this.lastCompleteValue) {
             this.lastCompleteValue = value;
-            this.pushEvent(this.onComplete, { value: value });
+            const target = this.el.getAttribute('phx-target');
+            if (target) this.pushEventTo(target, this.onComplete, { value });
+            else this.pushEvent(this.onComplete, { value });
           }
         }
       }
