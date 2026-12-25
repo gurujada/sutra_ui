@@ -49,7 +49,7 @@ function searchQuery(query) {
 }
 
 function itemText(action) {
-  return { title: action.title, keywords: [...(action.keywords ?? []), action.section ?? ""] };
+  return { title: action.title, keywords: action.keywords ?? [] };
 }
 
 function sectionOf(action) {

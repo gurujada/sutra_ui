@@ -29,8 +29,9 @@ defmodule SutraUI.RowsFor do
   keep the order. An `embeds_many` keeps its order by itself and takes a changeset of two
   arguments.
 
-  The handle drags with a mouse or a finger, and the arrow keys move the row while it has the
-  focus. A new row gets the focus.
+  The handle drags with a mouse or a finger: the row lifts and the others make room. The arrow
+  keys move the row while its handle has the focus, and Escape puts a dragged row back. A new row
+  gets the focus.
   """
   use Phoenix.Component
 
@@ -176,6 +177,11 @@ defmodule SutraUI.RowsFor do
           this.el.addEventListener('pointerdown', (e) => this.onGrab(e));
         },
 
+        // A change from the server while a row is in the hand: put it down first.
+        beforeUpdate() {
+          this.cancelDrag?.();
+        },
+
         updated() {
           const rows = this.rows();
           const next = this.next;
@@ -211,48 +217,116 @@ defmodule SutraUI.RowsFor do
           e.preventDefault();
           const rows = this.rows();
           const row = handle.closest('[data-row]');
-          const other = rows[rows.indexOf(row) + step];
-          if (!other) return;
-          this.swap(row, other, step > 0);
+          const at = rows.indexOf(row);
+          const to = at + step;
+          if (!rows[to]) return;
+          this.place(rows, at, to);
           handle.focus();
           this.changed(row);
         },
 
-        swap(row, other, after) {
-          other[after ? 'after' : 'before'](row);
+        // Puts a row in its new place, and lets every row glide there from where it was seen.
+        place(rows, from, to) {
+          const before = rows.map((el) => el.getBoundingClientRect().top);
+          rows.forEach((el) => { el.style.transform = ''; });
+          if (from !== to) rows[to][to > from ? 'after' : 'before'](rows[from]);
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          rows.forEach((el, i) => {
+            const by = before[i] - el.getBoundingClientRect().top;
+            if (Math.abs(by) < 1) return;
+            el.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+          });
         },
 
+        // The row follows the pointer and the others make room. The page itself changes only when
+        // it is let go. Escape puts it back.
         onGrab(e) {
           const handle = e.target.closest('[data-handle]');
-          if (!handle || e.button !== 0) return;
+          if (!handle || e.button !== 0 || this.cancelDrag) return;
           e.preventDefault();
           handle.focus();
+          const rows = this.rows();
           const row = handle.closest('[data-row]');
-          const before = this.rows();
-          handle.setPointerCapture(e.pointerId);
-          row.setAttribute('data-dragging', '');
+          const list = row.parentElement;
+          const from = rows.indexOf(row);
+          const scroller = this.scroller();
+          const scrolled = () => (scroller ? scroller.scrollTop : window.scrollY);
+          const origin = scrolled();
+          const boxes = rows.map((el) => el.getBoundingClientRect());
+          const own = boxes[from];
+          const room = own.height + (rows.length > 1 ? boxes[1].top - boxes[0].bottom : 0);
+          let to = from;
+          let y = e.clientY;
+          let frame = null;
 
-          const move = (ev) => {
-            const rows = this.rows();
-            const at = rows.indexOf(row);
-            const middle = (el) => el.getBoundingClientRect().top + el.offsetHeight / 2;
-            const next = rows[at + 1];
-            const prev = rows[at - 1];
-            if (next && ev.clientY > middle(next)) this.swap(row, next, true);
-            else if (prev && ev.clientY < middle(prev)) this.swap(row, prev, false);
-            else return;
-            handle.setPointerCapture(ev.pointerId); // moving the element lets go of it
+          const draw = () => {
+            const by = Math.max(boxes[0].top - own.top, Math.min(boxes.at(-1).bottom - own.bottom, y - e.clientY + scrolled() - origin));
+            to = from;
+            boxes.forEach((box, i) => {
+              const middle = box.top + box.height / 2;
+              if (i > from && own.bottom + by > middle) to = i;
+              if (i < from && own.top + by < middle) to = Math.min(to, i);
+            });
+            rows.forEach((el, i) => {
+              if (el === row) el.style.transform = `translateY(${by}px)`;
+              else if (i > from && i <= to) el.style.transform = `translateY(${-room}px)`;
+              else if (i < from && i >= to) el.style.transform = `translateY(${room}px)`;
+              else el.style.transform = '';
+            });
           };
-          const drop = () => {
+          // Near the edge of what is on screen, the list scrolls along.
+          const scroll = () => {
+            const box = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+            const by = y < box.top + 56 ? -8 : y > box.bottom - 56 ? 8 : 0;
+            if (by) {
+              (scroller || window).scrollBy({ top: by, behavior: 'instant' });
+              draw();
+            }
+            frame = requestAnimationFrame(scroll);
+          };
+          const move = (ev) => {
+            y = ev.clientY;
+            draw();
+          };
+          const end = (keep) => {
+            cancelAnimationFrame(frame);
             handle.removeEventListener('pointermove', move);
             handle.removeEventListener('pointerup', drop);
-            handle.removeEventListener('pointercancel', drop);
+            handle.removeEventListener('pointercancel', cancel);
+            window.removeEventListener('keydown', escape, true);
+            this.cancelDrag = null;
+            list.removeAttribute('data-sorting');
             row.removeAttribute('data-dragging');
-            if (this.rows().some((el, i) => el !== before[i])) this.changed(row);
+            const there = keep ? to : from;
+            this.place(rows, from, there);
+            if (there !== from) this.changed(row);
           };
+          const drop = () => end(true);
+          const cancel = () => end(false);
+          const escape = (ev) => {
+            if (ev.key !== 'Escape') return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            cancel();
+          };
+
+          this.cancelDrag = cancel;
+          row.setAttribute('data-dragging', '');
+          list.setAttribute('data-sorting', '');
+          handle.setPointerCapture(e.pointerId);
           handle.addEventListener('pointermove', move);
           handle.addEventListener('pointerup', drop);
-          handle.addEventListener('pointercancel', drop);
+          handle.addEventListener('pointercancel', cancel);
+          window.addEventListener('keydown', escape, true);
+          frame = requestAnimationFrame(scroll);
+        },
+
+        // What scrolls around the list, such as a dialog; null for the page.
+        scroller() {
+          for (let el = this.el.parentElement; el && el !== document.body; el = el.parentElement) {
+            if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
+          }
+          return null;
         }
       }
     </script>

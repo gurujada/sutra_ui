@@ -323,7 +323,8 @@ defmodule SutraUI.FileUpload do
     """
   end
 
-  defp image_entry?(entry) do
+  @doc false
+  def image_entry?(entry) do
     entry
     |> Map.get(:client_type, "")
     |> to_string()
@@ -340,30 +341,31 @@ defmodule SutraUI.FileUpload do
 
   defp format_bytes(_), do: ""
 
-  defp entry_error(:too_large), do: SutraUI.Labels.get(:upload_too_large)
-  defp entry_error(:too_many_files), do: SutraUI.Labels.get(:upload_too_many)
-  defp entry_error(:not_accepted), do: SutraUI.Labels.get(:upload_not_accepted)
-  defp entry_error(:external_client_failure), do: SutraUI.Labels.get(:upload_failed)
-  defp entry_error({:writer_failure, _reason}), do: SutraUI.Labels.get(:upload_failed)
-  defp entry_error(reason) when is_binary(reason), do: reason
+  @doc false
+  def entry_error(:too_large), do: SutraUI.Labels.get(:upload_too_large)
+  def entry_error(:too_many_files), do: SutraUI.Labels.get(:upload_too_many)
+  def entry_error(:not_accepted), do: SutraUI.Labels.get(:upload_not_accepted)
+  def entry_error(:external_client_failure), do: SutraUI.Labels.get(:upload_failed)
+  def entry_error({:writer_failure, _reason}), do: SutraUI.Labels.get(:upload_failed)
+  def entry_error(reason) when is_binary(reason), do: reason
 
-  defp entry_error(reason) when is_atom(reason) do
+  def entry_error(reason) when is_atom(reason) do
     reason
     |> Atom.to_string()
     |> String.replace("_", " ")
     |> String.capitalize()
   end
 
-  defp entry_error([%{reason: reason} | _]) when is_binary(reason), do: reason
+  def entry_error([%{reason: reason} | _]) when is_binary(reason), do: reason
 
-  defp entry_error([%{too_large: %{max_size: max}} | _]) do
+  def entry_error([%{too_large: %{max_size: max}} | _]) do
     max_mb = Float.round(max / 1_000_000, 1)
     SutraUI.Labels.get(:upload_too_large_limit, size: max_mb)
   end
 
-  defp entry_error([%{not_accepted: %{accept: accept}} | _]) do
+  def entry_error([%{not_accepted: %{accept: accept}} | _]) do
     SutraUI.Labels.get(:upload_not_accepted_types, types: accept)
   end
 
-  defp entry_error(_), do: SutraUI.Labels.get(:upload_invalid)
+  def entry_error(_), do: SutraUI.Labels.get(:upload_invalid)
 end

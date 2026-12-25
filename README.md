@@ -317,7 +317,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 
 ### AI
 - `response` - Text responses with reveal styles, or streamed Markdown
-- `chat_log`, `chat_message`, `chat_composer` - A conversation and the box to write in
+- `chat_log`, `chat_message`, `chat_divider`, `chat_composer` - A conversation and the box to write in
 - `activity` - Safe user-facing agent progress with slot-owned rows
 
 ## For AI Assistants

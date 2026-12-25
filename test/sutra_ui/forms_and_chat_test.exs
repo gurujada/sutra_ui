@@ -106,6 +106,91 @@ defmodule SutraUI.FormsAndChatTest do
   end
 
   describe "chat" do
+    test "a message can be on its way, refused, copied and joined to the one before" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(
+          ~H|<.chat_message id="m" from="user" state="failed" on_retry="again" copy>Hi</.chat_message>|
+        )
+
+      assert html =~ "Not sent"
+      [retry] = Regex.run(~r/<button[^>]*phx-click="again"[^>]*>/, html)
+      assert retry =~ ~s(phx-value-id="m")
+      assert html =~ "data-copy"
+
+      html =
+        rendered_to_string(~H|<.chat_message from="user" state={:sending}>Hi</.chat_message>|)
+
+      assert html =~ ~s(data-state="sending")
+      refute html =~ "Not sent"
+
+      html =
+        rendered_to_string(~H|<.chat_message from="asha" name="Asha" joined>Hi</.chat_message>|)
+
+      refute html =~ "chat-name"
+    end
+
+    test "older messages are asked for only while there are more" do
+      assigns = %{}
+      html = rendered_to_string(~H|<.chat_log id="c" on_older="older">
+  x<:typing>Asha is typing</:typing>
+</.chat_log>|)
+      assert html =~ ~s(data-older="older")
+      assert html =~ "chat-older"
+      assert html =~ "Asha is typing"
+
+      html = rendered_to_string(~H|<.chat_log id="c" on_older={false}>x</.chat_log>|)
+      refute html =~ "data-older"
+      refute html =~ "chat-older"
+      refute html =~ "chat-dots"
+    end
+
+    test "the composer says why a message was refused, and what is wrong with a file" do
+      assigns = %{
+        upload: %Phoenix.LiveView.UploadConfig{
+          name: :files,
+          ref: "phx-1",
+          cid: :unregistered,
+          max_entries: 1,
+          max_file_size: 10,
+          accept: :any,
+          errors: [{"0", :too_large}],
+          entries: [
+            %Phoenix.LiveView.UploadEntry{
+              ref: "0",
+              upload_ref: "phx-1",
+              upload_config: :files,
+              client_name: "a.pdf",
+              client_type: "application/pdf",
+              progress: 40
+            }
+          ]
+        }
+      }
+
+      html =
+        rendered_to_string(
+          ~H|<.chat_composer id="w" phx-submit="send" error="Too long" upload={@upload} />|
+        )
+
+      assert html =~ "Too long"
+      assert html =~ ~s(data-error="true")
+      assert html =~ "File exceeds size limit"
+      assert html =~ ~s(phx-drop-target="phx-1")
+      assert html =~ ~s(data-pct="40")
+      [remove] = Regex.run(~r/<button[^>]*phx-click="cancel-upload"[^>]*>/, html)
+      assert remove =~ ~s(phx-value-ref="0")
+      assert remove =~ ~s(aria-label="Remove a.pdf")
+    end
+
+    test "a divider names the day" do
+      assigns = %{}
+
+      assert rendered_to_string(~H|<.chat_divider id="d">Today</.chat_divider>|) =~
+               ~s(role="separator")
+    end
+
     test "a log that can hold a stream" do
       assigns = %{}
 

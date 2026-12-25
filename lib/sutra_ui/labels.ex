@@ -50,7 +50,13 @@ defmodule SutraUI.Labels do
        chat_latest: "Go to the newest message",
        chat_placeholder: "Write a message",
        chat_send: "Send",
-       chat_stop: "Stop"
+       chat_stop: "Stop",
+       chat_new: "%{count} new",
+       chat_sending: "Sending",
+       chat_not_sent: "Not sent",
+       chat_copy: "Copy",
+       chat_copied: "Copied",
+       chat_attach: "Attach a file"
      ]},
     {"Forms",
      [

@@ -328,3 +328,9 @@ test("the app's own words replace the English", () => {
   assert.equal(announcement(initial(), ctx), "Sin resultados");
   assert.deepEqual(trail(reduce(initial(), { type: "open", page: "shortcuts" }, ctx).state), ["Atajos"]);
 });
+
+test("a search looks at what an action is called, not at the group it sits in", () => {
+  const c = { actions: [A("table", "Table", { section: "Data display" }), A("card", "Card", { section: "Data display", keywords: ["data"] })], sources: [], recent: [], openShortcut: "mod+k" };
+  const s = reduce({ ...initial(), open: true }, { type: "input", value: "data" }, c).state;
+  assert.deepEqual(items(s, c).map((row) => (row.action ?? row).id), ["card"]);
+});

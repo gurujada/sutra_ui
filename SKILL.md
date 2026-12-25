@@ -98,7 +98,7 @@ writing HEEx.
   `tab_nav`
 - Display: `avatar` (`status` presence), `avatar_group`, `carousel`, `theme_switcher`, `relative_time`,
   `local_time`
-- Chat and AI: `chat_log`, `chat_message`, `chat_composer`, `response`, `activity`
+- Chat and AI: `chat_log`, `chat_message`, `chat_divider`, `chat_composer`, `response`, `activity`
 
 ## Minimal Form Shape
 

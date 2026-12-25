@@ -1,4 +1,4 @@
-/* sutra_ui commands source-hash:1d893d2d887b674e (built by mix assets.build; do not edit) */
+/* sutra_ui commands source-hash:4b12e4ce3a86923f (built by mix assets.build; do not edit) */
 
 // assets/js/shared/labels.js
 function labels(defaults, json) {
@@ -163,7 +163,7 @@ function searchQuery(query) {
   return chars.slice(0, 200).join("");
 }
 function itemText(action) {
-  return { title: action.title, keywords: [...action.keywords ?? [], action.section ?? ""] };
+  return { title: action.title, keywords: action.keywords ?? [] };
 }
 function sectionOf(action) {
   return action.section || null;

@@ -380,4 +380,21 @@ defmodule SutraUI.DrawerTest do
       assert html =~ "my-class"
     end
   end
+
+  test "a trigger with words is as wide as they are, and they are its name" do
+    assigns = %{}
+    html = rendered_to_string(~H|<Drawer.drawer_trigger for="d">Filters</Drawer.drawer_trigger>|)
+    refute html =~ "aria-label"
+    refute html =~ "icon"
+
+    assert rendered_to_string(~H|<Drawer.drawer_trigger for="d" />|) =~
+             ~s(aria-label="Toggle drawer")
+  end
+
+  test "it has a close button, and is titled by its label without a header" do
+    assigns = %{}
+    html = rendered_to_string(~H|<Drawer.drawer id="d" label="Help">x</Drawer.drawer>|)
+    assert html =~ "data-drawer-close"
+    assert html =~ ~r/<header>\s*Help/
+  end
 end

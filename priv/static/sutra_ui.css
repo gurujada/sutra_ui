@@ -37,14 +37,14 @@
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.141 0.005 285.823);
-    --sidebar-primary: oklch(0.623 0.214 259.815);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.967 0.001 286.375);
-    --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-    --sidebar-border: oklch(0.92 0.004 286.32);
-    --sidebar-ring: oklch(0.623 0.214 259.815);
+    --sidebar: var(--popover);
+    --sidebar-foreground: var(--popover-foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
     --drawer: var(--sidebar);
     --drawer-foreground: var(--sidebar-foreground);
     --drawer-primary: var(--sidebar-primary);
@@ -98,14 +98,14 @@
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.21 0.006 285.885);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.546 0.245 262.881);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.274 0.006 286.033);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.488 0.243 264.376);
+    --sidebar: var(--popover);
+    --sidebar-foreground: var(--popover-foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
     --drawer: var(--sidebar);
     --drawer-foreground: var(--sidebar-foreground);
     --drawer-primary: var(--sidebar-primary);
@@ -1265,7 +1265,7 @@
 @layer components {
     :is(.form, .field) input[type="checkbox"]:not([role="switch"]),
     .input[type="checkbox"]:not([role="switch"]) {
-        @apply appearance-none border-input dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
+        @apply appearance-none border-[color-mix(in_oklab,var(--input),var(--muted-foreground)_45%)] dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
 
         &:checked:after {
             @apply content-[''] block size-3.5 bg-primary-foreground;
@@ -1489,7 +1489,7 @@
                 @apply flex flex-col-reverse gap-2 sm:flex-row sm:justify-end;
             }
             > button {
-                @apply absolute top-4 right-4 ring-offset-background focus:ring-ring rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+                @apply absolute top-4 right-4 rounded-xs opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 
                 @media (max-width: 639px) {
                     @apply top-1 right-1 inline-flex size-10 items-center justify-center;
@@ -1667,12 +1667,12 @@
     .dropdown-menu {
         @apply relative inline-flex;
 
-        .dropdown-menu-trigger {
-            @apply flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-2 text-sm shadow-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap;
-
-            &[aria-expanded="true"] {
-                @apply ring-2 ring-ring ring-offset-2;
-            }
+        /* Its own look, unless `trigger_class` makes it a button of another kind. */
+        .dropdown-menu-trigger:not([class*="btn"]) {
+            @apply flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-2 text-sm shadow-xs hover:bg-accent hover:text-accent-foreground whitespace-nowrap outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50;
+        }
+        .dropdown-menu-trigger[aria-expanded="true"] {
+            @apply bg-accent text-accent-foreground;
         }
 
         .dropdown-menu-chevron {
@@ -1945,7 +1945,7 @@
 @layer components {
     :is(.form, .field) input[type="radio"],
     .input[type="radio"] {
-        @apply appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 shrink-0 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
+        @apply appearance-none border-[color-mix(in_oklab,var(--input),var(--muted-foreground)_45%)] text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 shrink-0 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
 
         &:checked:before {
             @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
@@ -2097,7 +2097,11 @@
         @apply relative inline-flex w-full;
 
         .select-trigger {
-            @apply flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-1 text-sm shadow-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+            @apply flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50;
+
+            &[aria-expanded="true"] {
+                @apply border-ring;
+            }
         }
 
         .select-value {
@@ -2874,7 +2878,6 @@
         --toast-tone: var(--info);
         @apply pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-lg border bg-popover p-3 pe-9 text-sm text-popover-foreground shadow-lg;
         background-image: linear-gradient(color-mix(in oklab, var(--toast-tone) 8%, transparent), color-mix(in oklab, var(--toast-tone) 8%, transparent));
-        border-inline-start: 4px solid var(--toast-tone);
         animation: toast-in 0.25s ease-out;
 
         &[data-kind="success"] {
@@ -3380,13 +3383,22 @@
         @apply mb-5 grid gap-2;
     }
     .rows-for-list {
-        @apply grid gap-2;
+        @apply relative grid gap-2;
     }
     .rows-for-row {
         @apply relative flex items-center gap-1 rounded-lg border bg-card p-3 text-card-foreground;
 
+        /* In the hand: lifted off the list, over the rows that make room for it. */
         &[data-dragging] {
-            @apply z-10 border-ring shadow-lg;
+            @apply z-10 cursor-grabbing border-ring/60 bg-popover shadow-xl select-none;
+            scale: 1.015;
+        }
+        [data-sorting] > &:not([data-dragging]) {
+            transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            scale: 1 !important;
+            transition: none !important;
         }
     }
     .rows-for-fields {
@@ -3431,8 +3443,44 @@
     .chat-scroll {
         @apply min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
     }
+    .chat-inner {
+        @apply px-1 py-4;
+    }
     .chat-messages {
-        @apply flex flex-col gap-6 px-1 py-4;
+        @apply flex flex-col gap-6;
+    }
+    /* A turning ring where the earlier messages will be: it is there as long as there are more,
+       so nothing jumps when they come. */
+    .chat-older {
+        @apply flex h-10 items-start justify-center;
+
+        &::before {
+            @apply size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground content-[''];
+        }
+    }
+    .chat-divider {
+        @apply flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border before:content-[''] after:h-px after:flex-1 after:bg-border after:content-[''];
+    }
+    .chat-typing {
+        @apply mt-6 flex items-center gap-2.5 text-xs text-muted-foreground;
+    }
+    .chat-messages:has(> .chat-empty:only-child) + .chat-typing {
+        @apply mt-0;
+    }
+    .chat-dots {
+        @apply inline-flex items-center gap-1 py-1.5;
+
+        > i {
+            @apply size-1.5 rounded-full bg-current;
+            animation: chat-dot 1.2s ease-in-out infinite;
+
+            &:nth-child(2) {
+                animation-delay: 0.15s;
+            }
+            &:nth-child(3) {
+                animation-delay: 0.3s;
+            }
+        }
     }
     .chat-empty {
         @apply py-10 text-center text-sm text-muted-foreground;
@@ -3444,6 +3492,13 @@
     .chat-message {
         @apply flex gap-3;
 
+        &[data-joined] {
+            @apply -mt-5;
+        }
+        &[data-state="sending"] .chat-bubble {
+            @apply opacity-60;
+        }
+
         &[data-from="user"] {
             @apply flex-row-reverse;
 
@@ -3453,16 +3508,30 @@
             .chat-bubble {
                 @apply rounded-2xl rounded-br-md bg-muted px-4 py-2;
             }
+            .chat-actions {
+                @apply -mr-2 ml-0;
+            }
         }
     }
     .chat-avatar {
-        @apply shrink-0;
+        @apply w-8 shrink-0;
+    }
+    .chat-failed {
+        @apply flex items-center gap-2 text-xs text-destructive;
+
+        > button {
+            @apply cursor-pointer rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
+        }
     }
     .chat-body {
         @apply flex min-w-0 flex-1 flex-col gap-1;
     }
     .chat-bubble {
         @apply max-w-full min-w-0 text-sm leading-relaxed wrap-break-word;
+
+        img {
+            @apply max-h-64 rounded-lg;
+        }
     }
     .chat-meta {
         @apply flex items-baseline gap-2 text-xs text-muted-foreground;
@@ -3471,11 +3540,35 @@
         @apply font-medium text-foreground;
     }
     .chat-actions {
-        @apply -ml-2 flex items-center gap-0.5;
+        @apply -ml-2 flex items-center gap-0.5 transition-opacity;
+
+        /* Quiet until wanted, where there is a pointer to want it with. */
+        @media (hover: hover) {
+            .chat-message:not(:last-child, :hover, :focus-within) > .chat-body > & {
+                @apply opacity-0;
+            }
+        }
+    }
+    .chat-copy {
+        @apply inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
+
+        > svg {
+            @apply size-3.5;
+        }
+        &:not([data-copied]) [data-done],
+        &[data-copied] [data-idle] {
+            @apply hidden;
+        }
+    }
+    .chat-latest-place {
+        @apply pointer-events-none absolute inset-x-0 bottom-3 flex justify-center;
     }
     .chat-latest {
-        @apply absolute bottom-3 left-1/2 inline-flex size-8 -translate-x-1/2 items-center justify-center rounded-full border bg-popover text-popover-foreground shadow-md hover:bg-accent;
+        @apply pointer-events-auto inline-flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border bg-popover px-2 text-xs font-medium text-popover-foreground shadow-md outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50;
 
+        &:has([data-count]:not([hidden])) {
+            @apply pr-3;
+        }
         &[hidden] {
             @apply hidden;
         }
@@ -3483,7 +3576,41 @@
             @apply size-4;
         }
         @media (max-width: 639px) {
-            @apply size-10;
+            @apply h-10 min-w-10;
+        }
+    }
+    .chat-files {
+        @apply flex flex-wrap gap-2 p-1;
+    }
+    .chat-file {
+        @apply relative flex h-12 max-w-56 items-center gap-2 overflow-hidden rounded-lg border bg-background pl-3 text-xs;
+
+        > img {
+            @apply -ml-3 size-12 shrink-0 object-cover;
+        }
+        > button {
+            @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
+        }
+        > button > svg {
+            @apply size-3.5;
+        }
+    }
+    .chat-file-name {
+        @apply truncate;
+    }
+    .chat-file-progress {
+        @apply absolute inset-x-0 bottom-0 h-0.5;
+
+        > span {
+            @apply block h-full bg-primary;
+            width: var(--pct);
+        }
+    }
+    .chat-attach {
+        @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50;
+
+        > svg {
+            @apply size-4;
         }
     }
     .chat-composer {
@@ -3497,8 +3624,14 @@
                 @apply text-base;
             }
         }
+        &.phx-drop-target-active {
+            @apply border-ring bg-accent;
+        }
+        > .field-error {
+            @apply px-2 pt-1 pb-1.5;
+        }
         /* Nothing to send. */
-        &:has(> textarea:placeholder-shown) [data-send] {
+        &:has(> textarea:placeholder-shown):not(:has([data-file])) [data-send] {
             @apply opacity-50;
         }
     }
@@ -3511,6 +3644,22 @@
     }
     .chat-composer-actions {
         @apply flex items-center gap-1;
+    }
+}
+@keyframes chat-dot {
+    0%,
+    60%,
+    100% {
+        opacity: 0.35;
+    }
+    30% {
+        opacity: 1;
+        transform: translateY(-2px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-dots > i {
+        animation: none;
     }
 }
 
@@ -3591,59 +3740,41 @@
 /* Drawer */
 @layer components {
     .drawer {
-        --drawer-width: 16rem;
-        --drawer-mobile-width: 18rem;
+        --drawer-width: 18rem;
+        --drawer-mobile-width: 20rem;
         --drawer-height: 16rem;
 
-        /* Backdrop overlay */
         & > .drawer-backdrop {
-            @apply fixed inset-0 bg-black/50 z-40 opacity-0 pointer-events-none transition-opacity duration-200;
+            @apply pointer-events-none fixed inset-0 z-50 bg-black/50 opacity-0 transition-opacity duration-200;
         }
-
         &[aria-hidden="false"] > .drawer-backdrop {
-            @apply opacity-100 pointer-events-auto cursor-pointer;
+            @apply pointer-events-auto opacity-100;
         }
 
-        /* The aside contains the actual drawer content */
         & > aside {
-            @apply fixed z-50 flex flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200;
-
-            /* Left/Right positioning */
-            &[data-side="left"],
-            .drawer[data-side="left"] > & {
-                @apply left-0 inset-y-0 border-r border-sidebar-border w-[var(--drawer-width)];
-            }
-            &[data-side="right"],
-            .drawer[data-side="right"] > & {
-                @apply right-0 inset-y-0 border-l border-sidebar-border w-[var(--drawer-width)];
-            }
-            /* Top/Bottom positioning */
-            &[data-side="top"],
-            .drawer[data-side="top"] > & {
-                @apply top-0 inset-x-0 border-b border-sidebar-border h-[var(--drawer-height)];
-            }
-            &[data-side="bottom"],
-            .drawer[data-side="bottom"] > & {
-                @apply bottom-0 inset-x-0 border-t border-sidebar-border h-[var(--drawer-height)];
-            }
+            @apply fixed z-50 flex flex-col border-sidebar-border bg-sidebar text-sidebar-foreground shadow-lg;
+            transition:
+                translate 0.25s cubic-bezier(0.2, 0, 0, 1),
+                visibility 0.25s;
         }
-
-        /* Position based on parent data-side */
         &[data-side="left"] > aside {
-            @apply left-0 inset-y-0 border-r border-sidebar-border w-[var(--drawer-width)];
+            @apply inset-y-0 left-0 w-[var(--drawer-width)] border-r;
         }
         &[data-side="right"] > aside {
-            @apply right-0 inset-y-0 border-l border-sidebar-border w-[var(--drawer-width)];
+            @apply inset-y-0 right-0 w-[var(--drawer-width)] border-l;
         }
         &[data-side="top"] > aside {
-            @apply top-0 inset-x-0 border-b border-sidebar-border h-[var(--drawer-height)];
+            @apply inset-x-0 top-0 h-[var(--drawer-height)] border-b;
         }
         &[data-side="bottom"] > aside {
-            @apply bottom-0 inset-x-0 border-t border-sidebar-border h-[var(--drawer-height)];
+            @apply inset-x-0 bottom-0 h-[var(--drawer-height)] border-t;
         }
 
-        /* Hidden state - translate off screen */
+        /* Closed: off the screen, and out of it too, so that nothing scrolls sideways to it. */
         &[aria-hidden="true"] {
+            & > aside {
+                @apply invisible shadow-none;
+            }
             &[data-side="left"] > aside {
                 @apply -translate-x-full;
             }
@@ -3658,127 +3789,126 @@
             }
         }
 
-        /* Mobile state */
         @media (max-width: 767px) {
-            &[data-side="left"] > aside,
-            &[data-side="right"] > aside {
-                @apply w-[var(--drawer-mobile-width)] max-w-[80vw];
+            &:is([data-side="left"], [data-side="right"]) > aside {
+                @apply w-[var(--drawer-mobile-width)] max-w-[85vw];
             }
-            &[data-side="top"] > aside,
-            &[data-side="bottom"] > aside {
-                @apply h-[var(--drawer-height)] max-h-[60vh];
+            &:is([data-side="top"], [data-side="bottom"]) > aside {
+                @apply max-h-[60vh];
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            & > aside,
+            & > .drawer-backdrop {
+                transition: none;
             }
         }
 
-        /* Nav structure inside aside */
         & > aside > nav {
-            @apply flex flex-col h-full overflow-hidden;
+            @apply flex h-full flex-col overflow-hidden;
 
             & > header {
-                @apply flex-shrink-0 p-4 border-b border-sidebar-border;
+                @apply flex h-14 shrink-0 items-center gap-2 pr-2.5 pl-5 text-sm font-semibold;
             }
-
             & > section {
-                @apply flex-1 overflow-y-auto p-2;
+                @apply flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-4;
             }
-
             & > footer {
-                @apply flex-shrink-0 p-2 border-t border-sidebar-border mt-auto;
+                @apply shrink-0 border-t border-sidebar-border p-3;
+                padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+            }
+        }
+        .drawer-close {
+            @apply ml-auto inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
+
+            & > svg {
+                @apply size-4;
+            }
+            @media (max-width: 639px) {
+                @apply size-10;
             }
         }
 
-        /* Horizontal nav layout for top/bottom */
-        &[data-side="top"] > aside > nav,
-        &[data-side="bottom"] > aside > nav {
-            @apply flex-row;
-
-            & > header {
-                @apply border-b-0 border-r;
-            }
-
-            & > section {
-                @apply flex-row overflow-x-auto overflow-y-hidden;
-            }
-
-            & > footer {
-                @apply border-t-0 border-l mt-0 ml-auto;
-            }
-        }
-
-        /* Group styling */
         & [role="group"] {
-            @apply mb-4;
-
-            & > h3 {
-                @apply px-2 py-1.5 text-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider;
+            & + [role="group"] {
+                @apply mt-5;
             }
-
+            & > h3 {
+                @apply px-2 pb-1.5 text-xs font-medium text-muted-foreground;
+            }
             & > ul {
                 @apply space-y-0.5;
             }
         }
 
-        /* Horizontal group styling for top/bottom */
-        &[data-side="top"] [role="group"],
-        &[data-side="bottom"] [role="group"] {
-            @apply mb-0 mr-4 flex items-center gap-2;
+        /* A link, and the line that opens a submenu: the same row. */
+        & li > a,
+        & details > summary {
+            @apply flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
 
-            & > ul {
-                @apply flex flex-row space-y-0 space-x-1;
+            & > span {
+                @apply flex min-w-0 flex-1 items-center gap-2.5;
+
+                & > :is(svg, [class*="lucide-"], [class*="hero-"]):first-child {
+                    @apply size-4 shrink-0 text-muted-foreground;
+                }
+            }
+            @media (max-width: 639px) {
+                @apply min-h-11;
             }
         }
-
-        /* Item styling */
         & li > a {
-            @apply flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground cursor-pointer;
-
             &[aria-current="page"] {
-                @apply bg-sidebar-accent text-sidebar-accent-foreground font-medium;
-            }
+                @apply bg-sidebar-accent font-medium text-sidebar-accent-foreground;
 
+                & > span > :is(svg, [class*="lucide-"], [class*="hero-"]):first-child {
+                    @apply text-sidebar-accent-foreground;
+                }
+            }
             &[data-variant="outline"] {
                 @apply border border-sidebar-border;
             }
-
             &[data-size="sm"] {
-                @apply px-2 py-1.5 text-xs;
+                @apply min-h-8 text-xs;
             }
-
             &[data-size="lg"] {
-                @apply px-4 py-3;
+                @apply min-h-11;
             }
         }
 
-        /* Submenu styling */
         & details {
             & > summary {
-                @apply flex items-center justify-between px-3 py-2 text-sm rounded-md cursor-pointer transition-colors text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground list-none;
-
                 &::marker,
                 &::-webkit-details-marker {
                     display: none;
                 }
-
                 &::after {
                     content: "";
-                    @apply size-4 bg-current opacity-50 transition-transform;
+                    @apply size-4 shrink-0 bg-current opacity-50 transition-transform;
                     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
                         center / contain no-repeat;
                 }
             }
-
             &[open] > summary::after {
                 @apply rotate-180;
             }
-
+            /* The line runs down from the middle of the icon above it. */
             & > ul {
-                @apply ml-4 mt-0.5 space-y-0.5 border-l border-sidebar-border pl-2;
+                @apply mt-0.5 ml-4 space-y-0.5 border-l border-sidebar-border pl-2.5;
             }
         }
-
-        /* Separator */
         & hr {
-            @apply my-2 border-sidebar-border;
+            @apply my-3 border-sidebar-border;
+        }
+
+        /* Top and bottom: in a row. */
+        &:is([data-side="top"], [data-side="bottom"]) > aside > nav {
+            & > section {
+                @apply flex gap-8 overflow-x-auto;
+            }
+            & [role="group"] + [role="group"] {
+                @apply mt-0;
+            }
         }
     }
 }

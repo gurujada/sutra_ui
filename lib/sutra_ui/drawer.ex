@@ -182,8 +182,27 @@ defmodule SutraUI.Drawer do
       <div class="drawer-backdrop" aria-hidden="true"></div>
       <aside inert={!@open}>
         <nav aria-label={@label || SutraUI.Labels.get(:drawer)}>
-          <header :if={@header != []}>
-            {render_slot(@header)}
+          <header>
+            {if @header != [], do: render_slot(@header), else: @label}
+            <button
+              type="button"
+              class="drawer-close"
+              data-drawer-close
+              aria-label={SutraUI.Labels.get(:close)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+              </svg>
+            </button>
           </header>
 
           <section>
@@ -308,6 +327,10 @@ defmodule SutraUI.Drawer do
 
         handleAsideClick(event) {
           const target = event.target;
+          if (target.closest('[data-drawer-close]')) {
+            this.setState(false);
+            return;
+          }
           const isMobile = window.innerWidth < this.breakpoint;
 
           // On mobile, close drawer when clicking links or buttons (unless marked to keep open)
@@ -340,7 +363,11 @@ defmodule SutraUI.Drawer do
           this.updateState();
 
           // Into the drawer when it opens, back to what opened it when it closes.
-          if (state) this.aside.querySelector('a[href], button, input, select, textarea, summary')?.focus();
+          // Not onto the close button: the first thing to do in it.
+          if (state) {
+            const first = 'a[href], button, input, select, textarea, summary';
+            (this.aside.querySelector(`section :is(${first})`) || this.aside.querySelector(first))?.focus();
+          }
           else if (focusWasInside && this.opener?.isConnected) this.opener.focus();
         },
 
@@ -552,9 +579,9 @@ defmodule SutraUI.Drawer do
   )
 
   attr(:size, :string,
-    default: "icon",
-    values: ~w(default sm lg icon),
-    doc: "Size variant"
+    default: nil,
+    values: [nil | ~w(default sm lg icon)],
+    doc: "Default: `icon` for the bare icon, `default` with words in it"
   )
 
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
@@ -564,18 +591,23 @@ defmodule SutraUI.Drawer do
   slot(:inner_block, doc: "Custom button content (defaults to hamburger icon)")
 
   def drawer_trigger(assigns) do
+    bare? = assigns.inner_block == []
+
+    assigns =
+      assign(assigns, bare?: bare?, size: assigns.size || if(bare?, do: "icon", else: "default"))
+
     ~H"""
     <button
       type="button"
       class={["drawer-trigger", drawer_trigger_class(@variant, @size), @class]}
       data-for={@for}
-      aria-label={SutraUI.Labels.get(:toggle_drawer)}
+      aria-label={@bare? && SutraUI.Labels.get(:toggle_drawer)}
       aria-controls={@for}
       aria-expanded="false"
       phx-click={Phoenix.LiveView.JS.dispatch("sutra-ui:drawer", detail: %{id: @for})}
       {@rest}
     >
-      {render_slot(@inner_block) || default_trigger_icon()}
+      {if @bare?, do: default_trigger_icon(), else: render_slot(@inner_block)}
     </button>
     """
   end

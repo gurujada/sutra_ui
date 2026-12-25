@@ -12,9 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **form_guard**: once in the layout. A LiveView form that is refused goes to its first error, and a form with `data-unsaved` asks before a person leaves it with something typed (links, Back, a reload, closing the tab), with the `confirm_host` dialog when there is one. `sutra_ui/forms`
-- **rows_for**: rows of a form that people add, remove and reorder, over `inputs_for` and Ecto's `sort_param` and `drop_param`. The handle drags with a mouse or a finger and moves with the arrow keys; the focus goes where the work is
+- **rows_for**: rows of a form that people add, remove and reorder, over `inputs_for` and Ecto's `sort_param` and `drop_param`. The handle lifts a row with a mouse or a finger while the others make room, and moves it with the arrow keys; the focus goes where the work is
 - **async**: the states of an `assign_async` value: loading, failed with a `retry`, `:empty` and loaded. Loading again keeps the old value on the page
-- **chat_log, chat_message, chat_composer**: a conversation that follows its newest message unless the reader scrolled up, and a box that grows, sends on Enter, empties and turns into Stop while an answer is on its way
+- **chat_log, chat_message, chat_composer, chat_divider**: a conversation that follows its newest message unless the reader scrolled up (a button back counts what is new), loads earlier messages without moving the page, and shows who is typing, what is being sent and what failed. The box grows, sends on Enter, takes files by picker, drop and paste, keeps the text until the server has taken it, and turns into Stop while an answer is on its way
 - **confirm**: `data-confirm-keep` is the word on the Keep button. Browser code can ask with the dialog: dispatch `sutra-ui:ask` on `window` with `{prompt, yes}`
 - **form errors**: `config :sutra_ui, error_translator: {MyAppWeb.CoreComponents, :translate_error}` translates the errors of every form component
 - **radio_group**: `field`, `value` and `description`, as in `<.input>`
@@ -65,6 +65,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **drawer**: redrawn to match the other components: a close button, a title from `label`, quiet group names, aligned icons, and the colours of the theme. `--sidebar-*` now follow `--popover`, `--accent` and `--border` unless you set them
+- **toast**: no thick coloured edge; the icon and the tint say what kind it is
+- **command_palette**: a search looks at titles and keywords, no longer at the name of the group
 - **dialog**: as wide as its size allows, whatever is in it; it was as narrow as its content
 - **tooltip**: the hook is extracted (`sutra_ui/fit`), so a tooltip is no longer cut off by a scrolling container and stays inside the window. It describes the control inside, not a wrapper around it
 - **range_slider**: a form name keeps its brackets: `filter[price]` posts `filter[price_min]`, not `filter[price]_min`
@@ -117,6 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **dropdown_menu, select**: the button kept a thick ring after a click closed the menu, as if it were still open. The ring is for the keyboard now
+- **dropdown_menu**: a button class in `trigger_class` (`btn-icon-ghost`) is that button, without the menu's own border and size
+- **drawer_trigger**: with words in it, it was squeezed into the size of an icon, and named "Toggle drawer" over its own words
+- **checkbox, radio_group**: an empty box or ring can be seen on a dark page
 - **date pickers**: rules, presets and `disabled` that change after the page has loaded are followed; Enter on the month arrows moves on by a month each time instead of choosing a day the second time
 - **select**: choosing in a multiple select with `phx-change` lost the highlighted option, and with it the place of the arrow keys
 - **command**: a patch while searching showed every item again; `command_dialog` opened with the last search still in it
@@ -168,7 +175,7 @@ Breaking changes, in the order an app meets them:
 9. **Pickers**: `SutraUI.Calendar` stays as the server-driven month grid and the pickers do not use it. Replace hand-made date `<input>`s with `date_picker` and friends. A datetime now posts an ISO 8601 string with an offset: read it with `SutraUI.Time.parse_datetime/3` (a form without JavaScript posts the wall time `2027-03-15T09:00`, which it also reads). Configure a time zone database (`tz`) for zones
 10. **tabs**: `default_value` is no longer required when `value` is given; a call must not mix `patch` and `navigate` tabs
 11. **filter_bar, simple_form, toast_container**: each still works and warns when you compile; their docs show what to write instead. Removed in 0.6
-12. **Name clashes**: `use SutraUI` now imports `command_palette/1`, `async/1`, `rows_for/1`, `form_guard/1`, `chat_log/1`, `chat_message/1` and `chat_composer/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
+12. **Name clashes**: `use SutraUI` now imports `command_palette/1`, `async/1`, `rows_for/1`, `form_guard/1`, `chat_log/1`, `chat_message/1`, `chat_divider/1` and `chat_composer/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
 13. **CSP details** (see the Content-Security-Policy section of the JavaScript Hooks guide): `nonce` is needed on `command_dialog` and goes on the `live_component` call of `SutraUI.LiveSelect`; LiveViews get the nonce through the session (first render) and connect params (after live navigation), with the plug and `on_mount` code in the guide; a strict `style-src 'self'` also rules out external fonts and stylesheets and inline `style=` in your own markup
 14. **confirm_dialog `values`**: sent with the event, not as hidden inputs (no more "input named id" warning); a field of your own in the dialog must not be named `id`
 15. **Phone sizes**: controls are 40 px high below 640 px (see Changed); drop your own overrides for that, and check dense toolbars

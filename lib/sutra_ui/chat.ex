@@ -19,10 +19,38 @@ defmodule SutraUI.Chat do
   ## What it does for you
 
   - It stays at the newest message while text arrives, as long as the reader is there. Someone
-    who scrolled up to read is left alone, and gets a button back down
+    who scrolled up to read is left alone, with a button back down that counts what is new
+  - `on_older` asks for earlier messages near the top, and the reader's place does not move when
+    they come
   - The box grows with the text. Enter sends and Shift+Enter starts a new line; on a phone Enter
-    is a new line and the button sends. It empties when the message is sent
-  - While `busy`, the send button becomes a stop button (with `on_stop`)
+    is a new line and the button sends
+  - What was written stays in the box until the server has taken it. Give the composer an `error`
+    and it is still there to send again; with the connection gone nothing is sent
+  - While `busy`, the send button becomes a stop button (with `on_stop`), and the next message can
+    be written meanwhile
+
+  ## Older messages
+
+      <.chat_log id="chat" stream on_older={@more? && "older"}>
+
+      def handle_event("older", _params, socket) do
+        older = Chat.before(socket.assigns.oldest, 30)
+
+        {:noreply,
+         socket
+         |> assign(oldest: List.first(older), more?: length(older) == 30)
+         |> stream(:messages, Enum.reverse(older), at: 0)}
+      end
+
+  ## Pictures and files
+
+  Allow the upload as for any form, and give it to the composer. Files are picked, dropped or
+  pasted; they go with the message.
+
+      <.chat_composer id="composer" phx-submit="send" phx-change="typing" upload={@uploads.files} />
+
+  Consume them in the `send` event. `phx-change` is needed for LiveView to see the files, and the
+  cross on each one pushes `cancel-upload` with its `ref`.
 
   For an answer as it is written use `SutraUI.Response`, and `SutraUI.Activity` for the steps
   on the way to it.
@@ -30,7 +58,7 @@ defmodule SutraUI.Chat do
   use Phoenix.Component
 
   alias Phoenix.LiveView.ColocatedHook
-  alias SutraUI.Labels
+  alias SutraUI.{FileUpload, Labels}
 
   @doc """
   The messages, in a box that scrolls and follows the newest one.
@@ -43,16 +71,32 @@ defmodule SutraUI.Chat do
   )
 
   attr(:stream, :boolean, default: false, doc: "The messages are a LiveView stream")
+
+  attr(:on_older, :any,
+    default: nil,
+    doc: "Event for earlier messages, pushed near the top; nil or false when there are no more"
+  )
+
+  attr(:target, :any, default: nil, doc: "`phx-target` of `on_older`")
   attr(:class, :any, default: nil, doc: "Give it a height, such as `h-96`")
   attr(:rest, :global)
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
   slot(:inner_block, required: true, doc: "`chat_message/1`s")
-  slot(:empty, doc: "Shown while there is no message")
+  slot(:empty, doc: "Shown while there is no message, such as things to ask")
+  slot(:typing, doc: "Who is writing now, after three moving dots; use `:if`")
 
   def chat_log(assigns) do
     ~H"""
-    <div id={@id} class={["chat", @class]} phx-hook=".Chat" {@rest}>
+    <div
+      id={@id}
+      class={["chat", @class]}
+      phx-hook=".Chat"
+      data-older={@on_older || nil}
+      data-older-target={@target}
+      data-new={Labels.get(:chat_new)}
+      {@rest}
+    >
       <div
         class="chat-scroll"
         data-scroll
@@ -60,32 +104,36 @@ defmodule SutraUI.Chat do
         role="log"
         aria-label={@label || Labels.get(:chat)}
       >
-        <div id={"#{@id}-messages"} class="chat-messages" phx-update={@stream && "stream"}>
-          <%!-- `only-child` while the stream has nothing: it needs an id to live in one. --%>
-          <div :if={@empty != []} id={"#{@id}-empty"} class="chat-empty">{render_slot(@empty)}</div>
-          {render_slot(@inner_block)}
+        <div class="chat-inner">
+          <div :if={@on_older} class="chat-older" aria-hidden="true"></div>
+          <div id={"#{@id}-messages"} class="chat-messages" phx-update={@stream && "stream"}>
+            <%!-- `only-child` while the stream has nothing: it needs an id to live in one. --%>
+            <div :if={@empty != []} id={"#{@id}-empty"} class="chat-empty">{render_slot(@empty)}</div>
+            {render_slot(@inner_block)}
+          </div>
+          <div :if={@typing != []} class="chat-typing">
+            <span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            {render_slot(@typing)}
+          </div>
         </div>
       </div>
-      <button
-        type="button"
-        class="chat-latest"
-        data-latest
-        aria-label={Labels.get(:chat_latest)}
-        hidden
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 5v14" /><path d="m19 12-7 7-7-7" />
-        </svg>
-      </button>
+      <%!-- The browser counts; the server leaves it alone. --%>
+      <div id={"#{@id}-latest"} class="chat-latest-place" phx-update="ignore">
+        <button type="button" class="chat-latest" data-latest hidden>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          ><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
+          <span data-count hidden></span>
+          <span class="sr-only">{Labels.get(:chat_latest)}</span>
+        </button>
+      </div>
     </div>
 
     <script :type={ColocatedHook} name=".Chat" runtime nonce={@nonce}>
@@ -98,6 +146,7 @@ defmodule SutraUI.Chat do
           this.box.addEventListener('scroll', () => {
             this.following = this.box.scrollHeight - this.box.scrollTop - this.box.clientHeight < 48;
             this.showButton();
+            this.askOlder();
           }, { passive: true });
           this.button.addEventListener('click', () => {
             const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -117,15 +166,57 @@ defmodule SutraUI.Chat do
             this.follow();
           };
           window.addEventListener('sutra-ui:chat-sent', this.onSent);
+
+          this.el.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-copy]');
+            if (button) this.copy(button);
+          });
           this.follow();
         },
 
+        messages() {
+          return [...this.box.querySelectorAll('.chat-message')];
+        },
+
+        // Where the reader is, by the message they see: whatever comes in above or below it, it
+        // stays where it was.
+        beforeUpdate() {
+          this.held = null;
+          if (this.following) return;
+          const top = this.box.getBoundingClientRect().top;
+          const el = this.messages().find((m) => m.getBoundingClientRect().bottom > top);
+          if (el) this.held = { el, top: el.getBoundingClientRect().top };
+        },
+
         updated() {
+          if (this.held?.el.isConnected) this.box.scrollTop += this.held.el.getBoundingClientRect().top - this.held.top;
           this.follow();
+        },
+
+        askOlder() {
+          const { older, olderTarget } = this.el.dataset;
+          if (!older || this.asking || this.box.scrollTop > 160) return;
+          this.asking = true;
+          const done = () => {
+            this.asking = false;
+            requestAnimationFrame(() => this.askOlder());
+          };
+          if (olderTarget) this.pushEventTo(/^\d+$/.test(olderTarget) ? Number(olderTarget) : olderTarget, older, {}, done);
+          else this.pushEvent(older, {}, done);
+        },
+
+        copy(button) {
+          const text = button.closest('.chat-message').querySelector('.chat-bubble').innerText.trim();
+          navigator.clipboard?.writeText(text).then(() => {
+            this.js().setAttribute(button, 'data-copied', 'true');
+            clearTimeout(this.copied);
+            this.copied = setTimeout(() => this.js().removeAttribute(button, 'data-copied'), 1600);
+          }, () => {});
         },
 
         destroyed() {
           this.observer.disconnect();
+          clearTimeout(this.copied);
           window.removeEventListener('sutra-ui:chat-sent', this.onSent);
         },
 
@@ -135,7 +226,13 @@ defmodule SutraUI.Chat do
         },
 
         showButton() {
-          this.js().setAttribute(this.button, 'data-shown', String(!this.following));
+          const messages = this.messages();
+          if (this.following) this.seen = messages.at(-1)?.id;
+          const at = messages.findIndex((m) => m.id && m.id === this.seen);
+          const fresh = this.following || at < 0 ? 0 : messages.length - 1 - at;
+          const count = this.button.querySelector('[data-count]');
+          count.hidden = fresh === 0;
+          count.textContent = fresh ? this.el.dataset.new.replace('%{count}', fresh) : '';
           this.button.hidden = this.following;
         }
       }
@@ -151,25 +248,112 @@ defmodule SutraUI.Chat do
   attr(:from, :any, default: "assistant", doc: "`user` (string or atom) or who else wrote it")
   attr(:name, :string, default: nil, doc: "Shown above the message, for more than two people")
   attr(:time, :any, default: nil, doc: "Shown beside the name")
+
+  attr(:joined, :boolean,
+    default: false,
+    doc: "Follows a message of the same person: closer to it, without the name and the avatar"
+  )
+
+  attr(:state, :any,
+    default: nil,
+    doc: "`sending` (paler) or `failed` (says so); nothing once it is there"
+  )
+
+  attr(:on_retry, :string,
+    default: nil,
+    doc: "A failed message offers to try again with this event; it gets the message's `id`"
+  )
+
+  attr(:target, :any, default: nil, doc: "`phx-target` of `on_retry`")
+  attr(:copy, :boolean, default: false, doc: "A button that copies the text (in a `chat_log/1`)")
   attr(:class, :any, default: nil)
   attr(:rest, :global)
 
   slot(:inner_block, required: true)
   slot(:avatar)
-  slot(:actions, doc: "Under the message, such as copy or try again")
+
+  slot(:actions,
+    doc: "Under the message, such as try again; seen on hover, and always on the last"
+  )
 
   def chat_message(assigns) do
     ~H"""
-    <div id={@id} class={["chat-message", @class]} data-from={@from} {@rest}>
-      <div :if={@avatar != []} class="chat-avatar">{render_slot(@avatar)}</div>
+    <div
+      id={@id}
+      class={["chat-message", @class]}
+      data-from={@from}
+      data-joined={@joined}
+      data-state={@state}
+      {@rest}
+    >
+      <div :if={@avatar != []} class="chat-avatar">{if !@joined, do: render_slot(@avatar)}</div>
       <div class="chat-body">
-        <p :if={@name || @time} class="chat-meta">
+        <p :if={(@name || @time) && !@joined} class="chat-meta">
           <span :if={@name} class="chat-name">{@name}</span>
           <span :if={@time}>{@time}</span>
         </p>
         <div class="chat-bubble">{render_slot(@inner_block)}</div>
-        <div :if={@actions != []} class="chat-actions">{render_slot(@actions)}</div>
+        <span :if={to_string(@state) == "sending"} class="sr-only">{Labels.get(:chat_sending)}</span>
+        <p :if={to_string(@state) == "failed"} class="chat-failed">
+          {Labels.get(:chat_not_sent)}
+          <button
+            :if={@on_retry}
+            type="button"
+            phx-click={@on_retry}
+            phx-value-id={@id}
+            phx-target={@target}
+          >{Labels.get(:retry)}</button>
+        </p>
+        <div :if={@actions != [] or @copy} class="chat-actions">
+          <button :if={@copy} type="button" class="chat-copy" data-copy>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              data-idle
+            >
+              <rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              data-done
+            ><path d="M20 6 9 17l-5-5" /></svg>
+            <span data-idle>{Labels.get(:chat_copy)}</span>
+            <span data-done role="status">{Labels.get(:chat_copied)}</span>
+          </button>
+          {render_slot(@actions)}
+        </div>
       </div>
+    </div>
+    """
+  end
+
+  @doc """
+  A line between messages: a day, or where the new ones begin.
+
+      <.chat_divider id="day-2027-03-15">Monday</.chat_divider>
+  """
+  attr(:id, :string, default: nil, doc: "Required in a stream")
+  attr(:class, :any, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def chat_divider(assigns) do
+    ~H"""
+    <div id={@id} class={["chat-divider", @class]} role="separator" {@rest}>
+      <span>{render_slot(@inner_block)}</span>
     </div>
     """
   end
@@ -190,6 +374,18 @@ defmodule SutraUI.Chat do
     doc: "While busy, the button stops the answer with this event"
   )
 
+  attr(:error, :string,
+    default: nil,
+    doc: "Why the message was not taken; what was written stays in the box"
+  )
+
+  attr(:upload, Phoenix.LiveView.UploadConfig,
+    default: nil,
+    doc: "Such as `@uploads.files`: files can be picked, dropped and pasted"
+  )
+
+  attr(:cancel_event, :string, default: "cancel-upload", doc: "Takes a file out; gets its `ref`")
+
   attr(:chat, :string, default: nil, doc: "The id of its `chat_log/1`, when the page has several")
   attr(:class, :any, default: nil)
 
@@ -203,7 +399,11 @@ defmodule SutraUI.Chat do
   slot(:actions, doc: "At the start of the row under the text, such as an attach button")
 
   def chat_composer(assigns) do
-    assigns = assign(assigns, :placeholder, assigns.placeholder || Labels.get(:chat_placeholder))
+    assigns =
+      assign(assigns,
+        placeholder: assigns.placeholder || Labels.get(:chat_placeholder),
+        errors: List.wrap(assigns.error) ++ file_errors(assigns.upload)
+      )
 
     ~H"""
     <form
@@ -212,8 +412,45 @@ defmodule SutraUI.Chat do
       phx-hook=".ChatComposer"
       data-busy={@busy && "true"}
       data-chat={@chat}
+      data-error={@error && "true"}
+      data-upload={@upload && @upload.name}
+      phx-drop-target={@upload && @upload.ref}
       {@rest}
     >
+      <ul :if={@upload && @upload.entries != []} class="chat-files">
+        <li :for={entry <- @upload.entries} class="chat-file" data-file>
+          <.live_img_preview :if={FileUpload.image_entry?(entry)} entry={entry} alt="" />
+          <span class="chat-file-name">{entry.client_name}</span>
+          <button
+            type="button"
+            phx-click={@cancel_event}
+            phx-value-ref={entry.ref}
+            phx-value-upload={@upload.name}
+            phx-target={@rest[:"phx-target"]}
+            aria-label={Labels.get(:upload_remove, name: entry.client_name)}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            ><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+          </button>
+          <span
+            :if={entry.progress > 0}
+            class="chat-file-progress"
+            role="progressbar"
+            aria-valuenow={entry.progress}
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-label={Labels.get(:uploading, name: entry.client_name)}
+          ><span data-pct={SutraUI.Pct.pct(entry.progress)}></span></span>
+        </li>
+      </ul>
       <textarea
         id={"#{@id}-text"}
         name={@name}
@@ -222,7 +459,25 @@ defmodule SutraUI.Chat do
         aria-label={@label || @placeholder}
       >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
       <div class="chat-composer-row">
-        <div class="chat-composer-actions">{render_slot(@actions)}</div>
+        <div class="chat-composer-actions">
+          <label :if={@upload} class="chat-attach">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+            <span class="sr-only">{Labels.get(:chat_attach)}</span>
+            <.live_file_input upload={@upload} class="sr-only" />
+          </label>
+          {render_slot(@actions)}
+        </div>
         <button
           :if={@busy && @on_stop}
           type="button"
@@ -262,6 +517,7 @@ defmodule SutraUI.Chat do
           </svg>
         </button>
       </div>
+      <SutraUI.FieldError.error :for={message <- @errors}>{message}</SutraUI.FieldError.error>
     </form>
 
     <script :type={ColocatedHook} name=".ChatComposer" runtime nonce={@nonce}>
@@ -285,30 +541,82 @@ defmodule SutraUI.Chat do
             this.el.requestSubmit();
           });
 
+          // A picture from the clipboard.
+          this.text.addEventListener('paste', (e) => {
+            const files = [...(e.clipboardData?.files ?? [])];
+            if (!files.length || !this.el.dataset.upload) return;
+            e.preventDefault();
+            this.upload(this.el.dataset.upload, files);
+          });
+
           // Before LiveView hears it, on the way down.
           this.onSubmit = (e) => {
             if (e.target !== this.el) return;
-            if (this.el.dataset.busy === 'true' || this.text.value.trim() === '') {
+            const nothing = this.text.value.trim() === '' && !this.el.querySelector('[data-file]');
+            if (this.offline || this.el.dataset.busy === 'true' || nothing) {
               e.preventDefault();
               e.stopImmediatePropagation();
               return;
             }
-            // LiveView has read the form by then; it keeps the text of a box that has the focus.
-            setTimeout(() => {
-              this.text.value = '';
-              this.fit();
-              this.text.focus();
-              window.dispatchEvent(new CustomEvent('sutra-ui:chat-sent', { detail: { chat: this.el.dataset.chat } }));
-            }, 0);
+            this.sent = false;
           };
           window.addEventListener('submit', this.onSubmit, true);
+
+          // LiveView marks the form until the server has answered. Only then is the box emptied:
+          // a message that was refused is still in it.
+          this.answers = new MutationObserver(() => {
+            const loading = this.el.classList.contains('phx-submit-loading');
+            if (loading) this.sent = true;
+            else if (this.sent) {
+              this.sent = false;
+              requestAnimationFrame(() => this.answered());
+            }
+          });
+          this.answers.observe(this.el, { attributes: true, attributeFilter: ['class'] });
+        },
+
+        answered() {
+          if (this.offline || !this.el.isConnected) return;
+          if (this.el.dataset.error !== 'true') {
+            this.text.value = '';
+            window.dispatchEvent(new CustomEvent('sutra-ui:chat-sent', { detail: { chat: this.el.dataset.chat } }));
+          }
+          this.fit();
+          this.text.focus();
+        },
+
+        // LiveView puts a box without the focus back to what the server wrote; the server never
+        // saw a half-written message.
+        beforeUpdate() {
+          this.draft = { value: this.text.value, server: this.text.defaultValue };
+        },
+
+        updated() {
+          if (this.draft && this.text.defaultValue === this.draft.server) this.text.value = this.draft.value;
+          this.fit();
+        },
+
+        disconnected() {
+          this.offline = true;
+        },
+
+        reconnected() {
+          this.offline = false;
         },
 
         destroyed() {
           window.removeEventListener('submit', this.onSubmit, true);
+          this.answers.disconnect();
         }
       }
     </script>
     """
+  end
+
+  defp file_errors(nil), do: []
+
+  defp file_errors(upload) do
+    all = upload_errors(upload) ++ Enum.flat_map(upload.entries, &upload_errors(upload, &1))
+    all |> Enum.map(&FileUpload.entry_error/1) |> Enum.uniq()
   end
 end
