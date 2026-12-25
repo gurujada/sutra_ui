@@ -2,7 +2,7 @@ defmodule SutraUI do
   @moduledoc """
   Sutra UI - We define the rules, so you don't have to.
 
-  A pure Phoenix LiveView UI component library with **59 components**,
+  A pure Phoenix LiveView UI component library with **63 components**,
   CSS-first theming, and colocated JavaScript hooks. Built for Phoenix 1.8+ and
   Phoenix LiveView 1.2+ with Tailwind CSS v4.
 
@@ -75,6 +75,8 @@ defmodule SutraUI do
   | `SutraUI.InputGroup` | Input with prefix/suffix |
   | `SutraUI.InputOTP` | One-time password inputs (hook) |
   | `SutraUI.FileUpload` | LiveView upload dropzone |
+  | `SutraUI.FormGuard` | First error and unsaved changes, for every form (hook) |
+  | `SutraUI.RowsFor` | Rows of a form to add, remove and reorder (hook) |
   | `SutraUI.FilterBar` | Deprecated, removed in 0.6 |
 
   ### Layout
@@ -105,6 +107,7 @@ defmodule SutraUI do
   | `SutraUI.Skeleton` | Loading placeholders |
   | `SutraUI.Empty` | Empty states |
   | `SutraUI.LoadingState` | Loading indicators |
+  | `SutraUI.Async` | Loading, failed, empty and loaded, for `assign_async` |
 
   ### Overlay
 
@@ -149,12 +152,11 @@ defmodule SutraUI do
   | `SutraUI.DatePicker` | Date, range, time and datetime pickers (hook) |
   | `SutraUI.Timeline` | Chronological event lists |
 
-  ### AI
-
-  Composable primitives for AI-assisted interfaces.
+  ### Chat and AI
 
   | Component | Description |
   |-----------|-------------|
+  | `SutraUI.Chat` | A conversation and the box to write in (hook) |
   | `SutraUI.Response` | Text responses with reveal styles, or streamed Markdown |
   | `SutraUI.Activity` | Safe user-facing agent progress with slot-owned rows |
 
@@ -264,6 +266,10 @@ defmodule SutraUI do
     {SutraUI.ContextMenu, nil},
     {SutraUI.Response, nil},
     {SutraUI.Activity, nil},
+    {SutraUI.Async, nil},
+    {SutraUI.Chat, nil},
+    {SutraUI.FormGuard, nil},
+    {SutraUI.RowsFor, nil},
     {SutraUI.Time, [relative_time: 1, local_time: 1]}
   ]
 

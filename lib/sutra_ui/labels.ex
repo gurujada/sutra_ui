@@ -5,6 +5,8 @@ defmodule SutraUI.Labels do
        close: "Close",
        loading: "Loading",
        loading_message: "Loading...",
+       load_failed: "This did not load.",
+       retry: "Try again",
        search: "Search...",
        no_results: "No results found",
        select_placeholder: "Select...",
@@ -42,8 +44,19 @@ defmodule SutraUI.Labels do
          "January February March April May June July August September October November December",
        calendar_weekdays: "Sun Mon Tue Wed Thu Fri Sat"
      ]},
+    {"Chat",
+     [
+       chat: "Conversation",
+       chat_latest: "Go to the newest message",
+       chat_placeholder: "Write a message",
+       chat_send: "Send",
+       chat_stop: "Stop"
+     ]},
     {"Forms",
      [
+       add_row: "Add",
+       move_row: "Move row %{index} with the arrow keys",
+       remove_row: "Remove row %{index}",
        minimum_value: "Minimum value",
        maximum_value: "Maximum value",
        otp_digit: "Digit %{index} of %{count}",
@@ -57,6 +70,13 @@ defmodule SutraUI.Labels do
        upload_not_accepted_types: "File type not accepted. Allowed: %{types}",
        upload_failed: "Upload failed",
        upload_invalid: "Invalid file"
+     ]},
+    {"Unsaved forms",
+     [
+       unsaved_title: "Leave without saving?",
+       unsaved: "What you typed here is not saved.",
+       unsaved_leave: "Leave",
+       unsaved_stay: "Stay"
      ]},
     {"Toasts and confirmations",
      [

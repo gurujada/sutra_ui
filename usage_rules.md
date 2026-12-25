@@ -242,6 +242,8 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `slider/1` - Range slider (JS hook)
 - `range_slider/1` - Dual-handle range slider (JS hook)
 - `SutraUI.LiveSelect` - LiveComponent async searchable select; render with `<.live_component module={SutraUI.LiveSelect} ... />`
+- `form_guard/1` - Once in the layout. A refused `phx-submit` goes to its first error; a form with `data-unsaved` asks before the person leaves (JS hook)
+- `rows_for/1` - Rows of a form: `inputs_for` with add, remove and reorder; the changeset names `sort_param` and `drop_param` (JS hook)
 - `input_otp/1` - One-time password input (JS hook); takes `field`, `label`, `description`, `errors`
 - `file_upload/1` - LiveView upload dropzone configured with `allow_upload/3`
 
@@ -288,12 +290,14 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 
 ### AI Primitives
 - `response/1` - Text responses with optional reveal styles, or streamed Markdown
+- `chat_log/1`, `chat_message/1`, `chat_composer/1` - A conversation that follows its newest message, and the box to write in (JS hooks)
 - `activity/1` - Safe user-facing progress: rows with a `status` and an optional `time`; `timeline/1` is for past events
 
 ### Layout Helpers
 - `filter_bar/1` - **Deprecated** (removed in 0.6): use a `<.form phx-change>` in a grid
 - `input_group/1` - Input with prefix/suffix
 - `item/1` - Versatile list item
+- `async/1` - The states of an `assign_async` value: loading, failed with `retry`, `:empty`, loaded
 - `loading_state/1` - Loading indicator with message
 
 ### Navigation

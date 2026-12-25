@@ -17,7 +17,7 @@ defmodule SutraUI.MixProject do
 
       # Hex
       description:
-        "Sutra UI - We define the rules, so you don't have to. A Phoenix LiveView component library with 59 components and CSS-first theming.",
+        "Sutra UI - We define the rules, so you don't have to. A Phoenix LiveView component library with 63 components and CSS-first theming.",
       package: package(),
 
       # Docs
@@ -114,6 +114,8 @@ defmodule SutraUI.MixProject do
           SutraUI.RangeSlider,
           SutraUI.LiveSelect,
           SutraUI.InputOTP,
+          SutraUI.FormGuard,
+          SutraUI.RowsFor,
           SutraUI.DatePicker,
           SutraUI.DateRules,
           SutraUI.FileUpload,
@@ -138,6 +140,7 @@ defmodule SutraUI.MixProject do
           SutraUI.Skeleton,
           SutraUI.Empty,
           SutraUI.LoadingState,
+          SutraUI.Async,
           SutraUI.Flash,
           SutraUI.Toast,
           SutraUI.Toast.Group
@@ -176,6 +179,7 @@ defmodule SutraUI.MixProject do
           SutraUI.ThemeSwitcher
         ],
         AI: [
+          SutraUI.Chat,
           SutraUI.Response,
           SutraUI.Activity
         ],

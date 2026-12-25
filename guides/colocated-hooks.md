@@ -56,6 +56,10 @@ Several Sutra UI components use colocated hooks for interactivity:
 | `relative_time` | `.RelativeTime` | Extracted | Shared page timer for relative words (imports `sutra_ui/time`) |
 | `local_time` | `.LocalTime` | Extracted | Viewer-zone hint (imports `sutra_ui/time`) |
 | `toast_group` | `.ToastGroup` | Extracted | Toast timers, exit animation, connection notice (imports `sutra_ui/toast`) |
+| `form_guard` | `.FormGuard` | Extracted | First error after a refused save, unsaved forms (imports `sutra_ui/forms`) |
+| `rows_for` | `.RowsFor` | Extracted | Drag, arrow keys and focus of form rows |
+| `chat_log` | `.Chat` | Runtime | Follows the newest message |
+| `chat_composer` | `.ChatComposer` | Runtime | Enter to send, grows, empties |
 | `confirm_host` | `.ConfirmHost` | Extracted | Catches `data-confirm` before LiveView and phoenix_html (imports `sutra_ui/confirm`) |
 | `theme_switcher` | `.ThemeSwitcher` | Runtime | Theme toggle event dispatch |
 | `tooltip` | `.Tooltip` | Extracted | Tooltip visibility and positioning (imports `sutra_ui/fit`) |
@@ -150,9 +154,9 @@ no nonce.
 
 ### Where the nonce goes
 
-- Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view` and so on.
+- Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `chat_log`, `chat_composer`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view` and so on.
 - `SutraUI.LiveSelect` is a LiveComponent: pass it on the `live_component` call, `<.live_component module={SutraUI.LiveSelect} id="tags" nonce={@csp_nonce} ... />`.
-- Extracted hooks (`dialog`, `select`, `confirm_host`, `toast_group`, `response`, `command_palette`, `hover_card`, the pickers) are bundled into your JavaScript and need no nonce.
+- Extracted hooks (`dialog`, `select`, `confirm_host`, `form_guard`, `rows_for`, `tooltip`, `toast_group`, `response`, `command_palette`, `hover_card`, the pickers) are bundled into your JavaScript and need no nonce.
 
 ### Getting the nonce to LiveViews
 

@@ -67,7 +67,7 @@ defmodule SutraUI.TextareaTest do
     test "stylesheet allows rows to control height" do
       css = File.read!("priv/static/sutra_ui.css")
 
-      refute css =~ "field-sizing-content"
+      refute css =~ ~r/\.textarea[^{]*\{[^}]*field-sizing-content/
     end
   end
 

@@ -29,6 +29,7 @@ test("promptFor reads the message, title, verb and tone", () => {
     message: "This removes the Workbook.",
     title: "Delete it?",
     verb: "Delete",
+    keep: "",
     tone: "danger",
   });
   assert.equal(promptFor(attrsEl({ "data-confirm": "x", "data-confirm-tone": "primary" })).tone, "primary");

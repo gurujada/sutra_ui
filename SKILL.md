@@ -86,19 +86,19 @@ writing HEEx.
 - Forms: `date_picker`, `date_range_picker`, `time_picker`, `datetime_picker` (with
   `SutraUI.DateRules`; datetime needs a `zone`), `input`, `textarea`, `checkbox`, `switch`, `radio_group`, `select` (real
   `<select>` + SutraUI list; `options`, `field`, `multiple`, `searchable`, `native`),
-  `slider`, `range_slider`, `live_select` (LiveComponent), `input_otp`, `file_upload`,
+  `slider`, `range_slider`, `live_select` (LiveComponent), `input_otp`, `rows_for` (`inputs_for` with add, remove, reorder), `file_upload`,
   `input_group`, `label` (`simple_form` and `filter_bar` are deprecated: use `<.form>`)
 - Layout/data: `card`, `header`, `table`, `item`, `separator`, `marquee`,
   `calendar`, `timeline`, `tree_view`, `stepper`, `stepper_wizard`, `drawer`
 - Feedback: `alert`, `flash`, `progress`, `skeleton`, `empty`,
-  `loading_state`, `toast_group` (+ `SutraUI.Toast.send/3`), `toast`
+  `async` (for `assign_async`), `loading_state`, `toast_group` (+ `SutraUI.Toast.send/3`), `toast`
 - Overlays/actions: `dialog`, `popover`, `tooltip`, `hover_card`,
   `dropdown_menu`, `context_menu`, `command`, `command_palette`
 - Navigation: `tabs` (client-only, `patch` URL tabs, `navigate` tab bar), `segmented`, `filter_tabs`, `accordion`, `breadcrumb`, `pagination`,
   `tab_nav`
 - Display: `avatar` (`status` presence), `avatar_group`, `carousel`, `theme_switcher`, `relative_time`,
   `local_time`
-- AI: `response`, `activity`
+- Chat and AI: `chat_log`, `chat_message`, `chat_composer`, `response`, `activity`
 
 ## Minimal Form Shape
 
@@ -129,6 +129,8 @@ end
 - Building a separate date picker component before composing `popover/1`,
   `calendar/1`, and a parent LiveView.
 - Showing all form errors immediately instead of respecting touched input state.
+- Writing a hook to focus the first error, warn about unsaved changes or clear a chat box:
+  `form_guard` (layout, `data-unsaved` on the form) and `chat_composer` do it.
 - Treating `activity/1` as private reasoning output instead of safe progress.
 - Hiding custom content behind rigid attrs when a slot would be simpler.
 - Copying demo-specific layout or marketing copy into reusable app components.

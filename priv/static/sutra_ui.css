@@ -3357,6 +3357,163 @@
     }
 }
 
+/* Async - the states of a value that loads */
+@layer components {
+    .async-failed {
+        @apply flex flex-wrap items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm;
+
+        &:not(:last-child) {
+            @apply mb-4;
+        }
+    }
+    .async-empty {
+        @apply py-10 text-center text-sm text-muted-foreground;
+    }
+    .async[aria-busy="true"] > .async-content {
+        @apply pointer-events-none opacity-60 transition-opacity;
+    }
+}
+
+/* Rows for - rows of a form that people add, remove and reorder */
+@layer components {
+    .rows-for {
+        @apply mb-5 grid gap-2;
+    }
+    .rows-for-list {
+        @apply grid gap-2;
+    }
+    .rows-for-row {
+        @apply relative flex items-center gap-1 rounded-lg border bg-card p-3 text-card-foreground;
+
+        &[data-dragging] {
+            @apply z-10 border-ring shadow-lg;
+        }
+    }
+    .rows-for-fields {
+        @apply grid min-w-0 flex-1 gap-3;
+
+        /* The row has its own space around it. */
+        .fieldset {
+            @apply mb-0!;
+        }
+    }
+    .rows-for-handle,
+    .rows-for-remove {
+        @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
+
+        > svg {
+            @apply size-4;
+        }
+        @media (max-width: 639px) {
+            @apply size-10;
+        }
+    }
+    .rows-for-handle {
+        @apply -ml-1 cursor-grab touch-none active:cursor-grabbing;
+    }
+    .rows-for-remove {
+        @apply -mr-1;
+    }
+    .rows-for-empty {
+        @apply rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground;
+
+        &:not(:only-child) {
+            @apply hidden;
+        }
+    }
+}
+
+/* Chat - a conversation and the box to write in */
+@layer components {
+    .chat {
+        @apply relative flex min-h-0 flex-col;
+    }
+    .chat-scroll {
+        @apply min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
+    }
+    .chat-messages {
+        @apply flex flex-col gap-6 px-1 py-4;
+    }
+    .chat-empty {
+        @apply py-10 text-center text-sm text-muted-foreground;
+
+        &:not(:only-child) {
+            @apply hidden;
+        }
+    }
+    .chat-message {
+        @apply flex gap-3;
+
+        &[data-from="user"] {
+            @apply flex-row-reverse;
+
+            > .chat-body {
+                @apply max-w-[85%] items-end;
+            }
+            .chat-bubble {
+                @apply rounded-2xl rounded-br-md bg-muted px-4 py-2;
+            }
+        }
+    }
+    .chat-avatar {
+        @apply shrink-0;
+    }
+    .chat-body {
+        @apply flex min-w-0 flex-1 flex-col gap-1;
+    }
+    .chat-bubble {
+        @apply max-w-full min-w-0 text-sm leading-relaxed wrap-break-word;
+    }
+    .chat-meta {
+        @apply flex items-baseline gap-2 text-xs text-muted-foreground;
+    }
+    .chat-name {
+        @apply font-medium text-foreground;
+    }
+    .chat-actions {
+        @apply -ml-2 flex items-center gap-0.5;
+    }
+    .chat-latest {
+        @apply absolute bottom-3 left-1/2 inline-flex size-8 -translate-x-1/2 items-center justify-center rounded-full border bg-popover text-popover-foreground shadow-md hover:bg-accent;
+
+        &[hidden] {
+            @apply hidden;
+        }
+        > svg {
+            @apply size-4;
+        }
+        @media (max-width: 639px) {
+            @apply size-10;
+        }
+    }
+    .chat-composer {
+        @apply rounded-2xl border border-input bg-transparent p-2 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30;
+
+        > textarea {
+            @apply block field-sizing-content max-h-48 min-h-9 w-full resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground;
+
+            /* iOS zooms in on text smaller than this. */
+            @media (max-width: 639px) {
+                @apply text-base;
+            }
+        }
+        /* Nothing to send. */
+        &:has(> textarea:placeholder-shown) [data-send] {
+            @apply opacity-50;
+        }
+    }
+    .chat-composer-row {
+        @apply flex items-end justify-between gap-2;
+
+        > button {
+            @apply rounded-full;
+        }
+    }
+    .chat-composer-actions {
+        @apply flex items-center gap-1;
+    }
+}
+
 /* Simple Form - auto-styling for child elements */
 @layer components {
     .form {

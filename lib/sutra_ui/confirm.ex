@@ -225,6 +225,7 @@ defmodule SutraUI.Confirm do
             variant="ghost"
             data-confirm-keep
             data-confirm-cancel
+            data-default-keep={@keep || SutraUI.Labels.get(:confirm_keep)}
             phx-click={Dialog.hide_dialog(@dialog_id)}
           >
             {@keep || SutraUI.Labels.get(:confirm_keep)}

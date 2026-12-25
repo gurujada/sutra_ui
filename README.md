@@ -24,7 +24,7 @@ See the live demo and component examples at [sutraui.gurujada.com](https://sutra
 
 ## Features
 
-- **59 Components** - Buttons, forms, dialogs, tables, calendars, upload fields, AI primitives, and more
+- **63 Components** - Buttons, forms, dialogs, tables, calendars, upload fields, AI primitives, and more
 - **Pure LiveView** - No external JavaScript frameworks
 - **Colocated Hooks** - JS hooks live with their components (Phoenix 1.8+)
 - **CSS Variables** - Override any color in one line
@@ -261,6 +261,8 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 - `label` - Form labels
 - `simple_form` - Deprecated; use `<.form class="form">`
 - `input_group` - Input with prefix/suffix
+- `form_guard` - Once in the layout: a refused save goes to its first error, unsaved forms ask before leaving
+- `rows_for` - Rows of a form to add, remove and reorder (`inputs_for`)
 - `input_otp` - One-time password and PIN input, with a label and errors
 - `file_upload` - LiveView upload dropzone
 - `filter_bar` - Deprecated; use a `<.form>` in a grid
@@ -281,6 +283,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 - `progress` - Progress bar
 - `skeleton` - Loading placeholder
 - `empty` - Empty state
+- `async` - Loading, failed (with a retry), empty and loaded, for `assign_async`
 - `loading_state` - Loading indicator with message
 - `toast_group`, `toast` - Flashes and server toasts in one stack (`SutraUI.Toast.send/3`)
 - `confirm_dialog`, `confirm_host` - Confirmations; styled `data-confirm`
@@ -314,6 +317,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 
 ### AI
 - `response` - Text responses with reveal styles, or streamed Markdown
+- `chat_log`, `chat_message`, `chat_composer` - A conversation and the box to write in
 - `activity` - Safe user-facing agent progress with slot-owned rows
 
 ## For AI Assistants
@@ -375,7 +379,7 @@ MIT License - see [LICENSE](https://github.com/gurujada/sutra_ui/blob/main/LICEN
 - **[Theming Guide](https://hexdocs.pm/sutra_ui/theming.html)** - CSS variables, OKLCH colors, shadcn themes
 - **[Accessibility Guide](https://hexdocs.pm/sutra_ui/accessibility.html)** - ARIA patterns, keyboard navigation
 - **[JavaScript Hooks](https://hexdocs.pm/sutra_ui/colocated-hooks.html)** - Colocated hooks, custom events
-- **[Components Cheatsheet](https://hexdocs.pm/sutra_ui/components.html)** - Quick reference for all 59 components
+- **[Components Cheatsheet](https://hexdocs.pm/sutra_ui/components.html)** - Quick reference for all 63 components
 - **[Forms Cheatsheet](https://hexdocs.pm/sutra_ui/forms.html)** - Form patterns and validation
 
 ## Links

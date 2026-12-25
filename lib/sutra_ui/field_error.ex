@@ -26,8 +26,8 @@ defmodule SutraUI.FieldError do
 
   @doc false
   # The messages of a field people have used, in their language.
-  def messages(%Phoenix.HTML.FormField{} = field) do
-    if Phoenix.Component.used_input?(field),
+  def messages(%Phoenix.HTML.FormField{} = field, used? \\ false) do
+    if used? or Phoenix.Component.used_input?(field),
       do: Enum.map(field.errors, &SutraUI.Input.translate_error/1),
       else: []
   end

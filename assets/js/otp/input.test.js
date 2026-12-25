@@ -10,7 +10,7 @@ function mounted(length = 6, values = "") {
   const slots = Array.from({ length }, (_, i) => ({ value: values[i] || "", focus() { otp.focused = i; }, select() {}, addEventListener() {} }));
   const hidden = { value: "", dispatchEvent() {} };
   const otp = Object.assign(hook(), {
-    el: { dataset: { length: String(length), pattern: "[0-9]", onComplete: "done" }, querySelector: () => hidden, querySelectorAll: () => slots },
+    el: { getAttribute: () => null, dataset: { length: String(length), pattern: "[0-9]", onComplete: "done" }, querySelector: () => hidden, querySelectorAll: () => slots },
     events: [],
     pushEvent(name, payload) { this.events.push([name, payload.value]); },
   });

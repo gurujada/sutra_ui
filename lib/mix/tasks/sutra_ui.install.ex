@@ -97,6 +97,7 @@ defmodule Mix.Tasks.SutraUi.Install do
 
          <.toast_group flash={@flash} live />
          <.confirm_host />
+         <.form_guard />
 
       In the <head> of root.html.heex, for light and dark themes:
 

@@ -1,4 +1,4 @@
-/* sutra_ui confirm source-hash:acf98153276a949c (built by mix assets.build; do not edit) */
+/* sutra_ui confirm source-hash:cdeac4f4a3e7ab98 (built by mix assets.build; do not edit) */
 
 // assets/js/confirm/index.js
 var HOST_SELECTOR = "[data-sutra-confirm-host]";
@@ -8,6 +8,7 @@ function promptFor(el) {
     message: el.getAttribute("data-confirm") || "",
     title: el.getAttribute("data-confirm-title") || "",
     verb: el.getAttribute("data-confirm-verb") || "",
+    keep: el.getAttribute("data-confirm-keep") || "",
     tone: tone === "primary" ? "primary" : "danger"
   };
 }
@@ -25,13 +26,19 @@ var Confirmer = class {
     this.pending = { el, kind };
     this.host.open(promptFor(el));
   }
+  /** Asks a question of the page's own; `yes` runs on the verb. */
+  askThen(prompt, yes, from = null) {
+    this.pending = { el: from, yes };
+    this.host.open(prompt);
+  }
   /** The verb: close the dialog and replay the original action. */
   accept() {
     const pending = this.pending;
     if (!pending) return;
     this.pending = null;
     this.host.close();
-    this.#replay(pending);
+    if (pending.yes) pending.yes();
+    else this.#replay(pending);
   }
   /** Keep, Esc or the backdrop: nothing happens, focus returns. */
   cancel() {
@@ -72,6 +79,8 @@ function domHost(win, getRoot) {
         button.hidden = button.dataset.tone !== prompt.tone;
         button.textContent = prompt.verb || button.dataset.defaultVerb || button.textContent;
       }
+      const keep = part(root, "cancel");
+      if (keep) keep.textContent = prompt.keep || keep.dataset.defaultKeep || keep.textContent;
       root.dataset.tone = prompt.tone;
       const icon = part(root, "icon");
       if (icon) icon.style.display = prompt.tone === "danger" ? "" : "none";
@@ -137,11 +146,18 @@ function installConfirm(doc = document, win = window) {
     const root = findHost(doc);
     if (root && root.contains(event.target)) confirmer.cancel();
   };
+  const onAsk = (event) => {
+    if (!findHost(doc)) return;
+    event.preventDefault();
+    confirmer.askThen(event.detail.prompt, event.detail.yes, doc.activeElement);
+  };
+  win.addEventListener("sutra-ui:ask", onAsk, true);
   win.addEventListener("click", onClick, true);
   win.addEventListener("submit", onSubmit, true);
   win.addEventListener("click", onHostClick, true);
   win.addEventListener("phx:hide-dialog", onHide, true);
   installed = { confirmer, uninstall() {
+    win.removeEventListener("sutra-ui:ask", onAsk, true);
     win.removeEventListener("click", onClick, true);
     win.removeEventListener("submit", onSubmit, true);
     win.removeEventListener("click", onHostClick, true);

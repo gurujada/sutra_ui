@@ -404,6 +404,27 @@ end
 ## Filter Forms
 {: .col-2}
 
+### Rows of a Form
+
+```heex
+<.rows_for :let={line} field={@form[:lines]} label="Lines" add="Add a line">
+  <.input field={line[:item]} label="Item" />
+</.rows_for>
+```
+
+```elixir
+cast_embed(changeset, :lines, sort_param: :lines_sort, drop_param: :lines_drop)
+```
+
+### Unsaved Changes
+
+```heex
+<%!-- once, in the layout --%>
+<.form_guard />
+
+<.form for={@form} id="post" data-unsaved phx-submit="save">...</.form>
+```
+
 ### Filters in a Row
 
 ```heex
