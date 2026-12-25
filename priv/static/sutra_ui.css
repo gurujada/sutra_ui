@@ -848,6 +848,10 @@
         @apply ml-auto;
     }
 
+    /* The highlighted item shows where the focus is. */
+    .context-menu-sub-content [role="menu"] {
+        @apply outline-none;
+    }
     .context-menu-sub-content {
         @apply absolute left-full top-0 z-50 ml-1 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-md;
     }
