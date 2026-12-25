@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Unsaved, firstError, installForms } from "./index.js";
+import { Unsaved, firstError, installForms, onAnswer } from "./index.js";
 
 const form = (attrs = {}) => ({
   tagName: "FORM",
@@ -67,4 +67,26 @@ test("leaving asks through the app's dialog, goes on when told to, and a patch n
   asked.yes();
   assert.deepEqual(went, ["/a"]);
   assert.equal(leave({ href: "/a" }), true, "on its way out it does not ask again");
+});
+
+test("the answer to a submit is heard whether or not the form was marked as sending already", () => {
+  for (const marked of [true, false]) {
+    const classes = new Set(marked ? ["phx-submit-loading"] : []);
+    let changed;
+    const win = {
+      requestAnimationFrame: (f) => f(),
+      MutationObserver: class {
+        constructor(f) { changed = f; }
+        observe() {}
+        disconnect() { changed = () => assert.fail("heard twice"); }
+      },
+    };
+    let answers = 0;
+    onAnswer({ classList: { contains: (name) => classes.has(name) } }, () => answers++, win);
+    if (!marked) { classes.add("phx-submit-loading"); changed(); }
+    assert.equal(answers, 0);
+    classes.clear();
+    changed();
+    assert.equal(answers, 1);
+  }
 });

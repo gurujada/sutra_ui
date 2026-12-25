@@ -23,8 +23,9 @@ export function firstError(form) {
 }
 
 /** Runs `done` once LiveView has answered the submit of `form`. */
-function onAnswer(form, done, win) {
-  let sent = false;
+export function onAnswer(form, done, win) {
+  // LiveView may have marked the form before this runs, whoever listened first.
+  let sent = form.classList.contains("phx-submit-loading");
   const observer = new win.MutationObserver(() => {
     if (form.classList.contains("phx-submit-loading")) sent = true;
     else if (sent) {
@@ -88,7 +89,7 @@ export function installForms(root, doc = document, win = window) {
       },
       win,
     );
-  });
+  }, true);
 
   win.addEventListener("phx:before-navigate", (event) => {
     const { patch, pop, direction, href } = event.detail;

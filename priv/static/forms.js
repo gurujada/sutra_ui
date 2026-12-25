@@ -1,4 +1,4 @@
-/* sutra_ui forms source-hash:1a1390b1fc89fd16 (built by mix assets.build; do not edit) */
+/* sutra_ui forms source-hash:0d73c5ae253a213a (built by mix assets.build; do not edit) */
 
 // assets/js/forms/index.js
 var ERRORS = '[aria-invalid="true"], .field-error, [role="alert"]';
@@ -12,7 +12,7 @@ function firstError(form) {
   return [...field.querySelectorAll(FOCUSABLE)].find(shown) || error;
 }
 function onAnswer(form, done, win) {
-  let sent = false;
+  let sent = form.classList.contains("phx-submit-loading");
   const observer = new win.MutationObserver(() => {
     if (form.classList.contains("phx-submit-loading")) sent = true;
     else if (sent) {
@@ -64,7 +64,7 @@ function installForms(root, doc = document, win = window) {
       },
       win
     );
-  });
+  }, true);
   win.addEventListener("phx:before-navigate", (event) => {
     const { patch, pop, direction, href } = event.detail;
     if (patch || passing) return;
@@ -109,5 +109,6 @@ export {
   FormGuard,
   Unsaved,
   firstError,
-  installForms
+  installForms,
+  onAnswer
 };
