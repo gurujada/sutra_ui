@@ -605,7 +605,10 @@ defmodule SutraUI.MenuItemLinkTest do
   use ExUnit.Case, async: true
   import Phoenix.LiveViewTest
 
-  for {name, module} <- [dropdown_item: SutraUI.DropdownMenu, context_menu_item: SutraUI.ContextMenu] do
+  for {name, module} <- [
+        dropdown_item: SutraUI.DropdownMenu,
+        context_menu_item: SutraUI.ContextMenu
+      ] do
     test "#{name} is a link with a path, and never one when disabled" do
       item = &apply(unquote(module), unquote(name), [&1])
       slot = [%{inner_block: fn _, _ -> "Go" end, __slot__: :inner_block}]
@@ -618,5 +621,4 @@ defmodule SutraUI.MenuItemLinkTest do
       assert html =~ ~s(aria-disabled="true")
     end
   end
-
 end
