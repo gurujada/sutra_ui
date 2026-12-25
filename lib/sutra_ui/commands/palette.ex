@@ -3,8 +3,8 @@ defmodule SutraUI.Commands.Palette do
   The command palette: the app's Cmd+K. One per app, in the layout: a dialog with a search box
   and a list of actions, opened with a shortcut (`mod+k` by default) or a button.
 
-  For a searchable menu inside one page, written in HEEx, use `SutraUI.Command`; its docs
-  compare the two.
+  To pick from a list in one place, use `SutraUI.Command` instead: you write its items in HEEx
+  and it needs no setup.
 
   It is built on the div-based `SutraUI.Dialog` (so it shows in a screen share) with the look
   of `SutraUI.Command`. The server renders the shell and the actions as JSON; the browser

@@ -3,19 +3,14 @@ defmodule SutraUI.Command do
   A command menu: a searchable list you write in HEEx, in the page (`command/1`) or in a dialog
   that a button opens (`command_dialog/1`).
 
-  ## Command menu or command palette?
+  ## Which one?
 
-  | | `command/1`, `command_dialog/1` (this module) | `command_palette/1` (`SutraUI.Commands.Palette`) |
-  |---|---|---|
-  | What it is | A searchable menu: a list with a search box | The app's Cmd+K |
-  | Where it goes | In a page, or in a dialog a button opens | Once, in the layout |
-  | Items | You write them in HEEx, with `phx-click` or links | Data: `SutraUI.Commands.Action`s, from your `SutraUI.Commands` module or a list |
-  | Opens with | A button (`show_command_dialog/2`) | `mod+k`, or a button (`show_palette/2`) |
-  | Search | Filters the items on the page | The same, plus searches on your server |
-  | Also has | | Shortcuts, pages, arguments, confirmation, recent actions |
-
-  To pick one of a few things in one place, use the menu. To reach anything in the app from
-  anywhere, use the palette.
+  | To | Use |
+  |---|---|
+  | Show a form, details or any other content | `SutraUI.Dialog` |
+  | Ask before something that cannot be undone | `SutraUI.Confirm` |
+  | Pick one of many things, in one place | `command_dialog/1` (`SutraUI.Command`): a dialog with a search list already in it |
+  | Go anywhere or do anything, from any page, with Ctrl+K | `command_palette/1` (`SutraUI.Commands.Palette`), once in the layout |
 
   ## Examples
 

@@ -6,6 +6,15 @@ defmodule SutraUI.Dialog do
   compatibility with screen sharing tools like Zoom, Google Meet, etc. The native
   dialog's "top layer" rendering can be invisible during screen shares.
 
+  ## Which one?
+
+  | To | Use |
+  |---|---|
+  | Show a form, details or any other content | `SutraUI.Dialog` |
+  | Ask before something that cannot be undone | `SutraUI.Confirm` |
+  | Pick one of many things, in one place | `command_dialog/1` (`SutraUI.Command`): a dialog with a search list already in it |
+  | Go anywhere or do anything, from any page, with Ctrl+K | `command_palette/1` (`SutraUI.Commands.Palette`), once in the layout |
+
   ## Examples
 
       # Basic confirmation dialog (server-controlled)
