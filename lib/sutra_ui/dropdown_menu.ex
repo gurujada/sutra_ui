@@ -449,6 +449,12 @@ defmodule SutraUI.DropdownMenu do
             return;
           }
 
+          // On to what comes next: the menu does not stay open behind.
+          if (event.key === 'Tab') {
+            this.closePopover(false);
+            return;
+          }
+
           if (this.menuItems.length === 0) return;
 
           let nextIndex = this.activeIndex;

@@ -318,14 +318,18 @@ defmodule SutraUI.Dialog do
               const panel = this.el.querySelector("[role='dialog'], [role='alertdialog']");
               if (panel) {
                 const wanted = this.el.dataset.initialFocus && panel.querySelector(this.el.dataset.initialFocus);
-                const focusable = wanted || panel.querySelector("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+                // Not a field that another control stands for, such as the <select> under a select.
+                const all = panel.querySelectorAll("button, [href], input, select, textarea, [tabindex]");
+                const focusable = wanted || [...all].find((el) =>
+                  el.tabIndex >= 0 && !el.disabled && !el.closest("[aria-hidden='true'], [hidden]") && el.getClientRects().length
+                );
                 if (focusable) focusable.focus();
               }
             });
           };
 
           this.hideHandler = () => {
-            const wasOpen = this.el.classList.contains("is-open");
+            const wasOpen = this.opened || this.el.classList.contains("is-open");
             this.el.classList.remove("is-open");
             this.opened = false;
             this.setInert(false);
@@ -358,6 +362,16 @@ defmodule SutraUI.Dialog do
             }
           };
 
+          // The page behind does not scroll; what scrolls in here still does.
+          this.wheel = (e) => {
+            if (e.ctrlKey) return;
+            for (let n = e.target; n && n !== this.el; n = n.parentElement) {
+              if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+            }
+            e.preventDefault();
+          };
+          this.el.addEventListener('wheel', this.wheel, { passive: false });
+
           this.opened = this.el.dataset.show === "true";
           this.serverShow = this.el.dataset.show;
           this.el.addEventListener("phx:show-dialog", this.showHandler);
@@ -367,9 +381,13 @@ defmodule SutraUI.Dialog do
 
         updated() {
           // A parent re-render resets the class attribute to the server's; an open dialog stays open.
-          // When the server itself changed `show`, the server wins.
-          if (this.el.dataset.show !== this.serverShow) this.opened = this.el.dataset.show === "true";
-          this.serverShow = this.el.dataset.show;
+          // When the server itself changed `show`, the server wins, and the focus goes in or back
+          // as it does when the browser opens and closes it.
+          if (this.el.dataset.show !== this.serverShow) {
+            this.serverShow = this.el.dataset.show;
+            if (this.serverShow === "true" && !this.opened) this.showHandler();
+            if (this.serverShow !== "true" && this.opened) this.hideHandler();
+          }
           if (this.opened) this.el.classList.add("is-open");
           if (this.el.classList.contains("is-open")) this.place();
         },

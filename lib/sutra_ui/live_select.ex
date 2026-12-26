@@ -1225,9 +1225,10 @@ defmodule SutraUI.LiveSelect do
               clearTimeout(this.debounceTimer);
               const text = e.target.value.trim();
 
-              // In single mode, user typing means they want to change selection
-              // Clear the current selection so blur doesn't restore it
+              // In single mode, typing means another one is wanted: the current one is let go
+              // (until one leaves without a choice: then it comes back).
               if (this.mode() === 'single' && this.selection.length > 0) {
+                this.dropped = this.selection;
                 this.selection = [];
                 this.pushEventTo(this.el, 'typing', {});
                 this.syncHiddenInputs();
@@ -1262,11 +1263,22 @@ defmodule SutraUI.LiveSelect do
               clearTimeout(this.blurTimer);
               this.blurTimer = setTimeout(() => {
                 this.closeDropdown();
-                // Restore input value in single mode
-                if (this.mode() === 'single' && this.selection.length > 0) {
-                  this.input.value = this.selection[0].label;
-                }
+                if (this.mode() === 'single') this.leave();
               }, 150);
+            };
+
+            // The text of a single select is always the choice that is posted. Left with other
+            // text in it, the choice from before is back; left empty, there is none.
+            this.leave = () => {
+              const text = this.input.value.trim();
+              if (this.selection.length === 0 && text !== '' && this.dropped) {
+                this.selection = this.dropped;
+                this.pushEventTo(this.el, 'recover', { selection: this.selection });
+                this.syncHiddenInputs();
+                this.dispatchFormChange();
+              }
+              this.dropped = null;
+              this.input.value = this.selection[0]?.label ?? '';
             };
 
             // Keyboard events
@@ -1323,6 +1335,7 @@ defmodule SutraUI.LiveSelect do
                     this.pushEventTo(this.el, 'select', { text: inputText });
                   } else if (this.activeIndex >= 0 && this.dropdownOpen) {
                     // Otherwise select from dropdown if open and has active option
+                    this.stayAt = this.activeIndex;
                     this.pushEventTo(this.el, 'select', { index: this.activeIndex });
                   }
                   return false; // Extra protection against form submit
@@ -1389,6 +1402,7 @@ defmodule SutraUI.LiveSelect do
               if (id !== this.el.id) return;
 
               this.selection = selection;
+              this.dropped = null;
               this.pendingSearch = false; // Selection done
               this.syncHiddenInputs();
 
@@ -1403,7 +1417,10 @@ defmodule SutraUI.LiveSelect do
                 this.input.value = '';
               }
 
-              this.activeIndex = -1;
+              // The list stays open for another one: go on from the one just taken.
+              const stay = mode === 'quick_tags' && this.stayAt < this.getOptions().length;
+              this.activeIndex = stay ? this.stayAt : -1;
+              this.stayAt = undefined;
               this.updateActiveOption();
               this.dispatchFormChange();
             });
@@ -1431,8 +1448,8 @@ defmodule SutraUI.LiveSelect do
             this.dropdown = this.el.querySelector('[data-dropdown]');
             this.input = this.el.querySelector('[data-input]');
             
-            // Reset active index on update
-            this.activeIndex = -1;
+            // Other options may have come: start again, unless one was just taken from these
+            if (this.mode() !== 'quick_tags' || this.activeIndex >= this.getOptions().length || this.pendingSearch) this.activeIndex = -1;
             this.updateActiveOption();
 
             // Open dropdown if we have options and either input is focused or we have a pending search

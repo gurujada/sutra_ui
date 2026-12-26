@@ -1539,7 +1539,10 @@
         }
 
         .dialog-backdrop {
-            @apply fixed inset-0 bg-black/50 opacity-0 transition-opacity duration-200;
+            @apply fixed inset-0 touch-none bg-black/50 opacity-0 transition-opacity duration-200;
+        }
+        section {
+            @apply overscroll-contain;
         }
 
         /* A question that interrupts reads from one left edge, title to buttons. */
@@ -2358,7 +2361,7 @@
                and finger-sized rows. */
             @media (max-width: 639px) {
                 &[data-state="open"] .select-backdrop {
-                    @apply fixed inset-0 z-50 block bg-black/40;
+                    @apply fixed inset-0 z-50 block touch-none bg-black/40;
                 }
                 .select-popover {
                     @apply fixed inset-x-0 bottom-0 top-auto! z-50 m-0! w-auto max-w-none! rounded-t-2xl rounded-b-none border-x-0 border-b-0 p-2;
@@ -3948,7 +3951,7 @@
         --drawer-height: 16rem;
 
         & > .drawer-backdrop {
-            @apply pointer-events-none fixed inset-0 z-50 bg-black/50 opacity-0 transition-opacity duration-200;
+            @apply pointer-events-none fixed inset-0 z-50 touch-none bg-black/50 opacity-0 transition-opacity duration-200;
         }
         &[aria-hidden="false"] > .drawer-backdrop {
             @apply pointer-events-auto opacity-100;

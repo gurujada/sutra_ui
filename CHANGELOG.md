@@ -67,6 +67,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **dialog, drawer, command palette**: the page behind no longer scrolls with the wheel or a finger on the backdrop, and the first focus goes to something one can see, not to the hidden field under a select or a date picker
+- **calendar**: with an `id`, the arrow keys, Home, End, PageUp and PageDown move between the days and months
+- **live_select**: left with text that is no choice, a single select goes back to the choice it had; it used to post nothing and show the text. After a pick with `quick_tags` the arrows go on from there
 - **drawer**: redrawn to match the other components: a close button, a title from `label`, quiet group names, aligned icons, and the colours of the theme. `--sidebar-*` now follow `--popover`, `--accent` and `--border` unless you set them
 - **timeline**: redrawn. The marker, the title and the time stand on one line, with the time at its end, no longer above the title; an icon or an avatar can be the marker, and `current` on an item fills it
 - **range_slider**: a handle stays where it is let go: an answer to an earlier place no longer pulls it back, and it stands exactly on its step. Marks are only where a handle can stand, a press on a mark or beside the track brings the nearest handle, two handles in one place can be parted again, and `format` holds for the marks and while dragging. `on_slide` is sent while the handle moves, at most once in `debounce` ms
@@ -125,6 +128,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **input_otp**: an update of the page emptied the posted code while the digits still showed; a code the server takes away now leaves every slot, and the focus goes to the first
+- **dialog, drawer**: opened by the server (`show`, `open`), the focus stayed on the page behind; it goes in, and back when it closes
+- **tabs**: with URL tabs, the browser's Back changed the address and not the tab
+- **tree_view**: closing a folder over the item one was on took the whole tree out of reach of Tab
+- **carousel**: two quick presses on an arrow moved one slide
+- **dropdown_menu, context_menu**: Tab left the menu open behind
 - **live_select**: a search without a match said nothing (it says "No results found"); typing in a field that has a choice went on after its last letter instead of replacing it
 - **date_picker, popover**: with little room above and below, the card was cut to a scrolling strip; it is shown whole
 - **select**: the open field had a thick double ring

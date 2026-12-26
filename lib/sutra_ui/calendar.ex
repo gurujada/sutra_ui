@@ -75,7 +75,8 @@ defmodule SutraUI.Calendar do
   ## Accessibility
 
   - Uses `role="grid"` with `role="row"` and `role="gridcell"` for the calendar grid.
-  - Each day is a `<button>` — natively keyboard-focusable and operable.
+  - With an `id` and a `select_event`, one day is on the way of Tab, the arrow keys, Home and End
+    move between the days and into the next month, and PageUp and PageDown change the month.
   - `aria-selected` marks the selected date.
   - `aria-current="date"` marks today.
   - Disabled dates use the native `disabled` attribute.
@@ -83,6 +84,8 @@ defmodule SutraUI.Calendar do
   """
 
   use Phoenix.Component
+
+  alias Phoenix.LiveView.ColocatedHook
 
   attr(:year, :integer,
     default: nil,
@@ -122,8 +125,9 @@ defmodule SutraUI.Calendar do
   )
 
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
-  attr(:id, :string, default: nil, doc: "DOM id for the calendar root")
+  attr(:id, :string, default: nil, doc: "With it, the arrow keys move between the days")
   attr(:rest, :global, include: ~w(aria-label), doc: "Additional HTML attributes")
+  attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
   def calendar(assigns) do
     today = Date.utc_today()
@@ -166,6 +170,7 @@ defmodule SutraUI.Calendar do
     <div
       id={@id}
       class={["calendar", @class]}
+      phx-hook={@id && @select_event && "SutraUI.Calendar.Calendar"}
       {@rest}
     >
       <div class="calendar-header">
@@ -263,6 +268,91 @@ defmodule SutraUI.Calendar do
         </div>
       </div>
     </div>
+
+    <script :type={ColocatedHook} name=".Calendar" runtime nonce={@nonce}>
+      {
+        mounted() {
+          this.el.addEventListener('keydown', (e) => this.key(e));
+          this.el.addEventListener('focusin', (e) => {
+            if (e.target.matches('.calendar-day')) this.rove(e.target);
+          });
+          this.rove();
+        },
+
+        // After a change of month: on to the day the arrows were going to.
+        updated() {
+          const day = this.goingTo && this.day(this.goingTo);
+          const from = this.goingTo;
+          this.goingTo = null;
+          this.rove(day);
+          if (day) day.focus();
+          else if (from) this.go(from, this.by);
+        },
+
+        days() {
+          return [...this.el.querySelectorAll('.calendar-day:not([disabled])')];
+        },
+
+        day(date) {
+          return this.days().find((d) => d.getAttribute('phx-value-date') === date);
+        },
+
+        // One day of the grid is on the way of Tab: the last one, the chosen one, today or the first.
+        rove(day) {
+          const days = this.days();
+          const at = day || this.day(this.last) ||
+            days.find((d) => d.dataset.selected) || days.find((d) => d.dataset.today) || days[0];
+          this.last = at?.getAttribute('phx-value-date');
+          days.forEach((d) => { d.tabIndex = d === at ? 0 : -1; });
+        },
+
+        key(e) {
+          const day = e.target.closest?.('.calendar-day');
+          if (!day) return;
+          const date = day.getAttribute('phx-value-date');
+          const column = [...day.closest('.calendar-week').querySelectorAll('.calendar-day')].indexOf(day);
+          const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -column, End: 6 - column }[e.key];
+          if (by !== undefined) {
+            e.preventDefault();
+            if (by !== 0) this.go(date, by);
+          } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+            e.preventDefault();
+            const to = e.key === 'PageUp' ? -1 : 1;
+            const [year, month, d] = date.split('-').map(Number);
+            const last = new Date(Date.UTC(year, month - 1 + to + 1, 0)).getUTCDate();
+            this.turn(this.iso(Date.UTC(year, month - 1 + to, Math.min(d, last))), to);
+          }
+        },
+
+        iso(time) {
+          return new Date(time).toISOString().slice(0, 10);
+        },
+
+        // Over days that cannot be chosen, and into the next month when this one ends.
+        go(date, by) {
+          const shown = [...this.el.querySelectorAll('.calendar-day:not([data-outside])')];
+          let time = Date.parse(date);
+          for (;;) {
+            time += by * 864e5;
+            const to = this.iso(time);
+            const day = shown.find((d) => d.getAttribute('phx-value-date') === to);
+            if (!day) {
+              if (Math.abs(by) < 7 && Math.abs(by) > 1) return;
+              return this.turn(to, by);
+            }
+            if (!day.disabled) return day.focus();
+          }
+        },
+
+        turn(date, by) {
+          const button = this.el.querySelectorAll('.calendar-nav-btn')[by < 0 ? 0 : 1];
+          if (!button || button.disabled) return;
+          this.goingTo = date;
+          this.by = Math.abs(by) === 7 ? by : Math.sign(by);
+          button.click();
+        }
+      }
+    </script>
     """
   end
 

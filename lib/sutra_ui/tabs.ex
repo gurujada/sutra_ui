@@ -355,6 +355,7 @@ defmodule SutraUI.Tabs do
     <script :type={ColocatedHook} name=".Tabs" runtime nonce={@nonce}>
       {
         mounted() {
+          this.server = this.el.dataset.defaultValue;
           this.keydownHandler = (e) => this.handleKeydown(e);
           this.el.addEventListener('keydown', this.keydownHandler);
         },
@@ -384,6 +385,14 @@ defmodule SutraUI.Tabs do
         },
 
         updated() {
+          // A tab that was clicked keeps its marks through patches. When the server goes to
+          // another one, as after the browser's Back, that tab is switched to as a click would.
+          const value = this.el.dataset.defaultValue;
+          if (value !== this.server) {
+            this.server = value;
+            const tab = [...this.el.querySelectorAll(':scope > .tabs-list > [role="tab"]')].find((t) => t.dataset.value === value);
+            if (tab) this.js().exec(tab.getAttribute('phx-click'));
+          }
           (this.typed || []).forEach(({ field, value, checked, defaultValue, defaultChecked }) => {
             if (!field.isConnected) return;
             if (field.defaultValue === defaultValue && field.value !== value) field.value = value;

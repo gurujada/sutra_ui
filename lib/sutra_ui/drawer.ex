@@ -226,7 +226,7 @@ defmodule SutraUI.Drawer do
           // The server's `open` counts when it changes; otherwise a patch leaves the state alone.
           if (this.el.dataset.initialOpen !== this.serverOpen) {
             this.serverOpen = this.el.dataset.initialOpen;
-            this.open = this.serverOpen === 'true';
+            this.setState(this.serverOpen === 'true');
           }
           this.updateState();
           this.updateCurrentPageLinks();
@@ -271,6 +271,16 @@ defmodule SutraUI.Drawer do
           window.addEventListener('popstate', this.updateCurrentPageLinksHandler);
           window.addEventListener('phx:navigate', this.updateCurrentPageLinksHandler);
           window.addEventListener('sutra-ui:locationchange', this.updateCurrentPageLinksHandler);
+
+          // The page behind does not scroll; what scrolls in here still does.
+          this.wheel = (e) => {
+            if (e.ctrlKey) return;
+            for (let n = e.target; n && n !== this.el; n = n.parentElement) {
+              if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+            }
+            e.preventDefault();
+          };
+          this.el.addEventListener('wheel', this.wheel, { passive: false });
 
           // Listen for programmatic control events
           document.addEventListener('sutra-ui:drawer', this.drawerEventHandler);

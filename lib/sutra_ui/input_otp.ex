@@ -176,6 +176,7 @@ defmodule SutraUI.InputOTP do
       data-pattern={@pattern}
       data-length={@length}
       data-on-complete={@on_complete}
+      data-value={@value}
       data-invalid={@invalid && "true"}
       phx-hook=".InputOTP"
       {@rest}
@@ -237,6 +238,9 @@ defmodule SutraUI.InputOTP do
           this.onComplete = this.el.dataset.onComplete;
           this.length = Number(this.el.dataset.length || this.slots.length);
           this.lastCompleteValue = null;
+          this.code = this.hidden.value;
+          this.served = this.el.dataset.value ?? '';
+          this.sent = new Set();
           this.slotHandlers = [];
 
           this.slots.forEach((slot, index) => {
@@ -259,6 +263,24 @@ defmodule SutraUI.InputOTP do
             slot.removeEventListener('paste', handlers.paste);
           });
           this.slotHandlers = [];
+        },
+
+        // A patch empties the posted field, which nobody types in, while the slots keep their
+        // digits: put it back. A value of the server's own (a wrong code taken away) is another
+        // thing: it shows in every slot. An echo of what was typed a moment ago is not.
+        updated() {
+          const value = this.el.dataset.value ?? '';
+          if (value === this.code) this.sent.clear();
+          if (value !== this.served && value !== this.code && !this.sent.has(value)) {
+            const inside = this.slots.includes(document.activeElement);
+            this.code = value;
+            this.sent.clear();
+            this.lastCompleteValue = null;
+            this.slots.forEach((slot, i) => { slot.value = value[i] ?? ''; });
+            if (inside) this.slots[Math.min(value.length, this.slots.length - 1)]?.focus();
+          }
+          this.served = value;
+          this.hidden.value = this.code;
         },
 
         handleInput(event, index) {
@@ -305,7 +327,9 @@ defmodule SutraUI.InputOTP do
         },
 
         syncHidden() {
-          this.hidden.value = this.slots.map((s) => s.value).join('');
+          this.sent.add(this.code);
+          this.code = this.slots.map((s) => s.value).join('');
+          this.hidden.value = this.code;
           this.hidden.dispatchEvent(new Event('input', { bubbles: true }));
           this.hidden.dispatchEvent(new Event('change', { bubbles: true }));
         },

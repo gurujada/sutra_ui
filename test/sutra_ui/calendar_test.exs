@@ -201,4 +201,15 @@ defmodule SutraUI.CalendarTest do
     assert render.(7) == render.(0)
     refute render.(7) == render.(1)
   end
+
+  test "the arrow keys need an id and days that can be chosen" do
+    assigns = %{}
+    hook = ~s(phx-hook="SutraUI.Calendar.Calendar")
+
+    assert rendered_to_string(~H|<SutraUI.Calendar.calendar id="c" select_event="pick" />|) =~
+             hook
+
+    refute rendered_to_string(~H|<SutraUI.Calendar.calendar id="c" />|) =~ hook
+    refute rendered_to_string(~H|<SutraUI.Calendar.calendar select_event="pick" />|) =~ hook
+  end
 end

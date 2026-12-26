@@ -273,6 +273,8 @@ defmodule SutraUI.ContextMenu do
         },
 
         handleMenuKey(e) {
+          // On to what comes after the trigger; the menu does not stay open behind.
+          if (e.key === 'Tab') { this.close(); return; }
           const items = this.items();
           if (!items.length) return;
 
@@ -380,7 +382,9 @@ defmodule SutraUI.ContextMenu do
 
           let activeIdx = subItems.findIndex(i => i.classList.contains('active'));
 
-          if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+          if (e.key === 'Tab') {
+            this.close();
+          } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
             this.closeSubmenuEl(sub);

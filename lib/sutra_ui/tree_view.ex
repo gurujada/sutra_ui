@@ -118,6 +118,11 @@ defmodule SutraUI.TreeView do
       {
         mounted() {
           this.initTree();
+          // Tab comes back to where one was, however one got there.
+          this.el.addEventListener('focusin', (e) => {
+            const item = e.target.closest('.tree-item');
+            if (item && this.items?.includes(item)) this.rove(item);
+          });
         },
 
         updated() {
@@ -172,19 +177,9 @@ defmodule SutraUI.TreeView do
             });
           }
 
-          // Find initially selected item for roving tabindex
           const selected = this.el.querySelector('.tree-item[aria-selected="true"]');
-          this.focusableItem = selected || this.items[0];
-
-          // Set up roving tabindex
-          this.items.forEach(item => {
-            const trigger = item.querySelector(':scope > .tree-item-trigger, :scope > summary > .tree-item-trigger, :scope > [data-tree-trigger]');
-            if (item === this.focusableItem) {
-              if (trigger) trigger.setAttribute('tabindex', '0');
-            } else {
-              if (trigger) trigger.setAttribute('tabindex', '-1');
-            }
-          });
+          const last = this.items.includes(this.focusableItem) ? this.focusableItem : null;
+          this.rove(last || (this.items.includes(selected) ? selected : this.items[0]));
 
           // Attach keydown to each trigger
           this.items.forEach(item => {
@@ -199,6 +194,7 @@ defmodule SutraUI.TreeView do
               item._treeToggleBound = true;
               item._treeToggleHandler = () => {
                 item.setAttribute('aria-expanded', item.open ? 'true' : 'false');
+                this.rove(this.focusableItem);
               };
               item.addEventListener('toggle', item._treeToggleHandler);
             }
@@ -223,13 +219,20 @@ defmodule SutraUI.TreeView do
         setFocus(item) {
           const trigger = this.getTrigger(item);
           if (!trigger) return;
-          this.items.forEach(i => {
-            const t = this.getTrigger(i);
-            if (t) t.setAttribute('tabindex', '-1');
-          });
-          trigger.setAttribute('tabindex', '0');
+          this.rove(item);
           trigger.focus();
+        },
+
+        // The one item Tab stops at: never one inside a closed branch, which would leave the
+        // whole tree out of reach.
+        rove(item) {
+          for (let up = item?.parentElement; up && up !== this.el; up = up.parentElement) {
+            if (up.tagName === 'DETAILS' && !up.open && this.items.includes(up)) item = up;
+          }
           this.focusableItem = item;
+          this.items.forEach((other) => {
+            this.getTrigger(other)?.setAttribute('tabindex', other === item ? '0' : '-1');
+          });
         },
 
         handleKeydown(e, item) {

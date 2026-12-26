@@ -209,6 +209,9 @@ defmodule SutraUI.Carousel do
           this.scrollHandler = () => {
             cancelAnimationFrame(this.frame);
             this.frame = requestAnimationFrame(() => this.sync());
+            // On its way to a slide until the scrolling stops.
+            clearTimeout(this.settle);
+            this.settle = setTimeout(() => { this.goingTo = null; }, 150);
           };
           this.viewport.addEventListener('scroll', this.scrollHandler, { passive: true });
           this.resizeObserver = new ResizeObserver(this.scrollHandler);
@@ -248,6 +251,7 @@ defmodule SutraUI.Carousel do
         
         destroyed() {
           cancelAnimationFrame(this.frame);
+          clearTimeout(this.settle);
           this.resizeObserver?.disconnect();
           this.viewport?.removeEventListener('scroll', this.scrollHandler);
           this.indicatorHandlers?.forEach(({ indicator, handler }) => {
@@ -287,27 +291,25 @@ defmodule SutraUI.Carousel do
         scrollToItem(index) {
           const item = this.items[index];
           if (!item) return;
+          this.goingTo = index;
           // Not scrollIntoView, which would move the page too.
           const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           this.viewport.scrollTo({ left: this.left(item), behavior: calm ? 'auto' : 'smooth' });
         },
 
+        // From the slide it is going to, so two quick presses are two slides.
         prev() {
-          if (this.currentIndex > 0) {
-            this.scrollToItem(this.currentIndex - 1);
-          } else if (this.loop) {
-            this.scrollToItem(this.items.length - 1);
-          }
+          const from = this.goingTo ?? this.currentIndex;
+          if (from > 0) this.scrollToItem(from - 1);
+          else if (this.loop) this.scrollToItem(this.items.length - 1);
         },
-        
+
         next() {
-          if (!this.atEnd) {
-            this.scrollToItem(this.currentIndex + 1);
-          } else if (this.loop) {
-            this.scrollToItem(0);
-          }
+          const from = this.goingTo ?? this.currentIndex;
+          if (!this.atEnd && from < this.items.length - 1) this.scrollToItem(from + 1);
+          else if (this.loop) this.scrollToItem(0);
         },
-        
+
         handleKeydown(e) {
           switch(e.key) {
             case 'ArrowLeft':
