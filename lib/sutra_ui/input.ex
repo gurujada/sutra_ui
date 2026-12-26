@@ -283,6 +283,11 @@ defmodule SutraUI.Input do
 
   attr(:locale, :string, default: nil, doc: "Date and time inputs: the picker's locale")
 
+  attr(:presets, :any,
+    default: [],
+    doc: "Date inputs: quick choices over the calendar, as in `SutraUI.DatePicker`"
+  )
+
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:rest, :global,
@@ -419,6 +424,7 @@ defmodule SutraUI.Input do
       errors={@errors}
       rules={@picker_rules}
       locale={@locale}
+      presets={@presets}
       disabled={@rest[:disabled] == true}
       class={@class}
       {@picker_rest}
@@ -448,6 +454,7 @@ defmodule SutraUI.Input do
       zone={@zone}
       rules={@picker_rules}
       locale={@locale}
+      presets={@presets}
       step={picker_step(@rest)}
       disabled={@rest[:disabled] == true}
       class={@class}

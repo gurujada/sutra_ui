@@ -13,8 +13,9 @@ defmodule SutraUI.Chat do
         {:noreply, stream_insert(socket, :messages, Chat.create_message!(text))}
       end
 
-  Give it a height (`class="h-96"`, or `flex-1 min-h-0` in a flex column): the messages scroll
-  inside it.
+  Put the two in a column with a height, such as a side panel or `<div class="flex h-96 flex-col">`:
+  the messages take the room there is and scroll inside it. What is in it follows the width of the
+  chat, not of the screen.
 
   ## What it does for you
 
@@ -52,6 +53,15 @@ defmodule SutraUI.Chat do
   Consume them in the `send` event. `phx-change` is needed for LiveView to see the files, and the
   cross on each one pushes `cancel-upload` with its `ref`.
 
+  ## Answering and editing
+
+  `:quote` in a message shows what it answers, and `:context` in the composer what is being
+  answered or edited. `value` puts the text to edit in the box.
+
+      <.chat_composer id="composer" phx-submit="send" value={@editing && @editing.text}>
+        <:context :if={@editing} on_close="stop-editing">Editing your message</:context>
+      </.chat_composer>
+
   For an answer as it is written use `SutraUI.Response`, and `SutraUI.Activity` for the steps
   on the way to it.
   """
@@ -78,7 +88,12 @@ defmodule SutraUI.Chat do
   )
 
   attr(:target, :any, default: nil, doc: "`phx-target` of `on_older`")
-  attr(:class, :any, default: nil, doc: "Give it a height, such as `h-96`")
+
+  attr(:class, :any,
+    default: nil,
+    doc: "A height of its own, such as `h-96`, where the parent has none"
+  )
+
   attr(:rest, :global)
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
@@ -206,7 +221,7 @@ defmodule SutraUI.Chat do
         },
 
         copy(button) {
-          const text = button.closest('.chat-message').querySelector('.chat-bubble').innerText.trim();
+          const text = button.dataset.copy || button.closest('.chat-message').querySelector('.chat-bubble').innerText.trim();
           navigator.clipboard?.writeText(text).then(() => {
             this.js().setAttribute(button, 'data-copied', 'true');
             clearTimeout(this.copied);
@@ -267,15 +282,23 @@ defmodule SutraUI.Chat do
   )
 
   attr(:target, :any, default: nil, doc: "`phx-target` of `on_retry`")
-  attr(:copy, :boolean, default: false, doc: "A button that copies the text (in a `chat_log/1`)")
+
+  attr(:copy, :any,
+    default: false,
+    doc:
+      "A button that copies the message (in a `chat_log/1`): `true` what is seen, or the text to copy, such as the Markdown it was written in"
+  )
+
   attr(:class, :any, default: nil)
   attr(:rest, :global)
 
   slot(:inner_block, required: true)
   slot(:avatar)
+  slot(:quote, doc: "The message this one answers, in a line or two above it")
 
   slot(:actions,
-    doc: "Under the message, such as try again; seen on hover, and always on the last"
+    doc:
+      "What can be done with the message, such as try again or answer: under a model's answer, and over anyone else's when it is pointed at"
   )
 
   def chat_message(assigns) do
@@ -294,7 +317,10 @@ defmodule SutraUI.Chat do
           <span :if={@name} class="chat-name">{@name}</span>
           <span :if={@time}>{@time}</span>
         </p>
-        <div class="chat-bubble">{render_slot(@inner_block)}</div>
+        <div class="chat-bubble">
+          <div :if={@quote != []} class="chat-quote">{render_slot(@quote)}</div>
+          {render_slot(@inner_block)}
+        </div>
         <span :if={to_string(@state) == "sending"} class="sr-only">{Labels.get(:chat_sending)}</span>
         <p :if={to_string(@state) == "failed"} class="chat-failed">
           {Labels.get(:chat_not_sent)}
@@ -307,7 +333,12 @@ defmodule SutraUI.Chat do
           >{Labels.get(:retry)}</button>
         </p>
         <div :if={@actions != [] or @copy} class="chat-actions">
-          <button :if={@copy} type="button" class="chat-copy" data-copy>
+          <button
+            :if={@copy}
+            type="button"
+            class="chat-copy"
+            data-copy={if is_binary(@copy), do: @copy, else: ""}
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
@@ -398,6 +429,11 @@ defmodule SutraUI.Chat do
 
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
+  slot :context,
+    doc: "Above the text: what is being answered or edited, or the page the question is about" do
+    attr(:on_close, :string, doc: "Event of the cross that takes it away")
+  end
+
   slot(:actions, doc: "At the start of the row under the text, such as an attach button")
 
   def chat_composer(assigns) do
@@ -420,6 +456,27 @@ defmodule SutraUI.Chat do
       phx-drop-target={@upload && @upload.ref}
       {@rest}
     >
+      <div :for={context <- @context} class="chat-context" data-context>
+        <div>{render_slot(context)}</div>
+        <button
+          :if={context[:on_close]}
+          type="button"
+          phx-click={context[:on_close]}
+          phx-target={@rest[:"phx-target"]}
+          aria-label={Labels.get(:cancel)}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          ><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+        </button>
+      </div>
       <ul :if={@upload && @upload.entries != []} class="chat-files">
         <li :for={entry <- @upload.entries} class="chat-file" data-file>
           <.live_img_preview :if={FileUpload.image_entry?(entry)} entry={entry} alt="" />
@@ -529,6 +586,7 @@ defmodule SutraUI.Chat do
         mounted() {
           this.text = this.el.querySelector('textarea');
           this.value = this.el.dataset.value;
+          this.context = this.el.querySelector('[data-context]')?.textContent;
           const grows = CSS.supports('field-sizing', 'content');
           this.fit = () => {
             if (grows) return;
@@ -597,6 +655,10 @@ defmodule SutraUI.Chat do
             this.value = this.el.dataset.value;
             this.text.value = this.value ?? '';
           }
+          // Answer and Edit are pressed to write: go to the box.
+          const context = this.el.querySelector('[data-context]')?.textContent;
+          if (context !== this.context && context) this.text.focus();
+          this.context = context;
           this.fit();
         },
 

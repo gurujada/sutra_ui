@@ -106,6 +106,33 @@ defmodule SutraUI.FormsAndChatTest do
   end
 
   describe "chat" do
+    test "what a message answers, and the text its copy button takes" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(
+          ~H|<.chat_message id="m" copy="**Hi**"><:quote>Before</:quote>Hi</.chat_message>|
+        )
+
+      assert html =~ ~r/class="chat-quote">\s*Before/
+      assert html =~ ~s(data-copy="**Hi**")
+    end
+
+    test "what is being answered or edited stands over the box, with a cross" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <.chat_composer id="w" phx-submit="send" value="Old">
+          <:context on_close="stop-editing">Editing</:context>
+        </.chat_composer>
+        """)
+
+      assert html =~ "Editing"
+      assert html =~ ~s(phx-click="stop-editing")
+      assert html =~ ~s(data-value="Old")
+    end
+
     test "a message can be on its way, refused, copied and joined to the one before" do
       assigns = %{}
 

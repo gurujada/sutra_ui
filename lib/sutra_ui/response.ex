@@ -35,6 +35,30 @@ defmodule SutraUI.Response do
   Markdown always renders by chunk so partial Markdown can stay valid and
   sanitized.
 
+  ## Markdown
+
+  What models write: headings, lists, checklists, tables, strikethrough, links, code, GitHub's
+  alerts (`> [!NOTE]`) and formulas. Raw HTML in it is dropped. Each code block names its language
+  and has a copy button.
+
+  **Formulas** are LaTeX between `$` or `\\(`, or `$$` or `\\[` for a line of their own, or in a
+  `math` code block. [KaTeX](https://katex.org) draws them; it is not part of the library. Give it
+  to the page once, in `app.js`:
+
+      import katex from "katex"
+      import {useMath} from "sutra_ui/markdown"
+      useMath(katex)
+
+  `useMath(() => import("katex"))` fetches it when the first formula appears. Its fonts and
+  stylesheet are not needed: the browser draws the MathML. Without KaTeX the source of a formula
+  shows.
+
+  **Colours in code** come from MDEx, which has to be compiled with a highlighter: see
+  [its guide](https://hexdocs.pm/mdex/syntax_highlight.html). Options for every response of the
+  app go in the config, and `mdex_options` adds to them:
+
+      config :sutra_ui, mdex_options: [syntax_highlight: [engine: :lumis]]
+
   ## Accessibility
 
   - When `streaming` is true, the root sets `aria-live="polite"` unless you
@@ -48,6 +72,25 @@ defmodule SutraUI.Response do
   alias Phoenix.LiveView.ColocatedHook
 
   @animated_reveals ~w(character word line)
+
+  @extensions [
+    table: true,
+    strikethrough: true,
+    tasklist: true,
+    autolink: true,
+    alerts: true,
+    math_dollars: true,
+    math_latex: true
+  ]
+
+  @math_mark ~r/\x{E000}([di])([\w=-]*)\x{E001}/u
+
+  # The boxes of a checklist are the only inputs let through: raw HTML never gets this far.
+  @sanitize Keyword.merge(MDEx.Document.default_sanitize_options(),
+              add_tags: ["input"],
+              add_tag_attributes: %{"input" => ["checked", "disabled"]},
+              add_tag_attribute_values: %{"input" => %{"type" => ["checkbox"]}}
+            )
 
   attr(:id, :string,
     default: nil,
@@ -127,6 +170,8 @@ defmodule SutraUI.Response do
     </div>
 
     <script :type={ColocatedHook} name=".Response">
+      // Formulas and copy buttons are not tied to this hook, or to an id: loading it is enough.
+      import "sutra_ui/markdown"
       export default {
         mounted() {
           this.visibleText = "";
@@ -246,26 +291,99 @@ defmodule SutraUI.Response do
   defp response_hook(_assigns), do: nil
 
   defp markdown_html(%{format: "markdown", value: value} = assigns) when is_binary(value) do
+    given =
+      Keyword.merge(
+        Application.get_env(:sutra_ui, :mdex_options, []),
+        normalize_options(assigns.mdex_options)
+      )
+
     options =
-      assigns.mdex_options
-      |> normalize_options()
+      given
+      |> Keyword.put(:extension, Keyword.merge(@extensions, given[:extension] || []))
       |> Keyword.put(:auto_close, assigns.streaming)
       |> put_sanitize(assigns.sanitize)
 
     MDEx.new(options)
-    |> MDEx.Document.put_markdown(value)
+    |> MDEx.Document.put_markdown(if(assigns.streaming, do: whole_rows(value), else: value))
+    |> MDEx.Document.append_steps(sutra_math: &mark_math/1)
     |> MDEx.to_html!()
+    |> draw_math()
+    |> frame_code()
   end
 
   defp markdown_html(_assigns), do: nil
+
+  # A table is one once the line under its head is there, and a row once its line has ended.
+  # Until then they are a line of bars, so they wait.
+  defp whole_rows(markdown) do
+    markdown
+    |> String.replace(~r/(^|\n)[ ]*\|[^\n]*\z/, "\\1")
+    |> String.replace(~r/(^|\n[ ]*\n)[ ]*\|[^\n]*\n\z/, "\\1")
+  end
+
+  # A formula goes through the sanitizer as text between two characters nobody writes, and
+  # becomes an element after it. Written by hand, they would make a formula and nothing else.
+  defp mark_math(document) do
+    document
+    |> MDEx.Document.update_nodes(MDEx.Math, fn math ->
+      %MDEx.Text{literal: math_mark(math.literal, math.display_math)}
+    end)
+    |> MDEx.Document.update_nodes(MDEx.CodeBlock, fn
+      %{info: "math"} = block ->
+        %MDEx.Paragraph{nodes: [%MDEx.Text{literal: math_mark(block.literal, true)}]}
+
+      block ->
+        block
+    end)
+  end
+
+  defp math_mark(source, display?),
+    do: "\u{E000}#{if display?, do: "d", else: "i"}#{Base.url_encode64(source)}\u{E001}"
+
+  # Inside a tag (the `alt` of a picture) a formula stays its source.
+  defp draw_math(html) do
+    Regex.replace(~r/<[a-zA-Z](?:"[^"]*"|[^">])*>|\x{E000}[di][\w=-]*\x{E001}/u, html, fn
+      "<" <> _ = tag -> Regex.replace(@math_mark, tag, fn _, _, source -> math_source(source) end)
+      mark -> Regex.replace(@math_mark, mark, &math_element/3)
+    end)
+  end
+
+  defp math_element(_mark, mode, source) do
+    display = if mode == "d", do: ~s( data-display=""), else: ""
+    ~s(<sutra-math class="response-math"#{display}>#{math_source(source)}</sutra-math>)
+  end
+
+  defp math_source(encoded) do
+    with {:ok, source} <- Base.url_decode64(encoded), true <- String.valid?(source) do
+      source |> String.trim() |> Plug.HTML.html_escape()
+    else
+      _ -> ""
+    end
+  end
+
+  # A bar over each code block: its language, and a button that copies it.
+  defp frame_code(html) do
+    Regex.replace(~r{<pre(?: [^>]*)?><code(?: [^>]*)?>.*?</code></pre>}s, html, fn block ->
+      language =
+        case Regex.run(~r/class="[^"]*language-([^"\s]+)/, block) do
+          [_, language] -> language
+          nil -> ""
+        end
+
+      copy = Plug.HTML.html_escape(SutraUI.Labels.get(:chat_copy))
+      copied = Plug.HTML.html_escape(SutraUI.Labels.get(:chat_copied))
+
+      ~s(<div class="response-code"><div class="response-code-head"><span>#{language}</span>) <>
+        ~s(<button type="button" data-copy-code><span data-idle>#{copy}</span>) <>
+        ~s(<span data-done role="status">#{copied}</span></button></div>#{block}</div>)
+    end)
+  end
 
   defp normalize_options(options) when is_map(options), do: Enum.into(options, [])
   defp normalize_options(options) when is_list(options), do: options
   defp normalize_options(_options), do: []
 
-  defp put_sanitize(options, true) do
-    Keyword.put_new(options, :sanitize, MDEx.Document.default_sanitize_options())
-  end
+  defp put_sanitize(options, true), do: Keyword.put_new(options, :sanitize, @sanitize)
 
   defp put_sanitize(options, false) do
     options

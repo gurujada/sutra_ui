@@ -68,7 +68,9 @@ defmodule SutraUI.DatePicker do
 
   ## Presets
 
-  `presets` is a list of keys, or `{key, label}` pairs, or maps with a `value` of your own:
+  Quick choices over the calendar, off unless asked for. `presets` alone gives the usual ones
+  (`today`, `tomorrow`, `next_monday`; for a range `last_7_days`, `last_30_days`, `this_month`).
+  Or it is a list of keys, or `{key, label}` pairs, or maps with a `value` of your own:
 
       presets={[:today, :tomorrow, :next_monday]}
       presets={[:last_7_days, {:last_quarter, "Last quarter"}]}      # label only: the key must be known
@@ -77,9 +79,7 @@ defmodule SutraUI.DatePicker do
   Known keys: `:today`, `:tomorrow`, `:next_monday`, `:end_of_week`, `:end_of_month` for a day;
   `:last_7_days`, `:last_30_days`, `:this_week`, `:this_month`, `:last_month` for a range
   (a range picker also takes a day preset as a one-day range). Dates and ranges come from the
-  browser's today in the picker's zone. Defaults: a day picker `today`, `tomorrow`,
-  `next_monday`, `end_of_week`; a range picker `last_7_days`, `last_30_days`, `this_month`;
-  `presets={[]}` for none.
+  browser's today in the picker's zone.
 
   In a filter, a preset can post its **key** so a shared link stays relative: `preset_key`
   adds a `name[preset]` input holding `last_7_days` (cleared when the dates are typed or
@@ -116,7 +116,7 @@ defmodule SutraUI.DatePicker do
   alias SutraUI.Labels
   alias SutraUI.Time, as: SutraTime
 
-  @day_presets ~w(today tomorrow next_monday end_of_week)a
+  @day_presets ~w(today tomorrow next_monday)a
   @range_presets ~w(last_7_days last_30_days this_month)a
   # Each preset's key and its label's key, built here so no atom has to exist at run time.
   @preset_labels Map.new(
@@ -150,8 +150,9 @@ defmodule SutraUI.DatePicker do
   attr(:rules, :any, default: nil, doc: "A `%SutraUI.DateRules{}` (or keyword list)")
 
   attr(:presets, :any,
-    default: :default,
-    doc: "Preset keys, `{key, label}` or maps; `[]` for none"
+    default: [],
+    doc:
+      "Quick choices over the calendar: `true` for the usual ones, or preset keys, `{key, label}` or maps"
   )
 
   attr(:zone, :string, default: "Etc/UTC", doc: "The place's zone: decides what today is")
@@ -231,7 +232,7 @@ defmodule SutraUI.DatePicker do
   )
 
   attr(:rules, :any, default: nil, doc: "`min_length` and `max_length` apply here")
-  attr(:presets, :any, default: :default)
+  attr(:presets, :any, default: [])
   attr(:zone, :string, default: "Etc/UTC")
   attr(:week_start, :integer, default: 1)
   attr(:locale, :string, default: nil)
@@ -408,7 +409,7 @@ defmodule SutraUI.DatePicker do
   )
 
   attr(:rules, :any, default: nil)
-  attr(:presets, :any, default: :default)
+  attr(:presets, :any, default: [])
   attr(:step, :integer, default: nil, doc: "Minute step of the time part")
   attr(:week_start, :integer, default: 1)
   attr(:locale, :string, default: nil)
@@ -506,7 +507,7 @@ defmodule SutraUI.DatePicker do
         :"data-disabled" => assigns.disabled,
         :"data-zone" => zone,
         :"data-rules" => encode(map),
-        :"data-presets" => encode(presets(assigns[:presets] || :default, kind)),
+        :"data-presets" => encode(presets(assigns[:presets] || [], kind)),
         :"data-label" => assigns.label,
         :"data-week-start" => assigns[:week_start] || 1,
         :"data-locale" => assigns[:locale] || Application.get_env(:sutra_ui, :locale) || "en-GB",
@@ -590,9 +591,8 @@ defmodule SutraUI.DatePicker do
 
   # ── presets ──
 
-  defp presets(:default, kind) when kind in [:date, :datetime], do: presets(@day_presets, kind)
-  defp presets(:default, :range), do: presets(@range_presets, :range)
-  defp presets(:default, _), do: []
+  defp presets(true, kind) when kind in [:date, :datetime], do: presets(@day_presets, kind)
+  defp presets(true, :range), do: presets(@range_presets, :range)
   defp presets(list, _kind) when is_list(list), do: Enum.map(list, &preset/1)
 
   defp preset(key) when is_atom(key) or is_binary(key),

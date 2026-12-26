@@ -92,11 +92,11 @@ defmodule SutraUI.DatePickerTest do
       assert get_attribute(html, "#d-wrapper", "data-zone") == "Asia/Kolkata"
     end
 
-    test "presets: defaults, none, labels, and custom values" do
+    test "presets: none, the usual ones, labels, and custom values" do
       keys = fn html -> html |> json("#d-wrapper", "data-presets") |> Enum.map(& &1["key"]) end
 
-      assert keys.(date(id: "d", name: "d")) == ~w(today tomorrow next_monday end_of_week)
-      assert keys.(date(id: "d", name: "d", presets: [])) == []
+      assert keys.(date(id: "d", name: "d")) == []
+      assert keys.(date(id: "d", name: "d", presets: true)) == ~w(today tomorrow next_monday)
 
       html =
         date(
@@ -156,9 +156,15 @@ defmodule SutraUI.DatePickerTest do
       )
     end
 
-    test "range presets by default; preset_key adds the key input" do
+    test "the usual range presets; preset_key adds the key input" do
       html =
-        range(id: "p", name: "f[period]", preset_key: true, value: %{"preset" => "last_7_days"})
+        range(
+          id: "p",
+          name: "f[period]",
+          presets: true,
+          preset_key: true,
+          value: %{"preset" => "last_7_days"}
+        )
 
       assert json(html, "#p-wrapper", "data-presets") |> Enum.map(& &1["key"]) ==
                ~w(last_7_days last_30_days this_month)

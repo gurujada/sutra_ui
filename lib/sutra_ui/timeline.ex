@@ -32,7 +32,7 @@ defmodule SutraUI.Timeline do
 
   The `:item` slot accepts:
 
-  * `time` - Timestamp shown above the item content.
+  * `time` - When it was, at the end of its first line.
   * `icon` - Text or emoji shown in the marker. Falls back to a dot.
   * `class` - Additional CSS classes for this item.
 
@@ -55,7 +55,7 @@ defmodule SutraUI.Timeline do
   attr(:rest, :global, include: ~w(id aria-label), doc: "Additional HTML attributes")
 
   slot :item, required: true do
-    attr(:time, :string, doc: "Timestamp shown above the item content")
+    attr(:time, :string, doc: "When it was, at the end of its first line")
     attr(:icon, :string, doc: "Text or emoji shown in the marker")
     attr(:class, :any, doc: "Additional CSS classes for this item")
   end
@@ -79,7 +79,7 @@ defmodule SutraUI.Timeline do
     """
   end
 
-  attr(:time, :string, default: nil, doc: "Timestamp shown above the item content")
+  attr(:time, :string, default: nil, doc: "When it was, at the end of its first line")
   attr(:icon, :string, default: nil, doc: "Text or emoji shown in the marker")
   attr(:class, :any, default: nil, doc: "Additional CSS classes for this item")
   attr(:marker, :any, default: [])
@@ -102,10 +102,8 @@ defmodule SutraUI.Timeline do
         <% end %>
         <span class="timeline-line"></span>
       </div>
-      <div class="timeline-content">
-        <time :if={@time} class="timeline-time">{@time}</time>
-        {render_slot(@inner_block)}
-      </div>
+      <div class="timeline-content">{render_slot(@inner_block)}</div>
+      <time :if={@time} class="timeline-time">{@time}</time>
     </li>
     """
   end

@@ -129,6 +129,87 @@ defmodule SutraUI.ResponseTest do
       assert html =~ "<mark>trusted</mark>"
     end
 
+    test "tables, checklists, strikethrough, alerts and links are Markdown too" do
+      html =
+        markdown("""
+        | a | b |
+        |---|--:|
+        | 1 | 2 |
+
+        - [x] done
+        - [ ] to do
+
+        ~~old~~ https://example.com
+
+        > [!WARNING]
+        > Careful
+        """)
+
+      assert html =~ "<table>"
+      assert html =~ ~r/<input[^>]*checked[^>]*>/
+      assert html =~ "<del>old</del>"
+      assert html =~ ~s(href="https://example.com")
+      assert html =~ "markdown-alert-warning"
+    end
+
+    test "a table that is being written shows no loose bars" do
+      written = "Here:\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 |"
+
+      for length <- 7..String.length(written) do
+        text =
+          written
+          |> String.slice(0, length)
+          |> markdown(streaming: true)
+          |> String.replace(~r/<[^>]*>/, "")
+
+        refute text =~ "|", "after #{length} characters"
+      end
+
+      assert markdown("| not a table", streaming: false) =~ "| not a table"
+    end
+
+    test "only a checklist's boxes get past the sanitizer as inputs" do
+      refute markdown(~s(<input type="text" name="password"> <input type="checkbox">)) =~ "<input"
+    end
+
+    test "a code block names its language and has a copy button" do
+      html = markdown("```elixir\nx = 1\n```")
+      assert html =~ ~s(<div class="response-code-head"><span>elixir</span>)
+      assert html =~ "data-copy-code"
+      refute markdown("some `code` in a line") =~ "data-copy-code"
+    end
+
+    test "formulas, in each way of writing them" do
+      assert markdown("It is $x^2$.") =~ ~s(<sutra-math class="response-math">x^2</sutra-math>)
+
+      assert markdown(~S"It is \(x^2\).") =~
+               ~s(<sutra-math class="response-math">x^2</sutra-math>)
+
+      for source <- ["$$\nx^2\n$$", ~S"\[x^2\]", "```math\nx^2\n```"] do
+        assert markdown(source) =~
+                 ~s(<sutra-math class="response-math" data-display="">x^2</sutra-math>)
+      end
+
+      assert markdown("From $5 to $10") =~ "From $5 to $10"
+      refute markdown("`$x$`") =~ "sutra-math"
+    end
+
+    test "a formula cannot bring markup along" do
+      html = markdown("$<img src=x onerror=alert(1)>$ ![a $x\"y$ b](https://example.com/a.png)")
+      assert html =~ "&lt;img src=x"
+      assert html =~ ~r/<img[^>]*alt="a x&quot;y b"/
+      refute html =~ "<img src=x"
+
+      forged = "\u{E000}i" <> Base.url_encode64("<b>\xFF") <> "\u{E001}"
+      assert forged |> markdown() |> String.valid?()
+    end
+
+    test "options for the whole app" do
+      Application.put_env(:sutra_ui, :mdex_options, extension: [table: false])
+      on_exit(fn -> Application.delete_env(:sutra_ui, :mdex_options) end)
+      refute markdown("| a |\n|---|\n| 1 |") =~ "<table>"
+    end
+
     test "renders custom slot content when no value is provided" do
       assigns = %{}
 
@@ -165,5 +246,13 @@ defmodule SutraUI.ResponseTest do
 
       assert html =~ "text-muted-foreground"
     end
+  end
+
+  defp markdown(value, opts \\ []) do
+    assigns = %{value: value, streaming: opts[:streaming] || false}
+
+    rendered_to_string(~H"""
+    <Response.response value={@value} format="markdown" streaming={@streaming} />
+    """)
   end
 end

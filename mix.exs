@@ -41,6 +41,8 @@ defmodule SutraUI.MixProject do
       {:phoenix_live_view, "~> 1.2"},
       {:phoenix_html, "~> 4.0"},
       {:mdex, "~> 0.14"},
+      # The parser. MDEx brought it along until 0.16.
+      {:mdex_native, ">= 0.2.13 and < 1.0.0"},
       # Dev/Test
       {:ex_doc, "~> 0.31", only: :dev, runtime: false},
       {:esbuild, "~> 0.10", only: :dev, runtime: false},

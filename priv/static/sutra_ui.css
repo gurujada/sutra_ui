@@ -442,16 +442,20 @@
 
     .timeline-content,
     .activity-content {
-        @apply min-w-0 flex-1 pt-0.5 text-sm text-foreground;
+        /* The first line is as high as the marker, so they sit on one line. */
+        @apply min-w-0 flex-1 pt-0.5 text-sm leading-5 text-foreground;
 
         h2,
         h3,
         h4 {
-            @apply text-sm font-medium text-foreground;
+            @apply text-sm leading-5 font-medium text-foreground;
         }
 
         p {
-            @apply text-sm leading-relaxed text-muted-foreground;
+            @apply text-sm leading-5 text-muted-foreground;
+        }
+        :is(h2, h3, h4) + p {
+            @apply mt-0.5;
         }
     }
 
@@ -473,12 +477,9 @@
         @apply text-xs text-muted-foreground tabular-nums;
     }
 
-    .timeline-time {
-        @apply mb-1 block pt-0.5;
-    }
-
+    .timeline-time,
     .activity-time {
-        @apply shrink-0 pt-1;
+        @apply shrink-0 text-xs leading-6;
     }
 
     .activity-compact {
@@ -496,7 +497,7 @@
             @apply pt-0;
         }
         .activity-time {
-            @apply pt-0.5;
+            @apply leading-5;
         }
     }
 
@@ -3313,6 +3314,45 @@
             @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em];
         }
 
+        img {
+            @apply my-3 max-w-full rounded-md;
+        }
+
+        li:has(> input[type="checkbox"]) {
+            @apply -ms-5 list-none;
+
+            > input {
+                @apply me-1.5 size-3.5 translate-y-0.5 accent-primary opacity-100;
+            }
+        }
+
+        .markdown-alert {
+            --alert-tone: var(--info);
+            @apply my-4 rounded-md border px-3.5 py-2.5;
+            border-color: color-mix(in oklab, var(--alert-tone) 35%, transparent);
+            background: color-mix(in oklab, var(--alert-tone) 7%, transparent);
+
+            > p {
+                @apply my-1;
+            }
+            > p:first-child {
+                @apply font-medium;
+                color: var(--alert-tone);
+            }
+        }
+        .markdown-alert-tip {
+            --alert-tone: var(--success);
+        }
+        .markdown-alert-important {
+            --alert-tone: var(--foreground);
+        }
+        .markdown-alert-warning {
+            --alert-tone: var(--warning);
+        }
+        .markdown-alert-caution {
+            --alert-tone: var(--destructive);
+        }
+
         pre {
             @apply my-4 overflow-x-auto rounded-md border bg-muted/50 p-3;
 
@@ -3334,6 +3374,13 @@
             @apply bg-muted/60 font-medium;
         }
 
+        [align="right"] {
+            @apply text-right tabular-nums;
+        }
+        [align="center"] {
+            @apply text-center;
+        }
+
         hr {
             @apply my-6 border-border;
         }
@@ -3341,11 +3388,40 @@
 
     /* While Markdown streams, the cursor follows the last line of text, whatever block it is in. */
     .response[data-streaming="true"] .response-markdown {
-        > :last-child:not(ul, ol, pre, table, hr)::after,
+        > :last-child:not(ul, ol, .response-code, table, hr)::after,
         > :is(ul, ol):last-child > li:last-child::after,
-        > pre:last-child > code::after {
+        > .response-code:last-child > pre > code::after {
             content: "";
             @apply ms-1 inline-block h-4 w-1 translate-y-0.5 animate-pulse rounded-full bg-primary align-baseline;
+        }
+    }
+
+    .response-code {
+        @apply my-4 overflow-hidden rounded-md border bg-muted/40;
+
+        > pre {
+            @apply my-0! rounded-none! border-0! bg-transparent!;
+            scrollbar-width: thin;
+        }
+    }
+    .response-code-head {
+        @apply flex h-9 items-center justify-between border-b ps-3 pe-1 text-xs text-muted-foreground;
+
+        > button {
+            @apply inline-flex h-7 cursor-pointer items-center rounded-sm px-2 font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
+        }
+        > button:not([data-copied]) [data-done],
+        > button[data-copied] [data-idle] {
+            @apply hidden;
+        }
+    }
+    .response-math {
+        &:not([data-drawn]) {
+            @apply font-mono text-[0.85em] text-muted-foreground;
+        }
+        &[data-display] {
+            @apply my-3 block overflow-x-auto overflow-y-hidden py-1 text-[1.1em];
+            scrollbar-width: thin;
         }
     }
 
@@ -3445,11 +3521,15 @@
 
 /* Chat - a conversation and the box to write in */
 @layer components {
+    /* As high as what it is in, and no higher: a side panel, a card, a page. What is inside goes
+       by the width of the chat, not of the screen. */
     .chat {
-        @apply relative flex min-h-0 flex-col;
+        @apply relative flex h-full min-h-0 w-full flex-auto flex-col;
+        container-type: inline-size;
     }
     .chat-scroll {
-        @apply min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
+        scrollbar-width: thin;
+        @apply min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50;
     }
     .chat-inner {
         @apply px-1 py-4;
@@ -3517,12 +3597,43 @@
                 @apply rounded-2xl rounded-br-md bg-muted px-4 py-2;
             }
             .chat-actions {
-                @apply -mr-2 ml-0;
+                @apply -mr-1 ml-0;
             }
         }
     }
     .chat-avatar {
         @apply w-8 shrink-0;
+    }
+    @container (max-width: 20rem) {
+        .chat-avatar {
+            @apply hidden;
+        }
+        .chat-message[data-from="user"] > .chat-body {
+            @apply max-w-[92%];
+        }
+        .chat-messages {
+            @apply gap-5;
+        }
+        .chat-message[data-joined] {
+            @apply -mt-4;
+        }
+    }
+    .chat-quote {
+        @apply mb-1.5 line-clamp-2 border-l-2 border-ring/50 pl-2.5 text-xs leading-5 text-muted-foreground;
+    }
+    .chat-context {
+        @apply mb-1 flex items-start gap-2 rounded-lg bg-muted py-1.5 pr-1 pl-3 text-xs leading-6 text-muted-foreground;
+
+        > div {
+            @apply line-clamp-2 min-w-0 flex-1;
+        }
+        > button {
+            @apply inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
+
+            > svg {
+                @apply size-3.5;
+            }
+        }
     }
     .chat-failed {
         @apply flex items-center gap-2 text-xs text-destructive;
@@ -3532,7 +3643,7 @@
         }
     }
     .chat-body {
-        @apply flex min-w-0 flex-1 flex-col gap-1;
+        @apply relative flex min-w-0 flex-1 flex-col gap-1;
     }
     .chat-bubble {
         @apply max-w-full min-w-0 text-sm leading-relaxed wrap-break-word;
@@ -3552,7 +3663,15 @@
 
         /* Quiet until wanted, where there is a pointer to want it with. */
         @media (hover: hover) {
-            .chat-message:not(:last-child, :hover, :focus-within) > .chat-body > & {
+            /* The last message, not the last child: LiveView may leave the hidden `:empty` there. */
+            .chat-message:has(~ .chat-message):not(:hover, :focus-within) > .chat-body > & {
+                @apply opacity-0;
+            }
+            /* Between people messages are short and many: over the message, not a row under each. */
+            .chat-message:not([data-from="assistant"]) > .chat-body > & {
+                @apply absolute right-0 bottom-[calc(100%-0.5rem)] z-10 mx-0 rounded-md border bg-popover shadow-sm;
+            }
+            .chat-message:not([data-from="assistant"], :hover, :focus-within) > .chat-body > & {
                 @apply opacity-0;
             }
         }
@@ -3622,7 +3741,7 @@
         }
     }
     .chat-composer {
-        @apply rounded-2xl border border-input bg-transparent p-2 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30;
+        @apply shrink-0 rounded-2xl border border-input bg-transparent p-2 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30;
 
         > textarea {
             @apply block field-sizing-content max-h-48 min-h-9 w-full resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground;
@@ -4691,15 +4810,11 @@
         }
 
         .dp-presets {
-            @apply mb-3 flex flex-wrap gap-1.5;
+            @apply mb-2 flex flex-wrap gap-x-1 border-b pb-2;
 
-            /* Four (the day picker's own) sit two by two, not three and a stray one. */
-            &:has(> :nth-child(4):last-child) {
-                @apply grid grid-cols-2;
-            }
         }
         .dp-preset {
-            @apply flex-auto cursor-pointer rounded-md bg-muted/60 px-2 py-1.5 text-center text-xs font-medium whitespace-nowrap hover:bg-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent;
+            @apply flex-auto cursor-pointer rounded-md px-2 py-1.5 text-center text-xs whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent;
         }
 
         .dp-cal-head {
