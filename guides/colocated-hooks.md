@@ -35,7 +35,7 @@ Several Sutra UI components use colocated hooks for interactivity:
 | Component | Hook | Mode | Purpose |
 |-----------|------|------|---------|
 | `dialog` | `.Dialog` | Extracted | Show/hide modal (div-based for screen share compatibility) |
-| `response` | `SutraUI.Response.Response` | Extracted | Smooth text reveal |
+| `response` | `SutraUI.Response.Response` | Extracted | Smooth text reveal; formulas and copy buttons in Markdown (imports `sutra_ui/markdown`) |
 | `carousel` | `.Carousel` | Runtime | Scroll snap, navigation |
 | `command` | `.Command` | Runtime | Command menu: filtering and keys |
 | `command_palette` | `.CommandPalette` | Extracted | Command palette, the app's Cmd+K (imports `sutra_ui/commands`) |

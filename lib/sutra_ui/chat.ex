@@ -185,6 +185,10 @@ defmodule SutraUI.Chat do
           this.el.addEventListener('click', (e) => {
             const button = e.target.closest('[data-copy]');
             if (button) this.copy(button);
+            // A finger has no way to point: a tap on a message shows what can be done with it.
+            const message = e.target.closest('.chat-message');
+            for (const el of this.box.querySelectorAll('[data-picked]')) this.js().removeAttribute(el, 'data-picked');
+            if (message && !e.target.closest('button, a')) this.js().setAttribute(message, 'data-picked', '');
           });
           this.follow();
         },
@@ -262,7 +266,13 @@ defmodule SutraUI.Chat do
   from the start of it, where a long answer reads best.
   """
   attr(:id, :string, default: nil, doc: "Required in a stream")
-  attr(:from, :any, default: "assistant", doc: "`user` (string or atom) or who else wrote it")
+
+  attr(:from, :any,
+    default: "assistant",
+    doc:
+      "`user`, `assistant` (a model, whatever its name) or anyone else (string or atom). It decides the side and where the actions stand"
+  )
+
   attr(:name, :string, default: nil, doc: "Shown above the message, for more than two people")
   attr(:time, :any, default: nil, doc: "Shown beside the name")
 
@@ -298,7 +308,7 @@ defmodule SutraUI.Chat do
 
   slot(:actions,
     doc:
-      "What can be done with the message, such as try again or answer: under a model's answer, and over anyone else's when it is pointed at"
+      "What can be done with the message, such as try again or answer: under a model's answer, and over anyone else's when it is pointed at or tapped"
   )
 
   def chat_message(assigns) do

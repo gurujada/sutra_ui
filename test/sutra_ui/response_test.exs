@@ -168,6 +168,10 @@ defmodule SutraUI.ResponseTest do
       assert markdown("| not a table", streaming: false) =~ "| not a table"
     end
 
+    test "code that is being written keeps a line that starts with a bar" do
+      assert markdown("```elixir\nlist\n|> Enum.ma", streaming: true) =~ "Enum.ma"
+    end
+
     test "only a checklist's boxes get past the sanitizer as inputs" do
       refute markdown(~s(<input type="text" name="password"> <input type="checkbox">)) =~ "<input"
     end

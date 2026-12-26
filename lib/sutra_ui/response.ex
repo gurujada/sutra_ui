@@ -53,11 +53,13 @@ defmodule SutraUI.Response do
   stylesheet are not needed: the browser draws the MathML. Without KaTeX the source of a formula
   shows.
 
-  **Colours in code** come from MDEx, which has to be compiled with a highlighter: see
-  [its guide](https://hexdocs.pm/mdex/syntax_highlight.html). Options for every response of the
-  app go in the config, and `mdex_options` adds to them:
+  **Colours in code** are off. MDEx can add them once it is compiled with a highlighter: see
+  [its guide](https://mdex.hexdocs.pm/syntax_highlight.html). Ask for classes, not inline styles,
+  so they follow the theme and a strict Content Security Policy. Options for every response of
+  the app go in the config, and `mdex_options` adds to them:
 
-      config :sutra_ui, mdex_options: [syntax_highlight: [engine: :lumis]]
+      config :sutra_ui,
+        mdex_options: [syntax_highlight: [engine: :lumis, opts: [formatter: :html_linked]]]
 
   ## Accessibility
 
@@ -314,8 +316,13 @@ defmodule SutraUI.Response do
   defp markdown_html(_assigns), do: nil
 
   # A table is one once the line under its head is there, and a row once its line has ended.
-  # Until then they are a line of bars, so they wait.
+  # Until then they are a line of bars, so they wait. Not in code, where `|>` starts a line.
   defp whole_rows(markdown) do
+    fences = ~r/^ *(?:```|~~~)/m |> Regex.scan(markdown) |> length()
+    if rem(fences, 2) == 0, do: hold_table(markdown), else: markdown
+  end
+
+  defp hold_table(markdown) do
     markdown
     |> String.replace(~r/(^|\n)[ ]*\|[^\n]*\z/, "\\1")
     |> String.replace(~r/(^|\n[ ]*\n)[ ]*\|[^\n]*\n\z/, "\\1")

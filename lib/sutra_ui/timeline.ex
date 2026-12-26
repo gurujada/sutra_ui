@@ -2,8 +2,9 @@ defmodule SutraUI.Timeline do
   @moduledoc """
   A vertical list of chronological events with dot markers and connector lines.
 
-  Timeline provides the chrome — the marker, the connector line, and the
-  timestamp. You own the content of each event via the `:item` slot.
+  Timeline provides the marker, the connector line and the time. You own the content of each
+  event in the `:item` slot. The marker stands on its first line, so an avatar there is best as
+  small as the marker (`size-6`).
 
   For work in progress, with a status per row, use `SutraUI.Activity`.
 
