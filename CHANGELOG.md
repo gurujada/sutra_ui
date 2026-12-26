@@ -128,6 +128,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **datetime_picker**: after a day is picked the focus goes to the hour, which is still to be given
+- **theme_script**: a theme chosen in one tab shows in the others
 - **input_otp**: an update of the page emptied the posted code while the digits still showed; a code the server takes away now leaves every slot, and the focus goes to the first
 - **dialog, drawer**: opened by the server (`show`, `open`), the focus stayed on the page behind; it goes in, and back when it closes
 - **tabs**: with URL tabs, the browser's Back changed the address and not the tab

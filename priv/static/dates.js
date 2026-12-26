@@ -1,4 +1,4 @@
-/* sutra_ui dates source-hash:10ae489cd9842904 (built by mix assets.build; do not edit) */
+/* sutra_ui dates source-hash:ad9bec33b4b8d3c5 (built by mix assets.build; do not edit) */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -1670,6 +1670,9 @@ var Picker = class {
     } else {
       this.setDays({ date: iso });
       this.close(true);
+      if (this.kind === "datetime" && !this.posted.value) {
+        [...this.el.querySelectorAll('[role="spinbutton"]')].find((segment) => !segment.value)?.focus();
+      }
     }
   }
   pickTime(t) {

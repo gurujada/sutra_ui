@@ -1267,9 +1267,19 @@ defmodule SutraUI.LiveSelect do
               }, 150);
             };
 
+            this.pick = (what) => {
+              this.picking = (this.picking || 0) + 1;
+              this.pushEventTo(this.el, 'select', what, () => {
+                this.picking -= 1;
+                if (this.mode() === 'single' && document.activeElement !== this.input) this.leave();
+              });
+            };
+
             // The text of a single select is always the choice that is posted. Left with other
             // text in it, the choice from before is back; left empty, there is none.
             this.leave = () => {
+              // A pick is on its way: its answer decides.
+              if (this.picking) return;
               const text = this.input.value.trim();
               if (this.selection.length === 0 && text !== '' && this.dropped) {
                 this.selection = this.dropped;
@@ -1332,11 +1342,11 @@ defmodule SutraUI.LiveSelect do
                   // User-defined tags: typed text makes a tag, unless an option was reached with the arrows
                   const chosen = this.byKeyboard && this.activeIndex >= 0 && this.dropdownOpen;
                   if (this.userDefined() && inputText && !chosen) {
-                    this.pushEventTo(this.el, 'select', { text: inputText });
+                    this.pick({ text: inputText });
                   } else if (this.activeIndex >= 0 && this.dropdownOpen) {
                     // Otherwise select from dropdown if open and has active option
                     this.stayAt = this.activeIndex;
-                    this.pushEventTo(this.el, 'select', { index: this.activeIndex });
+                    this.pick({ index: this.activeIndex });
                   }
                   return false; // Extra protection against form submit
 
@@ -1375,7 +1385,7 @@ defmodule SutraUI.LiveSelect do
               if (option && option.dataset.disabled !== 'true') {
                 e.preventDefault();
                 const index = parseInt(option.dataset.index);
-                this.pushEventTo(this.el, 'select', { index });
+                this.pick({ index });
               }
             };
 
@@ -1478,6 +1488,7 @@ defmodule SutraUI.LiveSelect do
           },
 
           reconnected() {
+            this.picking = 0;
             if (this.selection && this.selection.length > 0) {
               this.pushEventTo(this.el, 'recover', { selection: this.selection });
             }

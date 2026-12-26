@@ -228,7 +228,8 @@ defmodule SutraUI.ThemeSwitcherTest do
       assert html =~ "<script>"
       assert html =~ "localStorage.getItem('sutra-ui:theme')"
       assert html =~ "sutra-ui:set-theme"
-      assert html =~ "classList.add('dark')"
+      assert html =~ "classList.toggle('dark'"
+      assert html =~ "addEventListener('storage'"
     end
 
     test "carries the nonce" do

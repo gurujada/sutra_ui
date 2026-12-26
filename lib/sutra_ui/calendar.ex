@@ -279,14 +279,15 @@ defmodule SutraUI.Calendar do
           this.rove();
         },
 
-        // After a change of month: on to the day the arrows were going to.
+        // After a change of month: on to the day the arrows were going to, or the next one that
+        // can be chosen. A month without any is turned back from.
         updated() {
-          const day = this.goingTo && this.day(this.goingTo);
-          const from = this.goingTo;
+          const { date, by, from } = this.goingTo ?? {};
           this.goingTo = null;
+          const day = date && (this.day(date) || this.next(date, by) || this.next(date, -by));
           this.rove(day);
           if (day) day.focus();
-          else if (from) this.go(from, this.by);
+          else if (from) this.turn(from, -by);
         },
 
         days() {
@@ -320,7 +321,7 @@ defmodule SutraUI.Calendar do
             const to = e.key === 'PageUp' ? -1 : 1;
             const [year, month, d] = date.split('-').map(Number);
             const last = new Date(Date.UTC(year, month - 1 + to + 1, 0)).getUTCDate();
-            this.turn(this.iso(Date.UTC(year, month - 1 + to, Math.min(d, last))), to);
+            this.turn(this.iso(Date.UTC(year, month - 1 + to, Math.min(d, last))), to, date);
           }
         },
 
@@ -328,27 +329,27 @@ defmodule SutraUI.Calendar do
           return new Date(time).toISOString().slice(0, 10);
         },
 
-        // Over days that cannot be chosen, and into the next month when this one ends.
         go(date, by) {
-          const shown = [...this.el.querySelectorAll('.calendar-day:not([data-outside])')];
-          let time = Date.parse(date);
-          for (;;) {
-            time += by * 864e5;
-            const to = this.iso(time);
-            const day = shown.find((d) => d.getAttribute('phx-value-date') === to);
-            if (!day) {
-              if (Math.abs(by) < 7 && Math.abs(by) > 1) return;
-              return this.turn(to, by);
-            }
-            if (!day.disabled) return day.focus();
+          const to = this.iso(Date.parse(date) + by * 864e5);
+          const inMonth = to.slice(0, 7) === date.slice(0, 7);
+          const day = this.day(to) || (inMonth && this.next(to, by));
+          if (day) day.focus();
+          else if (!inMonth && Math.abs(by) !== 7 && Math.abs(by) !== 1) return;
+          else if (!inMonth) this.turn(to, by, date);
+        },
+
+        // The nearest day of this month in that direction that can be chosen.
+        next(date, by) {
+          for (let to = date; to.slice(0, 7) === date.slice(0, 7); to = this.iso(Date.parse(to) + by * 864e5)) {
+            const day = this.day(to);
+            if (day) return day;
           }
         },
 
-        turn(date, by) {
+        turn(date, by, from) {
           const button = this.el.querySelectorAll('.calendar-nav-btn')[by < 0 ? 0 : 1];
           if (!button || button.disabled) return;
-          this.goingTo = date;
-          this.by = Math.abs(by) === 7 ? by : Math.sign(by);
+          this.goingTo = { date, by: Math.abs(by) === 7 ? by : Math.sign(by), from };
           button.click();
         }
       }

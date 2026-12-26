@@ -738,6 +738,10 @@ export class Picker {
     } else {
       this.setDays({ date: iso });
       this.close(true);
+      // A day alone posts nothing here: on to the time, to be typed.
+      if (this.kind === "datetime" && !this.posted.value) {
+        [...this.el.querySelectorAll('[role="spinbutton"]')].find((segment) => !segment.value)?.focus();
+      }
     }
   }
 

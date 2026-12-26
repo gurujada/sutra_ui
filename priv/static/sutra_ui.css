@@ -1476,7 +1476,7 @@
                 max-height: 86dvh;
 
                 > section {
-                    @apply min-h-0 overflow-y-auto;
+                    @apply min-h-0 overflow-y-auto overscroll-contain;
                 }
                 > footer {
                     @apply shrink-0;
@@ -1636,7 +1636,7 @@
         }
 
         [role="listbox"] {
-            @apply min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-2;
+            @apply min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-2;
 
             &[hidden] {
                 @apply hidden;
@@ -2270,7 +2270,7 @@
 
             .select-listbox,
             [role="listbox"] {
-                @apply min-h-0 max-h-[300px] overflow-y-auto;
+                @apply min-h-0 max-h-[300px] overflow-y-auto overscroll-contain;
             }
 
             [role="listbox"]:not(
@@ -4962,7 +4962,7 @@
             @apply mt-3 border-t pt-2 text-xs text-muted-foreground empty:hidden;
         }
         .dp-times {
-            @apply flex max-h-64 flex-col gap-0.5 overflow-y-auto outline-none;
+            @apply flex max-h-64 flex-col gap-0.5 overflow-y-auto overscroll-contain outline-none;
         }
         .dp-time {
             @apply cursor-pointer rounded-sm px-3 py-1.5 text-sm tabular-nums hover:bg-accent aria-selected:font-semibold data-[active]:bg-accent data-[active]:text-accent-foreground;

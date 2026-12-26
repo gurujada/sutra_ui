@@ -272,11 +272,12 @@ defmodule SutraUI.Drawer do
           window.addEventListener('phx:navigate', this.updateCurrentPageLinksHandler);
           window.addEventListener('sutra-ui:locationchange', this.updateCurrentPageLinksHandler);
 
-          // The page behind does not scroll; what scrolls in here still does.
+          // The page behind does not scroll; what scrolls in here still does, to its end.
           this.wheel = (e) => {
             if (e.ctrlKey) return;
             for (let n = e.target; n && n !== this.el; n = n.parentElement) {
-              if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+              const room = e.deltaY < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1;
+              if (room && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
             }
             e.preventDefault();
           };

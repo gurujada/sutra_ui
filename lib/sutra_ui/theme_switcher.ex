@@ -234,16 +234,17 @@ defmodule SutraUI.ThemeSwitcher do
       (function() {
         var theme = localStorage.getItem('sutra-ui:theme') ||
           (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        if (theme === 'dark') document.documentElement.classList.add('dark');
+        var show = function(name) { document.documentElement.classList.toggle('dark', name === 'dark'); };
+        show(theme);
 
         window.addEventListener('sutra-ui:set-theme', function(e) {
-          var newTheme = e.detail && e.detail.theme;
-          if (newTheme === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-          localStorage.setItem('sutra-ui:theme', newTheme);
+          var name = e.detail && e.detail.theme;
+          show(name);
+          localStorage.setItem('sutra-ui:theme', name);
+        });
+        // Chosen in another tab.
+        window.addEventListener('storage', function(e) {
+          if (e.key === 'sutra-ui:theme') show(e.newValue);
         });
       })();
     </script>
