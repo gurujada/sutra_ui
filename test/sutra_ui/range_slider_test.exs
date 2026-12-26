@@ -447,6 +447,46 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ~s(data-pct="100")
     end
 
+    test "a mark is only where a handle can stand" do
+      labels = fn pips ->
+        assigns = %{pips: pips}
+
+        ~H|<.range_slider name="r" min={0} max={5} step={0.5} pips={@pips} />|
+        |> rendered_to_string()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(".range-slider-pip-label")
+        |> Enum.map(&LazyHTML.text/1)
+      end
+
+      assert labels.(true) == ~w(0 1 2 3 4 5)
+      assert labels.(%{mode: :values, values: [0.6, 1.4, 9]}) == ~w(0.5 1.5)
+      assert labels.(%{mode: :positions, values: [0, 1, 100]}) == ~w(0 5)
+    end
+
+    test "the last step inside the range is the highest value" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(
+          ~H|<.range_slider name="r" min={0} max={11} step={3} value_max={11} />|
+        )
+
+      assert html =~ ~s(data-value-max="9")
+    end
+
+    test "format holds for the marks, and the browser gets it for each step" do
+      assigns = %{format: &"$#{&1}"}
+
+      html =
+        rendered_to_string(~H|<.range_slider name="r" min={0} max={4} format={@format} pips />|)
+
+      assert html =~ ">$2<"
+      assert html =~ ~s(aria-valuetext="$1")
+
+      assert html =~
+               "[&quot;$0&quot;,&quot;$1&quot;,&quot;$2&quot;,&quot;$3&quot;,&quot;$4&quot;]"
+    end
+
     test "does not render pips when pips is nil" do
       html =
         render_component(&range_slider/1, %{
@@ -676,7 +716,7 @@ defmodule SutraUI.RangeSliderTest do
       assert html =~ ">100<"
     end
 
-    test "pips labels use float format in float mode" do
+    test "pips labels leave out a zero after the point" do
       html =
         render_component(&range_slider/1, %{
           name: "rating",
@@ -687,9 +727,9 @@ defmodule SutraUI.RangeSliderTest do
         })
 
       # Pip labels should be floats
-      assert html =~ ">0.0<"
+      assert html =~ ">0<"
       assert html =~ ">2.5<"
-      assert html =~ ">5.0<"
+      assert html =~ ">5<"
     end
   end
 

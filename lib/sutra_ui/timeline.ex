@@ -3,8 +3,8 @@ defmodule SutraUI.Timeline do
   A vertical list of chronological events with dot markers and connector lines.
 
   Timeline provides the marker, the connector line and the time. You own the content of each
-  event in the `:item` slot. The marker stands on its first line, so an avatar there is best as
-  small as the marker (`size-6`).
+  event in the `:item` slot. The marker stands on its first line, so a person's
+  avatar looks best as the marker itself.
 
   For work in progress, with a status per row, use `SutraUI.Activity`.
 
@@ -29,12 +29,19 @@ defmodule SutraUI.Timeline do
         <:item time="09:12" icon="lucide-rocket">Deployed</:item>
       </.timeline>
 
+      # Who did it, as the marker
+      <.timeline>
+        <:marker :let={item}><.avatar initials={item.icon} size="sm" /></:marker>
+        <:item time="09:12" icon="AR"><p><strong>Asha</strong> approved the proof</p></:item>
+      </.timeline>
+
   ## Slot Attributes
 
   The `:item` slot accepts:
 
   * `time` - When it was, at the end of its first line.
-  * `icon` - Text or emoji shown in the marker. Falls back to a dot.
+  * `icon` - Text or emoji shown in the marker, or whatever your `:marker` reads. Falls back to a dot.
+  * `current` - The one that is now: its marker is filled.
   * `class` - Additional CSS classes for this item.
 
   ## Slots
@@ -57,6 +64,7 @@ defmodule SutraUI.Timeline do
 
   slot :item, required: true do
     attr(:time, :string, doc: "When it was, at the end of its first line")
+    attr(:current, :boolean, doc: "The one that is now: its marker is filled")
     attr(:icon, :string, doc: "Text or emoji shown in the marker")
     attr(:class, :any, doc: "Additional CSS classes for this item")
   end
@@ -71,6 +79,7 @@ defmodule SutraUI.Timeline do
         time={item[:time]}
         icon={item[:icon]}
         class={item[:class]}
+        current={item[:current]}
         marker={@marker}
         item={item}
       >
@@ -83,6 +92,7 @@ defmodule SutraUI.Timeline do
   attr(:time, :string, default: nil, doc: "When it was, at the end of its first line")
   attr(:icon, :string, default: nil, doc: "Text or emoji shown in the marker")
   attr(:class, :any, default: nil, doc: "Additional CSS classes for this item")
+  attr(:current, :boolean, default: false)
   attr(:marker, :any, default: [])
   attr(:item, :any, default: nil)
   attr(:rest, :global, include: ~w(id), doc: "Additional HTML attributes")
@@ -91,7 +101,12 @@ defmodule SutraUI.Timeline do
 
   defp timeline_entry(assigns) do
     ~H"""
-    <li class={["timeline-item", @class]} {@rest}>
+    <li
+      class={["timeline-item", @class]}
+      data-current={@current}
+      aria-current={@current && "step"}
+      {@rest}
+    >
       <div class="timeline-marker" aria-hidden="true">
         <%= if @marker != [] do %>
           {render_slot(@marker, @item)}

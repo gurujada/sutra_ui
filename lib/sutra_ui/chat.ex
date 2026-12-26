@@ -53,10 +53,10 @@ defmodule SutraUI.Chat do
   Consume them in the `send` event. `phx-change` is needed for LiveView to see the files, and the
   cross on each one pushes `cancel-upload` with its `ref`.
 
-  ## Answering and editing
+  ## Replying and editing
 
-  `:quote` in a message shows what it answers, and `:context` in the composer what is being
-  answered or edited. `value` puts the text to edit in the box.
+  `:quote` in a message shows what it replies to, and `:context` in the composer what is being
+  replied to or edited. `value` puts the text to edit in the box.
 
       <.chat_composer id="composer" phx-submit="send" value={@editing && @editing.text}>
         <:context :if={@editing} on_close="stop-editing">Editing your message</:context>
@@ -304,11 +304,11 @@ defmodule SutraUI.Chat do
 
   slot(:inner_block, required: true)
   slot(:avatar)
-  slot(:quote, doc: "The message this one answers, in a line or two above it")
+  slot(:quote, doc: "The message this one replies to, in a line or two above it")
 
   slot(:actions,
     doc:
-      "What can be done with the message, such as try again or answer: under a model's answer, and over anyone else's when it is pointed at or tapped"
+      "What can be done with the message, such as try again or reply: under a model's answer, and over anyone else's when it is pointed at or tapped"
   )
 
   def chat_message(assigns) do
@@ -440,7 +440,7 @@ defmodule SutraUI.Chat do
   attr(:nonce, :string, default: nil, doc: "CSP nonce for the inline hook script")
 
   slot :context,
-    doc: "Above the text: what is being answered or edited, or the page the question is about" do
+    doc: "Above the text: what is being replied to or edited, or the page the question is about" do
     attr(:on_close, :string, doc: "Event of the cross that takes it away")
   end
 
@@ -665,7 +665,7 @@ defmodule SutraUI.Chat do
             this.value = this.el.dataset.value;
             this.text.value = this.value ?? '';
           }
-          // Answer and Edit are pressed to write: go to the box.
+          // Reply and Edit are pressed to write: go to the box.
           const context = this.el.querySelector('[data-context]')?.textContent;
           if (context !== this.context && context) this.text.focus();
           this.context = context;

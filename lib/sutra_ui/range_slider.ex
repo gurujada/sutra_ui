@@ -73,9 +73,11 @@ defmodule SutraUI.RangeSlider do
 
   ## Pips (Scale Markers)
 
-  Display scale markers below the slider track using the `pips` attribute:
+  Display scale markers below the slider track using the `pips` attribute. A mark is always
+  where a handle can stand: one asked for between two steps goes to the nearer. A press on a mark,
+  or anywhere on the track, brings the nearest handle there:
 
-      # Default pips at 0%, 25%, 50%, 75%, 100%
+      # A few labels at round places, and a small mark for each step when there are not many
       <.range_slider name="price" min={0} max={100} pips />
 
       # Custom percentage positions
@@ -164,7 +166,12 @@ defmodule SutraUI.RangeSlider do
   attr(:disabled, :boolean, default: false, doc: "Disable the slider")
   attr(:on_slide, :string, default: nil, doc: "Event to push while dragging")
   attr(:on_change, :string, default: nil, doc: "Event to push on release")
-  attr(:debounce, :integer, default: 50, doc: "Debounce interval in ms for slide events")
+
+  attr(:debounce, :integer,
+    default: 50,
+    doc: "While dragging, at most one `on_slide` in this many ms"
+  )
+
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
   attr(:pips, :any,
@@ -199,8 +206,8 @@ defmodule SutraUI.RangeSlider do
       if assigns.value_max, do: ensure_numeric(assigns.value_max, float_mode), else: default_max
 
     # Ensure values are within bounds and snapped to step
-    value_min = snap_to_step(clamp(value_min, min, max), step, min, precision)
-    value_max = snap_to_step(clamp(value_max, min, max), step, min, precision)
+    value_min = snap_to_step(clamp(value_min, min, max), step, min, max, precision)
+    value_max = snap_to_step(clamp(value_max, min, max), step, min, max, precision)
 
     # Ensure value_min <= value_max
     value_min = Kernel.min(value_min, value_max)
@@ -212,7 +219,8 @@ defmodule SutraUI.RangeSlider do
     percent_max = calculate_percent(value_max, min, max)
 
     # Format values for display
-    format_fn = assigns.format || (&to_string/1)
+    format_fn = assigns.format || (&plain/1)
+    values = step_values(min, max, step, precision)
     display_min = format_fn.(value_min)
     display_max = format_fn.(value_max)
 
@@ -231,7 +239,8 @@ defmodule SutraUI.RangeSlider do
       |> assign(:id, id)
       |> assign(:percent_min, percent_min)
       |> assign(:percent_max, percent_max)
-      |> assign(:pips_data, generate_pips(assigns.pips, min, max, step, float_mode))
+      |> assign(:pips_data, pips(assigns.pips, values, format_fn))
+      |> assign(:labels, labels(assigns.format, values))
       |> Map.delete(:pips)
 
     ~H"""
@@ -251,6 +260,7 @@ defmodule SutraUI.RangeSlider do
       data-on-change={@on_change}
       data-debounce={@debounce}
       data-tooltips={to_string(@tooltips)}
+      data-labels={@labels}
       data-disabled={to_string(@disabled)}
       {@rest}
     >
@@ -272,6 +282,7 @@ defmodule SutraUI.RangeSlider do
         aria-valuemin={@min}
         aria-valuemax={@max}
         aria-valuenow={@value_min}
+        aria-valuetext={@format && @display_min}
         data-pct={SutraUI.Pct.pct(@percent_min)}
       >
         <div :if={@tooltips} class="range-slider-tooltip">
@@ -288,6 +299,7 @@ defmodule SutraUI.RangeSlider do
         aria-valuemin={@min}
         aria-valuemax={@max}
         aria-valuenow={@value_max}
+        aria-valuetext={@format && @display_max}
         data-pct={SutraUI.Pct.pct(@percent_max)}
       >
         <div :if={@tooltips} class="range-slider-tooltip">
@@ -303,9 +315,10 @@ defmodule SutraUI.RangeSlider do
           :for={pip <- @pips_data}
           class={["range-slider-pip", pip.large && "range-slider-pip-large"]}
           data-pct={SutraUI.Pct.pct(pip.percent)}
+          data-at={pip.at}
         >
           <div class="range-slider-pip-marker"></div>
-          <div :if={pip.large} class="range-slider-pip-label">{pip.value}</div>
+          <div :if={pip.large} class="range-slider-pip-label">{pip.label}</div>
         </div>
       </div>
     </div>
@@ -313,34 +326,37 @@ defmodule SutraUI.RangeSlider do
     <script :type={ColocatedHook} name=".RangeSlider" runtime nonce={@nonce}>
       {
         mounted() {
-          this.initializeState();
-          this.cacheElements();
-          this.setupEventListeners();
+          this.active = null;
+          this.dragging = false;
+          this.waiting = 0;
+          this.readConfig();
+          this.readValues();
+          this.el.addEventListener('pointerdown', (e) => this.press(e));
+          this.el.addEventListener('pointermove', (e) => {
+            if (this.dragging) this.moveTo(this.valueAt(e.clientX - this.offset));
+          });
+          for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            this.el.addEventListener(end, () => this.release());
+          }
+          this.el.addEventListener('keydown', (e) => this.key(e));
+          this.draw();
         },
 
+        // The server's values count when nobody holds a handle and it has answered everything
+        // sent. An answer to an earlier place would pull the handle back to it.
         updated() {
           this.readConfig();
-          // Sync values from server after LiveView update
-          const newMin = parseFloat(this.el.dataset.valueMin);
-          const newMax = parseFloat(this.el.dataset.valueMax);
-          if (!this.isDragging && (newMin !== this.valueMin || newMax !== this.valueMax)) {
-            this.valueMin = newMin;
-            this.valueMax = newMax;
-            this.updateUI();
-          }
+          if (this.dragging || this.waiting) this.behind = true;
+          else this.readValues();
+          this.draw();
+        },
+
+        disconnected() {
+          this.waiting = 0;
         },
 
         destroyed() {
-          this.removeEventListeners();
-        },
-
-        initializeState() {
-          this.readConfig();
-          this.valueMin = parseFloat(this.el.dataset.valueMin);
-          this.valueMax = parseFloat(this.el.dataset.valueMax);
-          this.activeThumb = null;
-          this.isDragging = false;
-          this.debounceTimer = null;
+          clearTimeout(this.timer);
         },
 
         readConfig() {
@@ -349,358 +365,173 @@ defmodule SutraUI.RangeSlider do
           this.max = parseFloat(data.max);
           this.step = parseFloat(data.step) || 1;
           this.precision = parseInt(data.precision) || 0;
-          this.onSlide = data.onSlide;
-          this.onChange = data.onChange;
-          this.debounceMs = parseInt(data.debounce) || 50;
-          this.tooltips = data.tooltips === 'true';
+          this.last = Math.floor((this.max - this.min) / this.step + 1e-9);
+          this.labels = data.labels ? JSON.parse(data.labels) : null;
           this.disabled = data.disabled === 'true';
-        },
-
-        cacheElements() {
           this.track = this.el.querySelector('.range-slider-track');
           this.range = this.el.querySelector('.range-slider-range');
-          this.thumbs = Array.from(this.el.querySelectorAll('.range-slider-thumb'));
-          this.inputs = {
-            min: this.el.querySelector('[data-bound="min"]'),
-            max: this.el.querySelector('[data-bound="max"]')
-          };
+          this.thumbs = [...this.el.querySelectorAll('.range-slider-thumb')];
+          this.inputs = ['min', 'max'].map((bound) => this.el.querySelector(`[data-bound="${bound}"]`));
         },
 
-        setupEventListeners() {
-          // Bind methods for removal later
-          this.onMouseDown = this.onMouseDown.bind(this);
-          this.onTouchStart = this.onTouchStart.bind(this);
-          this.onKeyDown = this.onKeyDown.bind(this);
-          this.onTrackClick = this.onTrackClick.bind(this);
-          this.onMouseMove = this.onMouseMove.bind(this);
-          this.onMouseUp = this.onMouseUp.bind(this);
-          this.onTouchMove = this.onTouchMove.bind(this);
-          this.onTouchEnd = this.onTouchEnd.bind(this);
-          this.thumbHandlers = [];
-
-          // Mouse/touch events on thumbs
-          this.thumbs.forEach((thumb, index) => {
-            const handlers = {
-              mouseDown: (e) => this.onMouseDown(e, index),
-              touchStart: (e) => this.onTouchStart(e, index),
-              keyDown: (e) => this.onKeyDown(e, index)
-            };
-            this.thumbHandlers.push({ thumb, handlers });
-            thumb.addEventListener('mousedown', handlers.mouseDown);
-            thumb.addEventListener('touchstart', handlers.touchStart, { passive: false });
-            thumb.addEventListener('keydown', handlers.keyDown);
-          });
-
-          // Track click to jump to position
-          this.track.addEventListener('click', this.onTrackClick);
-
-          // Global mouse/touch move and up
-          document.addEventListener('mousemove', this.onMouseMove);
-          document.addEventListener('mouseup', this.onMouseUp);
-          document.addEventListener('touchmove', this.onTouchMove, { passive: false });
-          document.addEventListener('touchend', this.onTouchEnd);
+        readValues() {
+          this.behind = false;
+          this.values = [parseFloat(this.el.dataset.valueMin), parseFloat(this.el.dataset.valueMax)];
         },
 
-        removeEventListeners() {
-          if (this.thumbHandlers) {
-            this.thumbHandlers.forEach(({ thumb, handlers }) => {
-              thumb.removeEventListener('mousedown', handlers.mouseDown);
-              thumb.removeEventListener('touchstart', handlers.touchStart);
-              thumb.removeEventListener('keydown', handlers.keyDown);
-            });
-            this.thumbHandlers = [];
-          }
+        // ── where a value is ──
 
-          if (this.track && this.onTrackClick) {
-            this.track.removeEventListener('click', this.onTrackClick);
-          }
-
-          document.removeEventListener('mousemove', this.onMouseMove);
-          document.removeEventListener('mouseup', this.onMouseUp);
-          document.removeEventListener('touchmove', this.onTouchMove);
-          document.removeEventListener('touchend', this.onTouchEnd);
-
-          if (this.debounceTimer) {
-            clearTimeout(this.debounceTimer);
-          }
+        index(value) {
+          return Math.max(0, Math.min(this.last, Math.round((value - this.min) / this.step)));
         },
 
-        onMouseDown(e, index) {
-          if (this.disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
-          this.startDrag(index);
+        snap(value) {
+          return Number((this.min + this.index(value) * this.step).toFixed(this.precision));
         },
 
-        onTouchStart(e, index) {
-          if (this.disabled) return;
-          e.preventDefault();
-          this.startDrag(index);
-        },
-
-        startDrag(index) {
-          this.isDragging = true;
-          this.activeThumb = index;
-          this.thumbs[index].classList.add('range-slider-thumb-active');
-          this.el.classList.add('range-slider-dragging');
-        },
-
-        onMouseMove(e) {
-          if (!this.isDragging) return;
-          e.preventDefault();
-          this.handleDrag(e.clientX);
-        },
-
-        onTouchMove(e) {
-          if (!this.isDragging) return;
-          e.preventDefault();
-          this.handleDrag(e.touches[0].clientX);
-        },
-
-        handleDrag(clientX) {
-          if (this.activeThumb === null) return;
-
-          const value = this.getValueFromClientX(clientX);
-          let changed = false;
-
-          if (this.activeThumb === 0) {
-            // Min thumb - can't exceed max value
-            const newMin = Math.min(value, this.valueMax);
-            if (newMin !== this.valueMin) {
-              this.valueMin = newMin;
-              changed = true;
-            }
-          } else {
-            // Max thumb - can't go below min value
-            const newMax = Math.max(value, this.valueMin);
-            if (newMax !== this.valueMax) {
-              this.valueMax = newMax;
-              changed = true;
-            }
-          }
-
-          if (changed) {
-            this.updateUI();
-            this.emitSlide();
-          }
-        },
-
-        onMouseUp(e) {
-          this.endDrag();
-        },
-
-        onTouchEnd(e) {
-          this.endDrag();
-        },
-
-        endDrag() {
-          if (!this.isDragging) return;
-
-          // Clear any pending debounce
-          if (this.debounceTimer) {
-            clearTimeout(this.debounceTimer);
-            this.debounceTimer = null;
-          }
-
-          this.isDragging = false;
-          if (this.activeThumb !== null) {
-            this.thumbs[this.activeThumb].classList.remove('range-slider-thumb-active');
-          }
-          this.activeThumb = null;
-          this.el.classList.remove('range-slider-dragging');
-
-          // Emit change event on release
-          this.emitChange();
-        },
-
-        onTrackClick(e) {
-          if (this.disabled || this.isDragging) return;
-
-          const value = this.getValueFromClientX(e.clientX);
-
-          // Determine which thumb is closer
-          const distToMin = Math.abs(value - this.valueMin);
-          const distToMax = Math.abs(value - this.valueMax);
-
-          if (distToMin <= distToMax) {
-            this.valueMin = Math.min(value, this.valueMax);
-          } else {
-            this.valueMax = Math.max(value, this.valueMin);
-          }
-
-          this.updateUI();
-          this.emitChange();
-        },
-
-        onKeyDown(e, index) {
-          if (this.disabled) return;
-
-          let delta = 0;
-          switch (e.key) {
-            case 'ArrowLeft':
-            case 'ArrowDown':
-              delta = -this.step;
-              break;
-            case 'ArrowRight':
-            case 'ArrowUp':
-              delta = this.step;
-              break;
-            case 'PageDown':
-              delta = -this.step * 10;
-              break;
-            case 'PageUp':
-              delta = this.step * 10;
-              break;
-            case 'Home':
-              if (index === 0) {
-                this.valueMin = this.min;
-              } else {
-                this.valueMax = this.valueMin;
-              }
-              this.updateUI();
-              this.emitChange();
-              e.preventDefault();
-              return;
-            case 'End':
-              if (index === 0) {
-                this.valueMin = this.valueMax;
-              } else {
-                this.valueMax = this.max;
-              }
-              this.updateUI();
-              this.emitChange();
-              e.preventDefault();
-              return;
-            default:
-              return;
-          }
-
-          e.preventDefault();
-
-          if (index === 0) {
-            const newMin = this.snapToStep(Math.max(this.min, Math.min(this.valueMax, this.valueMin + delta)));
-            if (newMin !== this.valueMin) {
-              this.valueMin = newMin;
-              this.updateUI();
-              this.emitChange();
-            }
-          } else {
-            const newMax = this.snapToStep(Math.max(this.valueMin, Math.min(this.max, this.valueMax + delta)));
-            if (newMax !== this.valueMax) {
-              this.valueMax = newMax;
-              this.updateUI();
-              this.emitChange();
-            }
-          }
-        },
-
-        getValueFromClientX(clientX) {
+        valueAt(clientX) {
           const rect = this.track.getBoundingClientRect();
-          const percent = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-          const rawValue = this.min + (percent / 100) * (this.max - this.min);
-          return this.snapToStep(rawValue);
+          return this.snap(this.min + ((clientX - rect.left) / rect.width) * (this.max - this.min));
         },
 
-        snapToStep(value) {
-          const steppedValue = Math.round((value - this.min) / this.step) * this.step + this.min;
-          return Math.max(this.min, Math.min(this.max, this.formatValue(steppedValue)));
+        percent(value) {
+          return this.max === this.min ? 0 : ((value - this.min) / (this.max - this.min)) * 100;
         },
 
-        formatValue(value) {
-          return Number(value.toFixed(this.precision));
+        // ── moving ──
+
+        press(e) {
+          if (this.disabled || e.button > 0) return;
+          const thumb = e.target.closest('.range-slider-thumb');
+          const [low, high] = this.values;
+          this.before = [low, high];
+          this.offset = 0;
+          let to = null;
+
+          if (thumb) {
+            const rect = thumb.getBoundingClientRect();
+            this.offset = e.clientX - (rect.left + rect.width / 2);
+            // Two handles in one place: the way it is dragged says which one was meant.
+            this.active = low === high ? null : this.thumbs.indexOf(thumb);
+          } else {
+            const label = e.target.closest('[data-at]');
+            to = label ? this.snap(parseFloat(label.dataset.at)) : this.valueAt(e.clientX);
+            if (low === high) this.active = null;
+            else this.active = to - low <= high - to ? 0 : 1;
+          }
+
+          this.dragging = true;
+          this.el.setPointerCapture(e.pointerId);
+          if (to !== null) this.moveTo(to);
+          this.thumbs[this.active ?? 0].focus({ preventScroll: true });
+          this.draw();
         },
 
-        updateUI() {
-          const percentMin = ((this.valueMin - this.min) / (this.max - this.min)) * 100;
-          const percentMax = ((this.valueMax - this.min) / (this.max - this.min)) * 100;
-
-          // Update thumb positions
-          this.thumbs[0].style.left = percentMin + '%';
-          this.thumbs[1].style.left = percentMax + '%';
-
-          // Update range bar
-          this.range.style.left = percentMin + '%';
-          this.range.style.width = (percentMax - percentMin) + '%';
-
-          // Format values for display, hidden inputs, and event payloads.
-          const formattedMin = this.formatValue(this.valueMin);
-          const formattedMax = this.formatValue(this.valueMax);
-
-          // Update ARIA attributes
-          this.thumbs[0].setAttribute('aria-valuenow', formattedMin);
-          this.thumbs[1].setAttribute('aria-valuenow', formattedMax);
-
-          // Update hidden inputs
-          this.inputs.min.value = formattedMin;
-          this.inputs.max.value = formattedMax;
-
-          // Update tooltips
-          this.updateTooltips();
+        moveTo(value) {
+          const [low, high] = this.values;
+          if (this.active === null) {
+            if (value === low) return;
+            this.active = value < low ? 0 : 1;
+          }
+          const next = this.active === 0 ? Math.min(value, high) : Math.max(value, low);
+          if (next === this.values[this.active]) return;
+          this.values[this.active] = next;
+          this.draw();
+          this.sliding();
         },
 
-        updateTooltips() {
-          if (!this.tooltips) return;
-          const formattedMin = this.formatValue(this.valueMin);
-          const formattedMax = this.formatValue(this.valueMax);
-          const tooltipMin = this.thumbs[0]?.querySelector('.range-slider-tooltip');
-          const tooltipMax = this.thumbs[1]?.querySelector('.range-slider-tooltip');
-          if (tooltipMin) tooltipMin.textContent = formattedMin;
-          if (tooltipMax) tooltipMax.textContent = formattedMax;
+        release() {
+          if (!this.dragging) return;
+          this.dragging = false;
+          this.active = null;
+          this.draw();
+          const unsent = this.timer;
+          clearTimeout(this.timer);
+          this.timer = null;
+          if (unsent && !this.el.dataset.onChange) this.push(this.el.dataset.onSlide);
+          if (this.values.some((value, i) => value !== this.before[i])) this.changed();
         },
 
-        getPayload() {
-          const formattedMin = this.formatValue(this.valueMin);
-          const formattedMax = this.formatValue(this.valueMax);
-          return {
-            [this.el.dataset.nameMin]: formattedMin,
-            [this.el.dataset.nameMax]: formattedMax
-          };
+        key(e) {
+          const i = this.thumbs.indexOf(e.target);
+          if (this.disabled || i < 0) return;
+          const [low, high] = this.values;
+          const from = i === 0 ? this.min : low;
+          const to = i === 0 ? high : this.snap(this.max);
+          const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[e.key];
+          let value;
+          if (by) value = this.snap(this.values[i] + by * this.step);
+          else if (e.key === 'Home') value = from;
+          else if (e.key === 'End') value = to;
+          else return;
+
+          e.preventDefault();
+          value = Math.max(from, Math.min(to, value));
+          if (value === this.values[i]) return;
+          this.values[i] = value;
+          this.draw();
+          this.changed();
+        },
+
+        // ── showing and telling ──
+
+        draw() {
+          const [low, high] = this.values.map((value) => this.percent(value));
+          this.range.style.left = `${low}%`;
+          this.range.style.width = `${high - low}%`;
+          this.el.classList.toggle('range-slider-dragging', this.dragging);
+          this.thumbs.forEach((thumb, i) => {
+            const value = this.values[i];
+            const label = this.labels?.[this.index(value)] ?? String(value);
+            thumb.style.left = `${[low, high][i]}%`;
+            thumb.classList.toggle('range-slider-thumb-active', this.dragging && this.active === i);
+            thumb.setAttribute('aria-valuenow', value);
+            if (this.labels) thumb.setAttribute('aria-valuetext', label);
+            const tooltip = thumb.querySelector('.range-slider-tooltip');
+            if (tooltip) tooltip.textContent = label;
+            this.inputs[i].value = value;
+          });
+          for (const pip of this.el.querySelectorAll('.range-slider-pip')) {
+            pip.style.left = `${this.percent(parseFloat(pip.dataset.at))}%`;
+          }
         },
 
         push(event) {
+          if (!event) return;
+          const data = this.el.dataset;
+          const payload = { [data.nameMin]: this.values[0], [data.nameMax]: this.values[1] };
           const target = this.el.getAttribute('phx-target');
-          if (target) this.pushEventTo(target, event, this.getPayload());
-          else this.pushEvent(event, this.getPayload());
+          const answered = () => {
+            this.waiting = Math.max(0, this.waiting - 1);
+            if (this.waiting || this.dragging || !this.behind) return;
+            this.readValues();
+            this.draw();
+          };
+          this.waiting += 1;
+          if (target) this.pushEventTo(target, event, payload, answered);
+          else this.pushEvent(event, payload, answered);
         },
 
-        emitSlide() {
-          const formattedMin = this.formatValue(this.valueMin);
-          const formattedMax = this.formatValue(this.valueMax);
-
-          // Dispatch custom event for vanilla JS listeners
-          this.el.dispatchEvent(new CustomEvent('sutra-ui:range-slide', {
-            detail: { min: formattedMin, max: formattedMax },
-            bubbles: true
-          }));
-
-          // Debounced pushEvent for on_slide
-          if (this.onSlide) {
-            if (this.debounceTimer) {
-              clearTimeout(this.debounceTimer);
-            }
-            this.debounceTimer = setTimeout(() => {
-              this.push(this.onSlide);
-            }, this.debounceMs);
-          }
+        tell(name) {
+          const [min, max] = this.values;
+          this.el.dispatchEvent(new CustomEvent(`sutra-ui:${name}`, { detail: { min, max }, bubbles: true }));
         },
 
-        emitChange() {
-          const formattedMin = this.formatValue(this.valueMin);
-          const formattedMax = this.formatValue(this.valueMax);
+        // While it moves: at most one event in `debounce` ms, always with the latest values.
+        sliding() {
+          this.tell('range-slide');
+          if (!this.el.dataset.onSlide || this.timer) return;
+          this.timer = setTimeout(() => {
+            this.timer = null;
+            this.push(this.el.dataset.onSlide);
+          }, parseInt(this.el.dataset.debounce) || 50);
+        },
 
-          // Dispatch custom event for vanilla JS listeners
-          this.el.dispatchEvent(new CustomEvent('sutra-ui:range-change', {
-            detail: { min: formattedMin, max: formattedMax },
-            bubbles: true
-          }));
-
-          // pushEvent for on_change attribute
-          if (this.onChange) {
-            this.push(this.onChange);
-          }
-
-          // Trigger input event on hidden inputs to work with phx-change on parent form
-          this.inputs.min.dispatchEvent(new Event('input', { bubbles: true }));
+        changed() {
+          this.tell('range-change');
+          this.push(this.el.dataset.onChange);
+          // For the `phx-change` of the form around it.
+          this.inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
         }
       }
     </script>
@@ -714,11 +545,16 @@ defmodule SutraUI.RangeSlider do
     |> Kernel.min(max)
   end
 
-  # Snap value to nearest step
-  defp snap_to_step(value, step, min, 0), do: min + round((value - min) / step) * step
+  # Snap to the nearest step that is inside the range
+  defp snap_to_step(value, step, min, max, precision) do
+    index = Kernel.min(round((value - min) / step), last_step(min, max, step))
+    at_step(index, step, min, precision)
+  end
 
-  defp snap_to_step(value, step, min, precision),
-    do: Float.round(min + Float.round((value - min) / step) * step, precision)
+  defp at_step(index, step, min, 0), do: min + index * step
+  defp at_step(index, step, min, precision), do: Float.round(min + index * step, precision)
+
+  defp last_step(min, max, step), do: Kernel.max(trunc((max - min) / step + 1.0e-9), 0)
 
   # `step="0.5"` in a template is a string
   defp parse_step(step) when is_binary(step) do
@@ -783,57 +619,65 @@ defmodule SutraUI.RangeSlider do
   defp div_or_mult(range, divisor, true), do: range / divisor
   defp div_or_mult(range, divisor, false), do: div(range, divisor)
 
-  # Pips generation helpers
-  defp generate_pips(nil, _min, _max, _step, _float_mode), do: []
+  # 4.0 reads "4", as it does in the browser
+  defp plain(value) when is_float(value) and value == trunc(value), do: to_string(trunc(value))
+  defp plain(value), do: to_string(value)
 
-  defp generate_pips(true, min, max, step, float_mode) do
-    generate_pips(%{mode: :positions, values: [0, 25, 50, 75, 100]}, min, max, step, float_mode)
+  # What a `format` makes of each step, for the browser to show while a handle moves.
+  @most_labels 1000
+  defp labels(nil, _values), do: nil
+  defp labels(_format, {_min, _max, _step, _precision, last}) when last > @most_labels, do: nil
+
+  defp labels(format, {min, _max, step, precision, last}),
+    do:
+      Phoenix.json_library().encode!(
+        for i <- 0..last, do: to_string(format.(at_step(i, step, min, precision)))
+      )
+
+  defp step_values(min, max, step, precision),
+    do: {min, max, step, precision, last_step(min, max, step)}
+
+  # ── marks: only where a handle can stand ──
+
+  defp pips(true, {_min, _max, _step, _precision, last} = values, format) do
+    parts = Enum.find([4, 5, 6, 3, 2], &(rem(last, &1) == 0 and last >= &1))
+
+    stride =
+      cond do
+        parts -> div(last, parts)
+        last <= 10 -> 1
+        true -> ceil(last / 5)
+      end
+
+    marks = if last <= 20, do: 0..last, else: 0..last//stride
+    Enum.map(marks, &pip(&1, rem(&1, stride) == 0, values, format))
   end
 
-  defp generate_pips(%{mode: :positions, values: positions}, min, max, _step, float_mode) do
-    range = max - min
-
-    Enum.map(positions, fn percent ->
-      value = min + range * percent / 100
-      %{percent: percent, value: format_pip_value(value, float_mode), large: true}
-    end)
+  defp pips(%{mode: :steps}, {_min, _max, _step, _precision, last} = values, format) do
+    stride = Kernel.max(1, div(last, 5))
+    Enum.map(0..last, &pip(&1, &1 == last or rem(&1, stride) == 0, values, format))
   end
 
-  defp generate_pips(%{mode: :count, count: count}, min, max, _step, float_mode)
-       when count > 1 do
-    range = max - min
+  defp pips(%{mode: :positions, values: positions}, {min, max, _, _, _} = values, format),
+    do: pips_at(Enum.map(positions, &(min + (max - min) * &1 / 100)), values, format)
 
-    Enum.map(0..(count - 1), fn i ->
-      percent = i * 100 / (count - 1)
-      value = min + range * percent / 100
-      %{percent: percent, value: format_pip_value(value, float_mode), large: true}
-    end)
+  defp pips(%{mode: :count, count: count}, {min, max, _, _, _} = values, format) when count > 1,
+    do: pips_at(Enum.map(0..(count - 1), &(min + (max - min) * &1 / (count - 1))), values, format)
+
+  defp pips(%{mode: :values, values: wanted}, {min, max, _, _, _} = values, format),
+    do: wanted |> Enum.filter(&(&1 >= min and &1 <= max)) |> pips_at(values, format)
+
+  defp pips(_none, _values, _format), do: []
+
+  defp pips_at(wanted, {min, _max, step, _precision, last} = values, format) do
+    wanted
+    |> Enum.map(&Kernel.min(round((&1 - min) / step), last))
+    |> Enum.uniq()
+    |> Enum.map(&pip(&1, true, values, format))
   end
 
-  defp generate_pips(%{mode: :steps}, min, max, step, float_mode) do
-    range = max - min
-    step_count = trunc(range / step)
-
-    Enum.map(0..step_count, fn i ->
-      value = min + i * step
-      percent = (value - min) / range * 100
-      # Show label on first, last, and roughly every 5th pip (avoid clutter)
-      large = i == 0 or i == step_count or rem(i, max(1, div(step_count, 5))) == 0
-      %{percent: percent, value: format_pip_value(value, float_mode), large: large}
-    end)
+  defp pip(index, large, {min, max, step, precision, _last}, format) do
+    at = at_step(index, step, min, precision)
+    %{at: at, percent: calculate_percent(at, min, max), label: format.(at), large: large}
   end
-
-  defp generate_pips(%{mode: :values, values: values}, min, max, _step, float_mode) do
-    range = max - min
-
-    Enum.map(values, fn value ->
-      percent = (value - min) / range * 100
-      %{percent: percent, value: format_pip_value(value, float_mode), large: true}
-    end)
-  end
-
-  defp generate_pips(_, _min, _max, _step, _float_mode), do: []
-
-  defp format_pip_value(value, true), do: value
-  defp format_pip_value(value, false), do: trunc(value)
 end

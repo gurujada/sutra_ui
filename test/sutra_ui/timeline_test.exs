@@ -133,5 +133,20 @@ defmodule SutraUI.TimelineTest do
       assert html =~ "my-timeline"
       assert html =~ "my-item"
     end
+
+    test "the current one says so" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <Timeline.timeline>
+          <:item current>Now</:item>
+          <:item>Before</:item>
+        </Timeline.timeline>
+        """)
+
+      assert html |> String.split(~s(aria-current="step")) |> length() == 2
+      assert html =~ "data-current"
+    end
   end
 end

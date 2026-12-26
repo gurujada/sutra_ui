@@ -390,24 +390,113 @@
     }
 }
 
-/* Timeline and Activity: one list look (marker, line, text). Activity adds a status. */
+/* Timeline - a line through what happened. The marker, the first line of the text and the time
+   share one height, --timeline-marker, so they stand on one line whatever the marker is. */
+@layer components {
+    .timeline {
+        --timeline-marker: 1.5rem;
+        /* How far the line stays from the middle of a dot */
+        --timeline-from: calc(var(--timeline-marker) / 2 + 0.625rem);
+        --timeline-to: calc(var(--timeline-marker) / -2 + 0.625rem);
+    }
+    /* Icons and faces are larger than a dot, and the line stops short of them. */
+    .timeline:has(.timeline-marker-icon > :not(.timeline-dot), .timeline-marker > .avatar) {
+        --timeline-marker: 1.75rem;
+        --timeline-from: calc(var(--timeline-marker) + 0.375rem);
+        --timeline-to: 0.375rem;
+    }
+
+    .timeline-item {
+        @apply relative flex gap-3.5;
+    }
+    .timeline-marker {
+        @apply relative flex shrink-0 justify-center;
+        width: var(--timeline-marker);
+    }
+    .timeline-marker-icon,
+    .timeline-marker > .avatar {
+        width: var(--timeline-marker);
+        height: var(--timeline-marker);
+    }
+    .timeline-marker > .avatar {
+        @apply text-[0.625rem];
+    }
+    .timeline-marker-icon {
+        @apply flex shrink-0 items-center justify-center rounded-full border bg-card text-xs text-muted-foreground shadow-xs;
+
+        svg {
+            @apply size-3.5;
+        }
+        &:has(> .timeline-dot) {
+            @apply border-transparent bg-transparent shadow-none;
+        }
+    }
+    .timeline-dot {
+        @apply size-[0.5625rem] rounded-full border-[1.5px] border-muted-foreground/60;
+    }
+    .timeline-line {
+        @apply absolute w-px rounded-full bg-muted-foreground/25;
+        top: var(--timeline-from);
+        bottom: var(--timeline-to);
+    }
+    .timeline-item:last-child .timeline-line {
+        @apply hidden;
+    }
+
+    /* The one that is now. */
+    .timeline-item[data-current] {
+        .timeline-dot {
+            @apply border-primary bg-primary ring-4 ring-primary/15;
+        }
+        .timeline-marker-icon:not(:has(> .timeline-dot)) {
+            @apply border-primary bg-primary text-primary-foreground;
+        }
+        .timeline-time {
+            @apply text-foreground;
+        }
+    }
+
+    .timeline-content {
+        @apply min-w-0 flex-1 pb-7 text-sm leading-6 text-foreground;
+        padding-top: calc((var(--timeline-marker) - 1.5rem) / 2);
+
+        h2,
+        h3,
+        h4 {
+            @apply text-sm leading-6 font-medium text-foreground;
+        }
+        p {
+            @apply text-sm leading-6 text-pretty text-muted-foreground;
+
+            strong {
+                @apply font-medium text-foreground;
+            }
+        }
+    }
+    .timeline-item:last-child .timeline-content {
+        @apply pb-0;
+    }
+    .timeline-time {
+        @apply shrink-0 text-xs leading-6 text-muted-foreground tabular-nums;
+        padding-top: calc((var(--timeline-marker) - 1.5rem) / 2);
+    }
+}
+
+/* Activity - steps with a status */
 @layer components {
     .timeline,
     .activity {
         @apply m-0 flex list-none flex-col p-0;
     }
 
-    .timeline-item,
     .activity-item {
         @apply relative flex gap-3;
     }
 
-    .timeline-marker,
     .activity-marker {
         @apply flex shrink-0 flex-col items-center;
     }
 
-    .timeline-marker-icon,
     .activity-marker-icon {
         @apply flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-xs text-muted-foreground shadow-xs;
 
@@ -416,12 +505,7 @@
         }
     }
 
-    .timeline-dot {
-        @apply size-2 rounded-full bg-muted-foreground;
-    }
-
-    /* A plain dot, and a running step's spinner, need no circle around them. */
-    .timeline-marker-icon:has(> .timeline-dot),
+    /* A dot, and a running step's spinner, need no circle around them. */
     .activity-item:is([data-status="pending"], [data-status="running"]) .activity-marker-icon {
         @apply border-transparent bg-transparent shadow-none;
     }
@@ -430,17 +514,14 @@
         @apply size-1.5 rounded-full bg-current;
     }
 
-    .timeline-line,
     .activity-line {
         @apply my-1 w-px flex-1 bg-border;
     }
 
-    .timeline-item:last-child .timeline-line,
     .activity-item:last-child .activity-line {
         @apply hidden;
     }
 
-    .timeline-content,
     .activity-content {
         /* The first line is as high as the marker, so they sit on one line. */
         @apply min-w-0 flex-1 pt-0.5 text-sm leading-5 text-foreground;
@@ -459,25 +540,18 @@
         }
     }
 
-    .timeline-content {
-        @apply pb-8;
-    }
-
     .activity-content {
         @apply pb-5;
     }
 
-    .timeline-item:last-child .timeline-content,
     .activity-item:last-child .activity-content {
         @apply pb-0;
     }
 
-    .timeline-time,
     .activity-time {
         @apply text-xs text-muted-foreground tabular-nums;
     }
 
-    .timeline-time,
     .activity-time {
         @apply shrink-0 text-xs leading-6;
     }
@@ -4121,8 +4195,10 @@
 @layer components {
     .range-slider {
         @apply relative w-full select-none;
-        /* Larger touch target area */
+        /* Larger touch target area; a finger that goes up or down still scrolls the page */
         padding: 0.5rem 0;
+        touch-action: pan-y;
+        cursor: pointer;
     }
     .range-slider-track {
         @apply relative w-full h-2 bg-muted rounded-full cursor-pointer;
@@ -4167,7 +4243,7 @@
     }
     /* Show tooltip on thumb hover or active drag */
     .range-slider-thumb:hover .range-slider-tooltip,
-    .range-slider-thumb:focus .range-slider-tooltip,
+    .range-slider-thumb:focus-visible .range-slider-tooltip,
     .range-slider-thumb-active .range-slider-tooltip {
         @apply opacity-100;
     }
