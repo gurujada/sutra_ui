@@ -163,6 +163,8 @@ defmodule SutraUI.Popover do
           
           // Fit the card inside the viewport each time it opens (and when the window changes).
           this.fitObserver = new MutationObserver(() => {
+            // Closed from inside, by its own button or form: back to the trigger.
+            if (!this.isOpen() && this.content.contains(document.activeElement)) this.trigger.focus();
             this.refit();
           });
           this.fitObserver.observe(this.content, { attributes: true, attributeFilter: ['aria-hidden'] });
