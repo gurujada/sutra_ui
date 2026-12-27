@@ -118,6 +118,7 @@ defmodule SutraUI.MixProject do
           SutraUI.InputOTP,
           SutraUI.FormGuard,
           SutraUI.RowsFor,
+          SutraUI.Sortable,
           SutraUI.DatePicker,
           SutraUI.DateRules,
           SutraUI.FileUpload,

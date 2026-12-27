@@ -12,6 +12,7 @@
     "./markdown": "./priv/static/markdown.js",
     "./select": "./priv/static/select.js",
     "./dates": "./priv/static/dates.js",
+    "./sort": "./priv/static/sort.js",
     "./time": "./priv/static/time.js",
     "./toast": "./priv/static/toast.js"
   },

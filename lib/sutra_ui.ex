@@ -77,6 +77,7 @@ defmodule SutraUI do
   | `SutraUI.FileUpload` | LiveView upload dropzone |
   | `SutraUI.FormGuard` | First error and unsaved changes, for every form (hook) |
   | `SutraUI.RowsFor` | Rows of a form to add, remove and reorder (hook) |
+  | `SutraUI.Sortable` | A list, a row or a grid that people put in order (hook) |
   | `SutraUI.FilterBar` | Deprecated, removed in 0.6 |
 
   ### Layout
@@ -270,6 +271,7 @@ defmodule SutraUI do
     {SutraUI.Chat, nil},
     {SutraUI.FormGuard, nil},
     {SutraUI.RowsFor, nil},
+    {SutraUI.Sortable, nil},
     {SutraUI.Time, [relative_time: 1, local_time: 1]}
   ]
 

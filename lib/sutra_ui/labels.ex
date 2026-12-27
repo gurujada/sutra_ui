@@ -62,6 +62,9 @@ defmodule SutraUI.Labels do
      [
        add_row: "Add",
        move_row: "Move row %{index} with the arrow keys",
+       move_item: "Move with the arrow keys",
+       move_named: "Move %{name} with the arrow keys",
+       moved_to: "Now %{index} of %{count}",
        remove_row: "Remove row %{index}",
        minimum_value: "Minimum value",
        maximum_value: "Maximum value",

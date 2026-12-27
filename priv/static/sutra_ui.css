@@ -3534,7 +3534,8 @@
     }
 }
 
-/* Rows for - rows of a form that people add, remove and reorder */
+/* Rows for - rows of a form that people add, remove and reorder. Sortable - any list to put in
+   order. They share the item in the hand and its handle. */
 @layer components {
     .rows-for {
         @apply mb-5 grid gap-2;
@@ -3542,16 +3543,20 @@
     .rows-for-list {
         @apply relative grid gap-2;
     }
-    .rows-for-row {
-        @apply relative flex items-center gap-1 rounded-lg border bg-card p-3 text-card-foreground;
+    .sortable {
+        @apply relative grid gap-2;
+    }
+    .rows-for-row,
+    .sortable-item {
+        @apply relative flex min-w-0 items-center gap-1 rounded-lg border bg-card p-3 text-card-foreground;
 
         /* In the hand: lifted off the list, over the rows that make room for it. */
         &[data-dragging] {
             @apply z-10 cursor-grabbing border-ring/60 bg-popover shadow-xl select-none;
             scale: 1.015;
 
-            .rows-for-handle {
-                @apply bg-transparent text-foreground ring-0;
+            > :is(.rows-for-handle, .sortable-handle) {
+                @apply cursor-grabbing bg-transparent text-foreground ring-0;
             }
         }
         [data-sorting] > &:not([data-dragging]) {
@@ -3570,7 +3575,11 @@
             @apply mb-0!;
         }
     }
+    .sortable-body {
+        @apply min-w-0 flex-1;
+    }
     .rows-for-handle,
+    .sortable-handle,
     .rows-for-remove {
         @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50;
 
@@ -3581,8 +3590,13 @@
             @apply size-10;
         }
     }
-    .rows-for-handle {
+    .rows-for-handle,
+    .sortable-handle {
         @apply -ml-1 cursor-grab touch-none active:cursor-grabbing;
+    }
+    /* On a card: over what is in it, readable on a picture too. */
+    .sortable-item[data-handle-at="corner"] > .sortable-handle {
+        @apply absolute end-1.5 top-1.5 z-10 ml-0 bg-card/80 backdrop-blur-sm hover:bg-accent;
     }
     .rows-for-remove {
         @apply -mr-1;

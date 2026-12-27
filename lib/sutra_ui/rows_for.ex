@@ -75,6 +75,7 @@ defmodule SutraUI.RowsFor do
       role="group"
       aria-labelledby={@label && "#{@id}-label"}
       phx-hook=".RowsFor"
+      data-said={Labels.get(:moved_to)}
       {@rest}
     >
       <p :if={@label} id={"#{@id}-label"} class="label">{@label}</p>
@@ -161,6 +162,8 @@ defmodule SutraUI.RowsFor do
     </div>
 
     <script :type={ColocatedHook} name=".RowsFor">
+      import {Sorter} from "sutra_ui/sort"
+
       export default {
         mounted() {
           this.count = this.rows().length;
@@ -173,13 +176,12 @@ defmodule SutraUI.RowsFor do
             const row = button.closest('[data-row]');
             this.next = row ? { removed: this.rows().indexOf(row) } : { added: true };
           }, true);
-          this.el.addEventListener('keydown', (e) => this.onKey(e));
-          this.el.addEventListener('pointerdown', (e) => this.onGrab(e));
+          this.sorter = new Sorter({ root: this.el, items: () => this.rows(), moved: (row) => this.changed(row) });
         },
 
         // A change from the server while a row is in the hand: put it down first.
         beforeUpdate() {
-          this.cancelDrag?.();
+          this.sorter.cancel();
         },
 
         updated() {
@@ -208,125 +210,6 @@ defmodule SutraUI.RowsFor do
         changed(row) {
           this.next = { moved: row.id };
           row.querySelector('input[type="hidden"]').dispatchEvent(new Event('input', { bubbles: true }));
-        },
-
-        onKey(e) {
-          const handle = e.target.closest('[data-handle]');
-          const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-          if (!handle || !step) return;
-          e.preventDefault();
-          const rows = this.rows();
-          const row = handle.closest('[data-row]');
-          const at = rows.indexOf(row);
-          const to = at + step;
-          if (!rows[to]) return;
-          this.place(rows, at, to);
-          handle.focus();
-          this.changed(row);
-        },
-
-        // Puts a row in its new place, and lets every row glide there from where it was seen.
-        place(rows, from, to) {
-          const before = rows.map((el) => el.getBoundingClientRect().top);
-          rows.forEach((el) => { el.style.transform = ''; });
-          if (from !== to) rows[to][to > from ? 'after' : 'before'](rows[from]);
-          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          rows.forEach((el, i) => {
-            const by = before[i] - el.getBoundingClientRect().top;
-            if (Math.abs(by) < 1) return;
-            el.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
-          });
-        },
-
-        // The row follows the pointer and the others make room. The page itself changes only when
-        // it is let go. Escape puts it back.
-        onGrab(e) {
-          const handle = e.target.closest('[data-handle]');
-          if (!handle || e.button !== 0 || this.cancelDrag) return;
-          e.preventDefault();
-          handle.focus();
-          const rows = this.rows();
-          const row = handle.closest('[data-row]');
-          const list = row.parentElement;
-          const from = rows.indexOf(row);
-          const scroller = this.scroller();
-          const scrolled = () => (scroller ? scroller.scrollTop : window.scrollY);
-          const origin = scrolled();
-          const boxes = rows.map((el) => el.getBoundingClientRect());
-          const own = boxes[from];
-          const room = own.height + (rows.length > 1 ? boxes[1].top - boxes[0].bottom : 0);
-          let to = from;
-          let y = e.clientY;
-          let frame = null;
-
-          const draw = () => {
-            const by = Math.max(boxes[0].top - own.top, Math.min(boxes.at(-1).bottom - own.bottom, y - e.clientY + scrolled() - origin));
-            to = from;
-            boxes.forEach((box, i) => {
-              const middle = box.top + box.height / 2;
-              if (i > from && own.bottom + by > middle) to = i;
-              if (i < from && own.top + by < middle) to = Math.min(to, i);
-            });
-            rows.forEach((el, i) => {
-              if (el === row) el.style.transform = `translateY(${by}px)`;
-              else if (i > from && i <= to) el.style.transform = `translateY(${-room}px)`;
-              else if (i < from && i >= to) el.style.transform = `translateY(${room}px)`;
-              else el.style.transform = '';
-            });
-          };
-          // Near the edge of what is on screen, the list scrolls along.
-          const scroll = () => {
-            const box = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-            const by = y < box.top + 56 ? -8 : y > box.bottom - 56 ? 8 : 0;
-            if (by) {
-              (scroller || window).scrollBy({ top: by, behavior: 'instant' });
-              draw();
-            }
-            frame = requestAnimationFrame(scroll);
-          };
-          const move = (ev) => {
-            y = ev.clientY;
-            draw();
-          };
-          const end = (keep) => {
-            cancelAnimationFrame(frame);
-            handle.removeEventListener('pointermove', move);
-            handle.removeEventListener('pointerup', drop);
-            handle.removeEventListener('pointercancel', cancel);
-            window.removeEventListener('keydown', escape, true);
-            this.cancelDrag = null;
-            list.removeAttribute('data-sorting');
-            row.removeAttribute('data-dragging');
-            const there = keep ? to : from;
-            this.place(rows, from, there);
-            if (there !== from) this.changed(row);
-          };
-          const drop = () => end(true);
-          const cancel = () => end(false);
-          const escape = (ev) => {
-            if (ev.key !== 'Escape') return;
-            ev.preventDefault();
-            ev.stopPropagation();
-            cancel();
-          };
-
-          this.cancelDrag = cancel;
-          row.setAttribute('data-dragging', '');
-          list.setAttribute('data-sorting', '');
-          handle.setPointerCapture(e.pointerId);
-          handle.addEventListener('pointermove', move);
-          handle.addEventListener('pointerup', drop);
-          handle.addEventListener('pointercancel', cancel);
-          window.addEventListener('keydown', escape, true);
-          frame = requestAnimationFrame(scroll);
-        },
-
-        // What scrolls around the list, such as a dialog; null for the page.
-        scroller() {
-          for (let el = this.el.parentElement; el && el !== document.body; el = el.parentElement) {
-            if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
-          }
-          return null;
         }
       }
     </script>

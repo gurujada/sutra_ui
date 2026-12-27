@@ -263,6 +263,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 - `input_group` - Input with prefix/suffix
 - `form_guard` - Once in the layout: a refused save goes to its first error, unsaved forms ask before leaving
 - `rows_for` - Rows of a form to add, remove and reorder (`inputs_for`)
+- `sortable` - A list, a row or a grid that people put in order, saved as they go
 - `input_otp` - One-time password and PIN input, with a label and errors
 - `file_upload` - LiveView upload dropzone
 - `filter_bar` - Deprecated; use a `<.form>` in a grid
