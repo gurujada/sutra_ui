@@ -35,6 +35,17 @@ defmodule SutraUI.CSPTest do
     assert html =~ "data-phx-runtime-hook"
   end
 
+  test "a range input passes the nonce on to its slider" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <SutraUI.Input.input type="range" name="level" nonce="n0nce" />
+      """)
+
+    assert html =~ ~r/<script[^>]*nonce="n0nce"/
+  end
+
   test "avatar with an id uses a nonce-able hook instead of an onerror handler" do
     assigns = %{}
 

@@ -155,7 +155,7 @@ no nonce.
 
 ### Where the nonce goes
 
-- Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `chat_log`, `chat_composer`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view` and so on.
+- Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `chat_log`, `chat_composer`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view`, `input` with `type="range"` and so on.
 - `SutraUI.LiveSelect` is a LiveComponent: pass it on the `live_component` call, `<.live_component module={SutraUI.LiveSelect} id="tags" nonce={@csp_nonce} ... />`.
 - Extracted hooks (`dialog`, `select`, `confirm_host`, `form_guard`, `rows_for`, `sortable`, `tooltip`, `toast_group`, `response`, `command_palette`, `hover_card`, the pickers) are bundled into your JavaScript and need no nonce.
 

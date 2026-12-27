@@ -290,6 +290,11 @@ defmodule SutraUI.Input do
 
   attr(:class, :any, default: nil, doc: "Additional CSS classes")
 
+  attr(:nonce, :string,
+    default: nil,
+    doc: "Range inputs: CSP nonce for the slider's inline hook script"
+  )
+
   attr(:rest, :global,
     include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
                 multiple pattern placeholder readonly required rows size step phx-debounce
@@ -549,6 +554,7 @@ defmodule SutraUI.Input do
         name={@name}
         value={@slider_value}
         class={@class}
+        nonce={@nonce}
         aria-invalid={@errors != [] && "true"}
         aria-describedby={@describedby}
         {@rest}
