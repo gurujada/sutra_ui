@@ -599,7 +599,7 @@ defmodule SutraUI.Input do
   defp id_from_name(nil), do: nil
 
   defp id_from_name(name),
-    do: name |> String.replace(~r/[^A-Za-z0-9_-]+/, "_") |> String.trim("_")
+    do: name |> to_string() |> String.replace(~r/[^A-Za-z0-9_-]+/, "_") |> String.trim("_")
 
   # `min` and `max` of the browser input become the picker's rules (an explicit `rules` wins).
   defp picker_rules(%{rules: rules}) when rules != nil, do: rules

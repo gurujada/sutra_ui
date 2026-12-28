@@ -366,8 +366,8 @@ defmodule SutraUI.Select do
   def select(assigns), do: custom_select(assigns)
 
   # The id names the `<select>` and everything around it; without one it comes from the name.
-  defp derive_id(%{id: nil, name: name} = assigns) when is_binary(name) and name != "" do
-    assign(assigns, :id, String.replace(name, ~r/[^A-Za-z0-9_-]+/, "_"))
+  defp derive_id(%{id: nil, name: name} = assigns) when name not in [nil, ""] do
+    assign(assigns, :id, name |> to_string() |> String.replace(~r/[^A-Za-z0-9_-]+/, "_"))
   end
 
   defp derive_id(assigns), do: assigns

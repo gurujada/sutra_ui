@@ -88,7 +88,7 @@ writing HEEx.
   `<select>` + SutraUI list; `options`, `field`, `multiple`, `searchable`, `native`),
   `slider`, `range_slider`, `live_select` (LiveComponent), `input_otp`, `rows_for` (`inputs_for` with add, remove, reorder), `file_upload`,
   `input_group`, `label` (`simple_form` and `filter_bar` are deprecated: use `<.form>`)
-- Layout/data: `card`, `header`, `table`, `item`, `separator`, `marquee`,
+- Layout/data: `card`, `header`, `table`, `item`, `sortable` (a list people put in order, saved as they go), `separator`, `marquee`,
   `calendar`, `timeline`, `tree_view`, `stepper`, `stepper_wizard`, `drawer`
 - Feedback: `alert`, `flash`, `progress`, `skeleton`, `empty`,
   `async` (for `assign_async`), `loading_state`, `toast_group` (+ `SutraUI.Toast.send/3`), `toast`

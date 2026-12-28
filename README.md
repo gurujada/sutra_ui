@@ -24,7 +24,7 @@ See the live demo and component examples at [sutraui.gurujada.com](https://sutra
 
 ## Features
 
-- **63 Components** - Buttons, forms, dialogs, tables, calendars, upload fields, AI primitives, and more
+- **64 Components** - Buttons, forms, dialogs, tables, calendars, upload fields, AI primitives, and more
 - **Pure LiveView** - No external JavaScript frameworks
 - **Colocated Hooks** - JS hooks live with their components (Phoenix 1.8+)
 - **CSS Variables** - Override any color in one line
@@ -380,7 +380,7 @@ MIT License - see [LICENSE](https://github.com/gurujada/sutra_ui/blob/main/LICEN
 - **[Theming Guide](https://hexdocs.pm/sutra_ui/theming.html)** - CSS variables, OKLCH colors, shadcn themes
 - **[Accessibility Guide](https://hexdocs.pm/sutra_ui/accessibility.html)** - ARIA patterns, keyboard navigation
 - **[JavaScript Hooks](https://hexdocs.pm/sutra_ui/colocated-hooks.html)** - Colocated hooks, custom events
-- **[Components Cheatsheet](https://hexdocs.pm/sutra_ui/components.html)** - Quick reference for all 63 components
+- **[Components Cheatsheet](https://hexdocs.pm/sutra_ui/components.html)** - Quick reference for all 64 components
 - **[Forms Cheatsheet](https://hexdocs.pm/sutra_ui/forms.html)** - Form patterns and validation
 
 ## Links

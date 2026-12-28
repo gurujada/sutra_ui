@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-22
+## [0.5.0] - 2026-12-28
 
 ### Added
 
@@ -197,10 +197,11 @@ Breaking changes, in the order an app meets them:
 9. **Pickers**: `SutraUI.Calendar` stays as the server-driven month grid and the pickers do not use it. Replace hand-made date `<input>`s with `date_picker` and friends. A datetime now posts an ISO 8601 string with an offset: read it with `SutraUI.Time.parse_datetime/3` (a form without JavaScript posts the wall time `2027-03-15T09:00`, which it also reads). Configure a time zone database (`tz`) for zones
 10. **tabs**: `default_value` is no longer required when `value` is given; a call must not mix `patch` and `navigate` tabs
 11. **filter_bar, simple_form, toast_container**: each still works and warns when you compile; their docs show what to write instead. Removed in 0.6
-12. **Name clashes**: `use SutraUI` now imports `command_palette/1`, `async/1`, `rows_for/1`, `form_guard/1`, `chat_log/1`, `chat_message/1`, `chat_divider/1` and `chat_composer/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
+12. **Name clashes**: `use SutraUI` now imports `command_palette/1`, `async/1`, `rows_for/1`, `sortable/1`, `form_guard/1`, `chat_log/1`, `chat_message/1`, `chat_divider/1` and `chat_composer/1`. If your app defines its own function of that name (or any other Sutra name), write `use SutraUI, except: [command_palette: 1]` (a list of `name: arity`, applied to every imported module) or import the modules you need one by one
 13. **CSP details** (see the Content-Security-Policy section of the JavaScript Hooks guide): `nonce` is needed on `command_dialog` and goes on the `live_component` call of `SutraUI.LiveSelect`; LiveViews get the nonce through the session (first render) and connect params (after live navigation), with the plug and `on_mount` code in the guide; a strict `style-src 'self'` also rules out external fonts and stylesheets and inline `style=` in your own markup
 14. **confirm_dialog `values`**: sent with the event, not as hidden inputs (no more "input named id" warning); a field of your own in the dialog must not be named `id`
 15. **Phone sizes**: controls are 40 px high below 640 px (see Changed); drop your own overrides for that, and check dense toolbars
+16. **button**: `href` goes through Phoenix's `<.link>`, which raises for a scheme that can run or carry code, such as `data:` or `javascript:`. When you mean it, pass a tuple: `href={{:data, "text/csv,..."}}`
 
 New in 0.5 with nothing to migrate, but named so that code written against drafts matches: `badge` takes `appearance` (not `style`), `relative_time` takes `length` (`:long` or `:short`).
 

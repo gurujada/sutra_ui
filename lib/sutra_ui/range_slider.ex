@@ -576,6 +576,8 @@ defmodule SutraUI.RangeSlider do
 
   # `filter[price]` posts `filter[price_min]` and `filter[price_max]`
   defp bound_name(name, bound) do
+    name = to_string(name)
+
     if String.ends_with?(name, "]"),
       do: String.slice(name, 0..-2//1) <> "_#{bound}]",
       else: "#{name}_#{bound}"

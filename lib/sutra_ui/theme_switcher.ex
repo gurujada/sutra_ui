@@ -171,7 +171,7 @@ defmodule SutraUI.ThemeSwitcher do
 
             // Switch with transitions off. Otherwise elements with colour transitions,
             // such as table rows and buttons, fade into the new theme after the page.
-            // An attribute and a rule in sutra_ui.css, not a <style>: `style-src 'self'` blocks that.
+            // An attribute and a rule in sutra_ui.css, not an injected style element: `style-src 'self'` blocks that.
             const root = document.documentElement;
             root.setAttribute('data-theme-switching', '');
             window.dispatchEvent(new CustomEvent('sutra-ui:set-theme', { detail: { theme: newTheme } }));

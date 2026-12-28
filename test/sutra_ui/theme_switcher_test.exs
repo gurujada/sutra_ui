@@ -247,6 +247,9 @@ defmodule SutraUI.ThemeSwitcherTest do
   test "switches without an injected <style>, which a strict CSP blocks" do
     source = File.read!("lib/sutra_ui/theme_switcher.ex")
     refute source =~ "createElement('style')"
+
+    # Comments of a runtime hook are part of the page, where a test for a strict policy finds them.
+    refute source =~ "<style"
     assert source =~ "setAttribute('data-theme-switching'"
     assert File.read!("priv/static/sutra_ui.css") =~ "[data-theme-switching] *"
   end

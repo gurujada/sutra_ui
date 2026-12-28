@@ -585,7 +585,7 @@ defmodule SutraUI.DatePicker do
   defp derive_id(nil),
     do: raise(ArgumentError, "a picker needs an `id`, a `name` or a `field`")
 
-  defp derive_id(name), do: String.replace(name, ~r/[^A-Za-z0-9_-]+/, "_")
+  defp derive_id(name), do: name |> to_string() |> String.replace(~r/[^A-Za-z0-9_-]+/, "_")
 
   defp encode(data), do: Phoenix.json_library().encode!(data)
 

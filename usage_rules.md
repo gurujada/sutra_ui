@@ -248,6 +248,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `file_upload/1` - LiveView upload dropzone configured with `allow_upload/3`
 
 ### Layout & Data Display
+- `sortable/1` - A list, a row or a grid (its `class` decides) that people put in order; `on_move` gets `id`, `to` (from 0) and `ids`. Assign the new list in that event; leave it as it was to refuse (JS hook, extracted)
 - `card/1` - Card container with header/content/footer slots
 - `header/1` - Page header with title/subtitle/actions
 - `table/1` - Raw styled table wrapper

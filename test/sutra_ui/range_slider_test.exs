@@ -6,6 +6,20 @@ defmodule SutraUI.RangeSliderTest do
   import SutraUI.RangeSlider
 
   describe "range_slider/1" do
+    test "takes an atom as its name" do
+      html =
+        render_component(&range_slider/1, %{
+          name: :price,
+          min: 0,
+          max: 9,
+          value_min: 1,
+          value_max: 5
+        })
+
+      assert html =~ ~s(name="price_min")
+      assert html =~ ~s(name="price_max")
+    end
+
     test "renders with required name attribute" do
       html =
         render_component(&range_slider/1, %{
