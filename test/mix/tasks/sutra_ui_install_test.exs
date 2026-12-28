@@ -176,7 +176,8 @@ defmodule Mix.Tasks.SutraUi.InstallTest do
     File.write!(css, ~s(@import "tailwindcss";\n@plugin "../vendor/daisyui" {\n}\n))
     assert install(tmp_dir) =~ "Remove daisyUI"
 
-    File.write!(css, ~s(@import "tailwindcss";\n))
+    # Phoenix's comments about it may stay.
+    File.write!(css, ~s(@import "tailwindcss";\n/* see github.com/saadeghi/daisyui */\n))
     refute install(tmp_dir) =~ "daisyUI"
   end
 

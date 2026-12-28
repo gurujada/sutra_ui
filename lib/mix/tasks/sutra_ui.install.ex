@@ -116,7 +116,8 @@ defmodule Mix.Tasks.SutraUi.Install do
   defp daisy_warning do
     css = "assets/css/app.css"
 
-    if File.exists?(css) and File.read!(css) =~ ~r/daisyui|@custom-variant dark/ do
+    if File.exists?(css) and
+         File.read!(css) =~ ~r/^\s*@(plugin "[^"]*daisyui|custom-variant dark)/m do
       """
 
       #{IO.ANSI.yellow()}⚠  Remove daisyUI from #{css}:#{IO.ANSI.reset()} it uses the same class names.
