@@ -41,10 +41,12 @@ defmodule SutraUI.Button do
 
   | Size | Usage | Height |
   |------|-------|--------|
-  | `default` | Most buttons | 40px |
+  | `default` | Most buttons | 36px |
   | `sm` | Compact UI | 32px |
-  | `lg` | Hero sections | 48px |
-  | `icon` | Icon-only | 40px square |
+  | `lg` | Hero sections | 40px |
+  | `icon` | Icon-only | 36px square |
+
+  Below 640 px a button is 40px high, for fingers.
 
   ## Navigation
 

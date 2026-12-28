@@ -33,7 +33,7 @@ All theme values are defined as CSS custom properties in `:root`. Override them 
 
 | Variable | Description | Usage |
 |----------|-------------|-------|
-| `--primary` | Primary brand color | Buttons, links, focus rings |
+| `--primary` | Primary brand color | Buttons, links |
 | `--primary-foreground` | Text on primary | Button text |
 | `--secondary` | Secondary actions | Secondary buttons |
 | `--secondary-foreground` | Text on secondary | Secondary button text |
@@ -46,8 +46,15 @@ All theme values are defined as CSS custom properties in `:root`. Override them 
 |----------|-------------|-------|
 | `--destructive` | Error/danger color | Delete buttons, errors |
 | `--destructive-foreground` | Text on destructive | Error button text |
+| `--success` | Success | Alerts, badges, toasts |
+| `--info` | Information | Alerts, badges, toasts |
+| `--warning` | Warning | Alerts, badges, toasts |
+| `--brand` | Your brand (`--primary` unless you set it) | Badges |
+| `--ai` | What a model wrote or suggests | Badges |
 | `--muted` | Muted backgrounds | Disabled states |
 | `--muted-foreground` | Muted text | Placeholders, hints |
+
+`--success`, `--info`, `--warning`, `--brand` and `--ai` each have a `-foreground` too.
 
 ### UI Colors
 
@@ -57,11 +64,20 @@ All theme values are defined as CSS custom properties in `:root`. Override them 
 | `--input` | Input border color | Form field borders |
 | `--ring` | Focus ring color | Focus indicators |
 
+### Drawer and Charts
+
+| Variable | Description |
+|----------|-------------|
+| `--sidebar`, `--sidebar-foreground` | The drawer and its text |
+| `--sidebar-accent`, `--sidebar-accent-foreground` | The item under the pointer, and the current one |
+| `--sidebar-border` | The drawer's border |
+| `--chart-1` to `--chart-5` | For charts of your own; no component uses them |
+
 ### Other
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `--radius` | Base border radius | `0.5rem` |
+| `--radius` | Base border radius | `0.65rem` |
 
 ## OKLCH Color Format
 
@@ -96,7 +112,8 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity across the color
   /* Green primary */
   --primary: oklch(0.65 0.20 145);
   --primary-foreground: oklch(0.98 0 0);
-  
+  --ring: oklch(0.65 0.20 145);
+
   /* Complementary destructive (red) */
   --destructive: oklch(0.55 0.25 30);
   --destructive-foreground: oklch(0.98 0 0);
@@ -234,8 +251,9 @@ follow:
 You can override styles for specific components using CSS:
 
 ```css
-/* Custom button styles */
-.btn {
+/* Every button: each variant and size has its own class */
+[class^="btn"],
+[class*=" btn"] {
   --radius: 9999px;  /* Fully rounded buttons */
 }
 

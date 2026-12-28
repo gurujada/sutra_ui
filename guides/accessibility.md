@@ -304,8 +304,9 @@ variant is one line of text with its action as a button.
   <:item>New components released weekly</:item>
   <:item>24/7 support available</:item>
 </.marquee>
-<!-- Duplicated content is hidden from assistive tech and motion stops for reduced-motion users -->
 ```
+
+The repeated content is hidden from assistive tech, and motion stops for people who ask for less.
 
 ### Input OTP
 
@@ -313,7 +314,7 @@ variant is one line of text with its action as a button.
 <.input_otp id="mfa-code" name="code" groups={[3, 3]} />
 ```
 
-<!-- Each slot has an accessible digit label and an unseen input carries the submitted value -->
+Each slot has a label that says which digit it is. A hidden input carries the submitted value.
 
 ### Calendar
 
@@ -321,7 +322,7 @@ variant is one line of text with its action as a button.
 <.calendar selected={@date} />
 ```
 
-<!-- Uses grid roles, aria-selected for the selected date, and aria-current="date" for today. Compose it with popover and a hidden input when building a date-picker field. -->
+It has grid roles, `aria-selected` on the chosen date and `aria-current="date"` on today. For a form field use `date_picker`.
 
 ### Context Menu
 
@@ -332,7 +333,7 @@ variant is one line of text with its action as a button.
 </.context_menu>
 ```
 
-<!-- Opens with right click, Shift+F10, or the Context Menu key -->
+It opens with a right click, Shift+F10 or the Menu key.
 
 ### AI Primitives
 
@@ -341,7 +342,7 @@ variant is one line of text with its action as a button.
 <.response value={@streamed_markdown} format="markdown" streaming />
 ```
 
-<!-- Sets aria-live="polite" and aria-busy="true" while streaming; Markdown is sanitized by default -->
+While streaming it has `aria-live="polite"` and `aria-busy="true"`. Markdown is sanitized unless you say otherwise.
 
 ```heex
 <.activity>
@@ -350,7 +351,7 @@ variant is one line of text with its action as a button.
 </.activity>
 ```
 
-<!-- Uses an ordered list with a default aria-label; default status markers are decorative -->
+An ordered list with a name of its own. The status markers are decorative.
 
 ## Focus Management
 
@@ -475,13 +476,10 @@ if one exists.
 
 ### Loading States
 
-Use `aria-busy` and announce loading:
+`loading` shows a spinner and sets `aria-busy`:
 
 ```heex
-<.button loading aria-busy="true">
-  <.spinner class="mr-2" />
-  Loading...
-</.button>
+<.button loading>Saving…</.button>
 ```
 
 ### Disabled States

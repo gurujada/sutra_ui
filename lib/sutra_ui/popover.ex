@@ -31,7 +31,7 @@ defmodule SutraUI.Popover do
   ## With dynamic button text
 
       <.popover id="toggle-popover">
-        <:trigger let={open}>
+        <:trigger :let={open}>
           {if open, do: "Close", else: "Open"} Popover
         </:trigger>
         Popover content...

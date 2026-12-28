@@ -36,7 +36,7 @@ defmodule SutraUI.Activity do
       </.activity>
 
   For events that already happened, use `SutraUI.Timeline`: the same marker and line, with a
-  time over each entry and no status.
+  time at the end of the first line and no status.
 
   ## Attributes
 

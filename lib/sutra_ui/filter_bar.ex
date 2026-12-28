@@ -24,7 +24,7 @@ defmodule SutraUI.FilterBar do
   @doc """
   Renders a filter bar with consistent layout and styling.
 
-  **Deprecated:** filtering moves to LiveTable 0.5 (filter chips). Removed in SutraUI 0.6.
+  **Deprecated:** write a `<.form phx-change>` in a grid. Removed in SutraUI 0.6.
 
   ## Attributes
 

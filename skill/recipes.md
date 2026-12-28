@@ -23,8 +23,8 @@ conn
 ```heex
 <head>
   <SutraUI.ThemeSwitcher.theme_script nonce={@csp_nonce} />
-  <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
-  <script defer phx-track-static src={~p"/assets/app.js"}></script>
+  <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+  <script defer phx-track-static src={~p"/assets/js/app.js"}></script>
 </head>
 <body>
   <.theme_switcher id="theme-toggle" nonce={@csp_nonce} />
@@ -38,7 +38,7 @@ conn
   ...
 </.dropdown_menu>
 <.skeleton width="w-48" height="h-4" />
-<.carousel id="shots" width="w-96" gap="gap-4" nonce={@csp_nonce}>...</.carousel>
+<.carousel id="shots" width="w-96" gap="gap-4" nonce={@csp_nonce}><:item>...</:item></.carousel>
 ```
 
 Pass classes, not CSS values, to `skeleton` and `carousel`; never write `style=`.
@@ -47,16 +47,12 @@ session or a `on_mount` assign).
 
 ## Popover + Calendar
 
-Use this when a page needs a custom visible calendar experience. Keep selected
-date and displayed month in the parent LiveView.
+For a form field use `<.date_picker field={@form[:due]} label="Due" />`. Use this when a calendar
+is part of the page itself. Keep the selected date and the month on show in the parent LiveView.
 
 ```heex
 <.popover id="due-date-popover" side="bottom" align="start">
-  <:trigger>
-    <.button type="button" variant="outline">
-      {@selected_date || "Pick a date"}
-    </.button>
-  </:trigger>
+  <:trigger>{@selected_date || "Pick a date"}</:trigger>
 
   <.calendar
     selected={@selected_date}
@@ -88,8 +84,6 @@ def handle_event("nav_due_date_month", %{"year" => year, "month" => month}, sock
    )}
 end
 ```
-
-Use native `<.input type="date">` instead when a browser date input is enough.
 
 ## Multi-Step Phoenix Form
 
@@ -150,6 +144,24 @@ the `value`.
 Do not show private reasoning. Activity rows should be safe, user-facing work
 summaries.
 
+## Chat
+
+`chat_log/1` follows the newest message, `chat_composer/1` is the box. Keep the messages in a
+stream.
+
+```heex
+<.chat_log id="messages" stream>
+  <.chat_message :for={{id, m} <- @streams.messages} id={id} from={m.from}>{m.text}</.chat_message>
+</.chat_log>
+<.chat_composer id="composer" phx-submit="send" placeholder="Write a message" />
+```
+
+```elixir
+def handle_event("send", %{"message" => text}, socket) do
+  {:noreply, stream_insert(socket, :messages, Chat.create!(text))}
+end
+```
+
 ## Timeline Activity Feed
 
 Use timeline for chronological app events. Put avatars, badges, links, and
@@ -202,10 +214,8 @@ Use `dropdown_menu/1` for click-triggered actions and `context_menu/1` for
 right-click actions. Keep command behavior in normal Phoenix events.
 
 ```heex
-<.dropdown_menu id={"row-#{@row.id}-menu"}>
-  <:trigger>
-    <.button type="button" variant="ghost" size="sm">Actions</.button>
-  </:trigger>
+<.dropdown_menu id={"row-#{@row.id}-menu"} trigger_class="btn-sm-ghost">
+  <:trigger>Actions</:trigger>
 
   <.dropdown_item phx-click="edit" phx-value-id={@row.id}>
     Edit
@@ -216,16 +226,25 @@ right-click actions. Keep command behavior in normal Phoenix events.
 </.dropdown_menu>
 ```
 
-For an icon-only trigger pass `chevron={false}` and keep an `sr-only` label.
-A popover that closes from inside uses a `button` with
-`popovertarget="…" popovertargetaction="hide"`, which `button/1` passes through.
+The trigger is a button already: put words or an icon in it, never a `<.button>`. For an
+icon-only trigger pass `chevron={false}` and keep an `sr-only` label. A button inside a popover
+closes it with `phx-click={SutraUI.Popover.hide_popover("the-id")}`.
 
 Use `phx-value-*` freely through globals; do not assume examples whitelist the
 only allowed payload names.
 
 ## Empty, Loading, And Error States
 
-Compose page states from primitives instead of bespoke markup each time:
+For `assign_async` one component has every state:
+
+```heex
+<.async :let={records} assign={@records} retry="load">
+  <.item :for={record <- records}><:title>{record.name}</:title></.item>
+  <:empty>No records yet.</:empty>
+</.async>
+```
+
+For the rest, compose them:
 
 ```heex
 <.loading_state :if={@loading} message="Loading records..." />

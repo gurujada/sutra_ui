@@ -131,7 +131,7 @@ defmodule SutraUI.Dialog do
 
   - `SutraUI.Popover` - For non-modal floating content
   - `SutraUI.DropdownMenu` - For menu interactions
-  - `SutraUI.Command` - For command palette dialogs
+  - `SutraUI.Command` - For a searchable menu in a dialog
   """
 
   use Phoenix.Component

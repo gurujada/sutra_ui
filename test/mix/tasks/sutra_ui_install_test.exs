@@ -169,6 +169,17 @@ defmodule Mix.Tasks.SutraUi.InstallTest do
     refute install(tmp_dir) =~ "esbuild cannot find"
   end
 
+  test "says to remove daisyUI only when it is there", %{tmp_dir: tmp_dir} do
+    css = Path.join(tmp_dir, "assets/css/app.css")
+    File.mkdir_p!(Path.dirname(css))
+
+    File.write!(css, ~s(@import "tailwindcss";\n@plugin "../vendor/daisyui" {\n}\n))
+    assert install(tmp_dir) =~ "Remove daisyUI"
+
+    File.write!(css, ~s(@import "tailwindcss";\n))
+    refute install(tmp_dir) =~ "daisyUI"
+  end
+
   test "names what goes in the layouts", %{tmp_dir: tmp_dir} do
     output = install(tmp_dir)
     assert output =~ "<.toast_group flash={@flash} live />"

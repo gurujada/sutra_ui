@@ -44,11 +44,13 @@ defmodule SutraUI.TabNav do
         <:tab patch={~p"/batches/\#{@batch.id}"} active={@active_tab == :overview}>
           Overview
         </:tab>
-        <%= if @can_manage do %>
-          <:tab patch={~p"/batches/\#{@batch.id}/settings"} active={@active_tab == :settings}>
-            Settings
-          </:tab>
-        <% end %>
+        <:tab
+          :if={@can_manage}
+          patch={~p"/batches/\#{@batch.id}/settings"}
+          active={@active_tab == :settings}
+        >
+          Settings
+        </:tab>
       </.tab_nav>
 
   ## Keyboard Navigation

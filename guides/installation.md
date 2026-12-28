@@ -47,7 +47,7 @@ This will:
 2. Add `use SutraUI` to the `html_helpers` function in your web module
 3. Merge the hooks into the LiveSocket in `assets/js/app.js` (Step 4)
 
-The installer will also warn you if `core_components.ex` still exists (see Step 3).
+It changes nothing else, and prints what is left for you: Steps 3, 3b and 4b.
 
 > #### Manual CSS setup {: .tip}
 >
@@ -67,10 +67,28 @@ The installer will also warn you if `core_components.ex` still exists (see Step 
 
 ## Step 3: Delete core_components.ex
 
-Sutra UI replaces Phoenix's generated button, input, flash, and related UI helpers.
-It does not provide a general `icon/1` helper or bundled icon set. If your app
-uses Phoenix's generated `<.icon>`, move that helper to a separate module or
-replace those calls before deleting `core_components.ex`.
+Sutra UI replaces Phoenix's generated `button`, `input`, `header`, `flash` and `table` (as
+`data_table`). It has no `icon` and no `list`.
+
+Phoenix's own `layouts.ex` uses `<.icon>`, so give that helper a module of its own first:
+
+```elixir
+# lib/my_app_web/components/icon.ex
+defmodule MyAppWeb.Icon do
+  use Phoenix.Component
+
+  attr :name, :string, required: true
+  attr :class, :any, default: "size-4"
+
+  def icon(%{name: "hero-" <> _} = assigns) do
+    ~H"""
+    <span class={[@name, @class]} />
+    """
+  end
+end
+```
+
+If your app translates form errors, also copy `translate_error/1` to a module of your own (Step 4c).
 
 > #### Icons Are App-Owned {: .info}
 >
@@ -84,7 +102,7 @@ replace those calls before deleting `core_components.ex`.
 rm lib/my_app_web/components/core_components.ex
 ```
 
-Then remove the import from your `lib/my_app_web.ex`:
+Then change the imports in your `lib/my_app_web.ex`:
 
 ```elixir
 defmodule MyAppWeb do
@@ -92,11 +110,10 @@ defmodule MyAppWeb do
 
   defp html_helpers do
     quote do
-      # Remove or comment out this line:
-      # import MyAppWeb.CoreComponents
-      
-      use SutraUI  # Already added by the installer
-      
+      # Remove: import MyAppWeb.CoreComponents
+      use SutraUI  # already added by the installer
+      import MyAppWeb.Icon
+
       # ... other imports
     end
   end
@@ -105,24 +122,45 @@ end
 
 > #### Why delete core_components? {: .info}
 >
-> Phoenix generates `core_components.ex` with basic UI components. Sutra UI provides enhanced versions of all these components plus 50+ more. Keeping both would cause naming conflicts and confusion.
+> Both define `button/1`, `input/1` and others, and two imports of one name do not compile.
+>
+> `mix phx.gen.live` writes Phoenix's components. In what it generates, change `<.table>` to
+> `<.data_table>` and write the `<.list>` yourself. It also creates `core_components.ex` again when
+> the file is missing: delete it again.
+
+## Step 3b: Remove daisyUI
+
+A new Phoenix 1.8 app comes with daisyUI, which uses the same class names (`btn`, `card`,
+`badge`) and wins over Sutra UI's. In `assets/css/app.css` delete:
+
+- the `@plugin "../vendor/daisyui" { ... }` block
+- both `@plugin "../vendor/daisyui-theme" { ... }` blocks
+- the line `@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));`. Sutra UI
+  brings its own, for the `dark` class
+
+In `root.html.heex` replace Phoenix's theme `<script>` with
+`<SutraUI.ThemeSwitcher.theme_script />`, and use `<.theme_switcher id="theme" />` in place of
+`<Layouts.theme_toggle />`.
+
+The page that Phoenix generates at `/` and its layout are drawn with daisyUI and use these helpers.
+Replace them with your own.
 
 ## Step 4: Colocated Hooks
 
-Sutra UI uses Phoenix 1.8+ colocated hooks. Most hooks load at runtime.
-Some components, such as `dialog` and animated `response`, use extracted hooks.
-`mix sutra_ui.install` merges the generated Sutra UI hooks into your LiveSocket. By hand:
+Most hooks come with their component. The hooks of `dialog`, `select`, the date pickers, `tooltip`, `hover_card`, `toast_group`, `confirm_host`, `form_guard`, `rows_for`, `sortable`, `command_palette`, `relative_time`, `local_time` and `response` are extracted: they do nothing until
+your `app.js` has them. `mix sutra_ui.install` adds them. By hand, add to the options you have:
 
 ```js
 import {hooks as sutraUiHooks} from "phoenix-colocated/sutra_ui"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: {...sutraUiHooks}
+  params: {_csrf_token: csrfToken},
+  hooks: {...sutraUiHooks, ...colocatedHooks}
 })
 ```
 
-Extracted hooks that import a Sutra UI module (`relative_time` and `local_time` import
-`sutra_ui/time`, `command_palette` imports `sutra_ui/commands`) need your esbuild to find `deps` through `NODE_PATH`, the way it finds
+All of them but `dialog` import a Sutra UI module (`sutra_ui/select`, `sutra_ui/toast` and so
+on), so your esbuild must find `deps` through `NODE_PATH`, the way it finds
 `phoenix` and `phoenix_live_view`. A Phoenix app already has this:
 
 ```elixir
@@ -135,7 +173,7 @@ add `{:tz, "~> 0.28"}` and `config :elixir, :time_zone_database, Tz.TimeZoneData
 
 > #### Deployment Note {: .warning}
 >
-> Runtime hooks are still compiled with your app code. Ensure your deployment runs `mix compile` **before** `assets.deploy`:
+> Extracted hooks are written when your code compiles, so compile before esbuild runs:
 >
 > ```elixir
 > # mix.exs
@@ -150,7 +188,8 @@ add `{:tz, "~> 0.28"}` and `config :elixir, :time_zone_database, Tz.TimeZoneData
 ## Step 4b: Toasts, confirmations and forms in the layout
 
 Render one toast stack and one confirm host in the layout your LiveViews use (for example
-`Layouts.app`), replacing Phoenix's `flash_group`:
+`Layouts.app`), in place of `<.flash_group>`. Then delete `flash_group/1` from `layouts.ex`: it is
+made of the components you removed.
 
 ```heex
 <.toast_group flash={@flash} live />
@@ -177,6 +216,15 @@ config :sutra_ui, labels: %{close: "Cerrar", previous_month: "Mes anterior"}
 config :sutra_ui, labels: {MyAppWeb.SutraLabels, :label}
 ```
 
+Errors of a changeset are translated by your app's own function:
+
+```elixir
+config :sutra_ui, error_translator: {MyAppWeb.Errors, :translate_error}
+```
+
+That is the `translate_error/1` Phoenix generates in `core_components.ex`: copy it to
+`MyAppWeb.Errors` before you delete the file.
+
 ## Step 5: Verify Installation
 
 Create a simple test to verify everything works:
@@ -185,7 +233,7 @@ Create a simple test to verify everything works:
 <.button>Hello Sutra UI!</.button>
 
 <.button variant="destructive">
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 size-4" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
   Delete
 </.button>
 
@@ -198,15 +246,20 @@ If you see styled buttons, you're ready to go!
 
 ### Components render but have no styles
 
-**Cause:** Tailwind isn't scanning the Sutra UI source files.
+**Cause:** `sutra_ui.css` is not imported, or Tailwind does not scan the sources.
 
-**Fix:** Ensure you have the `@source` directive in your `app.css`:
+**Fix:** Both lines belong in your `app.css`:
 
 ```css
 @source "../../deps/sutra_ui/lib";
+@import "../../deps/sutra_ui/priv/static/sutra_ui.css";
 ```
 
 Then restart your Phoenix server and asset watcher.
+
+### Buttons and cards look wrong, or half styled
+
+**Cause:** daisyUI is still in `app.css` (see Step 3b).
 
 ### "undefined function" errors for components
 
@@ -220,25 +273,12 @@ Then restart your Phoenix server and asset watcher.
 
 **Fix:** Delete `lib/my_app_web/components/core_components.ex` and remove its import from your web module (see Step 3).
 
-### Hook-based components don't work (Select, Dialog, Tabs, etc.)
+### Selects, dialogs, toasts or date pickers do nothing
 
-**Cause:** Colocated hooks require Phoenix 1.8+.
+**Cause:** The extracted hooks are not in your LiveSocket, or esbuild cannot find them. The
+browser's console says `unknown hook`.
 
-**Fix:** Upgrade Phoenix:
-
-```elixir
-# mix.exs
-{:phoenix, "~> 1.8"}
-```
-
-Then run:
-
-```bash
-mix deps.update phoenix
-```
-
-If only extracted-hook components such as `dialog` or animated `response` fail,
-check that `phoenix-colocated/sutra_ui` hooks are merged into your LiveSocket.
+**Fix:** See Step 4. Running `mix sutra_ui.install` again adds what is missing.
 
 ### CSS variables not applying
 
@@ -259,7 +299,8 @@ check that `phoenix-colocated/sutra_ui` hooks are merged into your LiveSocket.
 
 ### Dark mode not working
 
-**Cause:** Missing `dark` class on `<html>` element.
+**Cause:** No `dark` class on the `<html>` element, or Phoenix's own `@custom-variant dark` is
+still in `app.css` (see Step 3b).
 
 **Fix:** Add the theme switcher and render `<SutraUI.ThemeSwitcher.theme_script />`
 in the root layout's `<head>`, or manually toggle the class:

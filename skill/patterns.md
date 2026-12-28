@@ -78,8 +78,8 @@ For manual errors without a form field, pass `errors={...}` explicitly.
 
 ## Native Inputs Versus Sutra Components
 
-- Use `<.input type="date">`, `time`, or `datetime-local` for native browser
-  controls and ordinary form submission.
+- `<.input type="date">` and `type="time"` draw Sutra's pickers over the browser's input, so
+  they post and test like it; `native` keeps the browser's own. `datetime-local` needs a `zone`.
 - Use `<.calendar>` when the app needs a visible calendar grid, custom date
   selection, disabled dates, range selection, or composition inside another UI.
 - Every form select is `<.select>` (a real `<select>` with SutraUI's list on top, a
@@ -105,8 +105,8 @@ Do not convert this to `on_click`, `onSelect`, `onOpenChange`, or similar
 framework-style props unless the component module documents that attr.
 
 Under a Content-Security-Policy, runtime hooks render an inline `<script>`: pass
-`nonce={@csp_nonce}` to each component that has one (`dropdown_menu`, `select`,
-`tooltip`, `popover`, `tabs`, `slider`, ...). An `avatar` needs an `id` for its
+`nonce={@csp_nonce}` to each component that has one (`dropdown_menu`,
+`popover`, `tabs`, `slider`, `drawer`, `chat_log`, ...). An `avatar` needs an `id` for its
 fallback hook. `skeleton` and `carousel` `width`, `height` and `gap` take
 classes (`w-48`, `gap-4`), not CSS lengths.
 

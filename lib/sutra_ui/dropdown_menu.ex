@@ -16,7 +16,7 @@ defmodule SutraUI.DropdownMenu do
   ## Requirements
 
   - A unique `id` attribute is **required** for the JavaScript hook
-  - The component uses CSS anchor positioning for popover placement
+  - The hook places the menu beside its trigger and keeps it on screen
 
   ## Examples
 

@@ -3,7 +3,7 @@
 [![Hex.pm](https://img.shields.io/hexpm/v/sutra_ui.svg)](https://hex.pm/packages/sutra_ui)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-blue.svg)](https://hexdocs.pm/sutra_ui)
 [![Demo](https://img.shields.io/badge/demo-sutraui.gurujada.com-blue.svg)](https://sutraui.gurujada.com)
-[![License](https://img.shields.io/hexpm/l/sutra_ui.svg)](https://github.com/gurujada/sutra_ui/blob/main/LICENSE)
+[![License](https://img.shields.io/hexpm/l/sutra_ui.svg)](https://github.com/gurujada/sutra_ui/blob/master/LICENSE)
 
 *We define the rules, so you don't have to.*
 
@@ -63,43 +63,51 @@ JavaScript hooks into `app.js`, and prints what is left to do by hand.
 
 ### 3. Delete core_components.ex
 
-Sutra UI replaces Phoenix's generated button, input, flash, and related UI helpers. Delete `core_components.ex` and remove its import:
+Sutra UI replaces Phoenix's generated `button`, `input`, `header`, `flash` and `table`. Move
+`icon/1` to a module of your own first, as Phoenix's `layouts.ex` uses it. Then:
 
 ```bash
 rm lib/my_app_web/components/core_components.ex
 ```
 
-In your `my_app_web.ex`, remove the `import MyAppWeb.CoreComponents` line.
-If your app uses Phoenix's generated `<.icon>` helper, move that helper to a
-separate module or replace those calls before deleting `core_components.ex`.
+In your `my_app_web.ex`, replace `import MyAppWeb.CoreComponents` with the import of that module.
 
-## Icons
+### 4. Remove daisyUI and Set Up the Layout
 
-Sutra UI does not ship a general icon component or bundled icon set. Some
-components render their own internal SVGs, but application icons are owned by
-your app.
+A new Phoenix app comes with daisyUI, whose class names clash with these. Delete its `@plugin`
+blocks and Phoenix's `@custom-variant dark` line from `app.css`.
 
-Use your existing app helper, such as a Phoenix-generated `<.icon>` or a Lucide
-helper, when your app provides one. Otherwise use inline SVG with appropriate
-accessibility attributes. Do not import or invent `SutraUI.Icon`; it is not part
-of the public API.
+In the layout your LiveViews use, in place of `flash_group`:
 
-### 4. Colocated Hooks
+```heex
+<.toast_group flash={@flash} live />
+<.confirm_host />
+<.form_guard />
+```
 
-Sutra UI uses Phoenix 1.8+ colocated hooks.
+In the `<head>` of `root.html.heex`, in place of Phoenix's theme script:
 
-Most hooks load at runtime. Components such as `dialog` and animated `response`
-use extracted hooks; merge the generated Sutra UI hooks into your LiveSocket:
+```heex
+<SutraUI.ThemeSwitcher.theme_script />
+```
+
+The [Installation Guide](https://hexdocs.pm/sutra_ui/installation.html) has each step in full.
+
+### 5. Colocated Hooks
+
+The installer merges Sutra UI's hooks into your LiveSocket. Without them selects, dialogs, toasts
+and date pickers do nothing. By hand, add to the options you have:
 
 ```js
 import {hooks as sutraUiHooks} from "phoenix-colocated/sutra_ui"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: {...sutraUiHooks}
+  params: {_csrf_token: csrfToken},
+  hooks: {...sutraUiHooks, ...colocatedHooks}
 })
 ```
 
-### 5. Deployment Setup
+### 6. Deployment Setup
 
 Update your deployment aliases in `mix.exs`:
 
@@ -111,6 +119,17 @@ Update your deployment aliases in `mix.exs`:
   "phx.digest"
 ]
 ```
+
+## Icons
+
+Sutra UI does not ship a general icon component or bundled icon set. Some
+components render their own internal SVGs, but application icons are owned by
+your app.
+
+Use your existing app helper, such as a Phoenix-generated `<.icon>` or a Lucide
+helper, when your app provides one. Otherwise use inline SVG with appropriate
+accessibility attributes. Do not import or invent `SutraUI.Icon`; it is not part
+of the public API.
 
 ## Usage
 
@@ -144,9 +163,10 @@ Sutra UI uses CSS custom properties for theming. Override them in your `app.css`
 
 /* Custom theme overrides */
 :root {
-  /* Primary brand color (buttons, links, focus rings) */
+  /* Primary brand color (buttons, links) */
   --primary: oklch(0.65 0.20 145);        /* Green */
   --primary-foreground: oklch(0.98 0 0);  /* White text on primary */
+  --ring: oklch(0.65 0.20 145);           /* Focus ring */
 
   /* Destructive actions (delete buttons, error states) */
   --destructive: oklch(0.55 0.25 30);     /* Red */
@@ -218,6 +238,9 @@ Since Sutra UI uses the same CSS variable names as shadcn/ui, you can copy theme
 | `--accent-foreground` | Text on accent | `text-accent-foreground` |
 | `--destructive` | Error/danger color | `bg-destructive` |
 | `--destructive-foreground` | Text on destructive | `text-destructive-foreground` |
+| `--success`, `--info`, `--warning` | Status colors, each with a `-foreground` | `bg-success`, `text-info` |
+| `--brand`, `--ai` | Your brand, and what a model wrote | `bg-brand`, `text-ai` |
+| `--sidebar`, `--sidebar-foreground`, `--sidebar-accent`, `--sidebar-border` | The drawer | `bg-sidebar` |
 | `--border` | Border color | `border-border` |
 | `--input` | Input border color | `border-input` |
 | `--ring` | Focus ring color | `ring-ring` |
@@ -271,7 +294,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 ### Layout
 - `card` - Content container with header/footer
 - `header` - Page header with title/actions
-- `table` - Data table
+- `table`, `data_table` - A styled wrapper; a table from rows and columns
 - `item` - List item component
 - `drawer` - Collapsible drawer navigation
 - `stepper` - Multi-step progress indicator
@@ -310,7 +333,7 @@ Sutra UI uses **OKLCH** colors for better perceptual uniformity:
 ### Display
 - `avatar`, `avatar_group` - User avatars with fallback, presence `status` and stacks
 - `carousel` - Image/content carousel
-- `theme_switcher` - Light/dark theme event button
+- `theme_switcher`, `theme_script` - Light/dark button, and the script that sets the theme before the first paint
 - `marquee` - Scrolling content banner
 - `separator` - Visual or semantic divider
 - `calendar` - Monthly calendar grid
@@ -354,7 +377,7 @@ Sutra UI components use accessibility patterns appropriate to their behavior:
 ## Browser Support
 
 - Chrome/Edge 120+
-- Firefox 120+
+- Firefox 128+
 - Safari 17+
 
 Requires support for:
@@ -370,7 +393,7 @@ fails when one is stale. See [JavaScript Hooks](guides/colocated-hooks.md) for h
 
 ## License
 
-MIT License - see [LICENSE](https://github.com/gurujada/sutra_ui/blob/main/LICENSE) for details.
+MIT License - see [LICENSE](https://github.com/gurujada/sutra_ui/blob/master/LICENSE) for details.
 
 ## Documentation
 

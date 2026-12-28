@@ -15,6 +15,8 @@ defmodule SutraUI.FormGuard do
   Add `data-unsaved` to a form that is worth asking about:
 
       <.form for={@form} id="post-form" data-unsaved phx-change="validate" phx-submit="save">
+        ...
+      </.form>
 
   It asks when a person follows a link, goes back, reloads or closes the tab with something
   typed since the last save. It does not ask when your server moves the page on, or on a `patch`,

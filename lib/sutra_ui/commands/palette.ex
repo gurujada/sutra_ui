@@ -16,7 +16,7 @@ defmodule SutraUI.Commands.Palette do
 
   Without `SutraUI.Commands.Live` (a static list of actions that need no server):
 
-      <.command_palette id="palette" actions={[Action.new(id: "home", title: "Home", navigate: "/")]} />
+      <.command_palette id="palette" actions={[SutraUI.Commands.Action.new(id: "home", title: "Home", navigate: "/")]} />
 
   ## Keys
 

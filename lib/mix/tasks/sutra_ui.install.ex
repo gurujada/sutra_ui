@@ -16,9 +16,10 @@ defmodule Mix.Tasks.SutraUi.Install do
 
   It prints what is left to do by hand:
 
-  1. Delete `lib/my_app_web/components/core_components.ex`
-  2. Remove the `import MyAppWeb.CoreComponents` line from your web module
-  3. Add the toast group, the confirm host and the theme script to your layouts
+  1. Delete `lib/my_app_web/components/core_components.ex` and its import, once `icon/1` has a
+     module of its own
+  2. Remove daisyUI, which a new Phoenix app comes with, from `app.css`
+  3. Add the toast group, the confirm host, the form guard and the theme script to your layouts
 
   Running it again changes nothing that is already in place.
 
@@ -76,7 +77,8 @@ defmodule Mix.Tasks.SutraUi.Install do
 
         #{IO.ANSI.yellow()}⚠  Manual steps required:#{IO.ANSI.reset()}
 
-          1. Delete core_components.ex (Sutra UI replaces it):
+          1. Delete core_components.ex (Sutra UI replaces it). Phoenix's layouts.ex uses
+             <.icon>, so move icon/1 to a module of your own first:
 
              rm #{core_components_path}
 
@@ -92,21 +94,40 @@ defmodule Mix.Tasks.SutraUi.Install do
     Mix.shell().info("""
 
     #{IO.ANSI.green()}✓ Sutra UI installed#{IO.ANSI.reset()}
-    #{core_components_warning}
+    #{core_components_warning}#{daisy_warning()}
       In the layout your LiveViews use, in place of `flash_group`:
 
          <.toast_group flash={@flash} live />
          <.confirm_host />
          <.form_guard />
 
-      In the <head> of root.html.heex, for light and dark themes:
+      In the <head> of root.html.heex, in place of Phoenix's theme script:
 
          <SutraUI.ThemeSwitcher.theme_script />
 
     Next: Start your server with `mix phx.server`
 
-    Docs: https://hexdocs.pm/sutra_ui
+    Every step: https://hexdocs.pm/sutra_ui/installation.html
     """)
+  end
+
+  # Phoenix 1.8 ships daisyUI. It has the same class names and wins over the component styles, and
+  # Phoenix's own `dark` variant replaces the one for the `dark` class.
+  defp daisy_warning do
+    css = "assets/css/app.css"
+
+    if File.exists?(css) and File.read!(css) =~ ~r/daisyui|@custom-variant dark/ do
+      """
+
+      #{IO.ANSI.yellow()}⚠  Remove daisyUI from #{css}:#{IO.ANSI.reset()} it uses the same class names.
+
+         - the @plugin "../vendor/daisyui" block
+         - the @plugin "../vendor/daisyui-theme" blocks
+         - the line starting with @custom-variant dark
+      """
+    else
+      ""
+    end
   end
 
   defp setup_css(dry_run?) do
@@ -268,7 +289,8 @@ defmodule Mix.Tasks.SutraUi.Install do
          #{@hooks_import}
 
          const liveSocket = new LiveSocket("/live", Socket, {
-           hooks: {...sutraUiHooks}
+           // what you have, and:
+           hooks: {...sutraUiHooks, ...colocatedHooks}
          })
     """)
   end

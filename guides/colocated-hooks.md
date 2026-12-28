@@ -1,6 +1,6 @@
 # JavaScript Hooks
 
-Sutra UI uses **colocated hooks**, a Phoenix 1.8+ feature that allows JavaScript hooks to be defined alongside their components. Most hooks use the runtime form. Extracted-hook components such as `dialog` and animated `response` still need the generated `phoenix-colocated/sutra_ui` hooks merged into your LiveSocket.
+Sutra UI uses **colocated hooks**, a Phoenix 1.8+ feature that allows JavaScript hooks to be defined alongside their components. Most hooks use the runtime form. The others are extracted, and need the generated `phoenix-colocated/sutra_ui` hooks merged into your LiveSocket: see the table below.
 
 ## What Are Colocated Hooks?
 
@@ -36,6 +36,8 @@ Several Sutra UI components use colocated hooks for interactivity:
 |-----------|------|------|---------|
 | `dialog` | `.Dialog` | Extracted | Show/hide modal (div-based for screen share compatibility) |
 | `response` | `SutraUI.Response.Response` | Extracted | Smooth text reveal; formulas and copy buttons in Markdown (imports `sutra_ui/markdown`) |
+| `avatar` | `SutraUI.Avatar.Avatar` | Runtime | Fallback when the image fails, with an `id` |
+| `calendar` | `SutraUI.Calendar.Calendar` | Runtime | Arrow keys between days, with an `id` and a `select_event` |
 | `carousel` | `.Carousel` | Runtime | Scroll snap, navigation |
 | `command` | `.Command` | Runtime | Command menu: filtering and keys |
 | `command_palette` | `.CommandPalette` | Extracted | Command palette, the app's Cmd+K (imports `sutra_ui/commands`) |
@@ -66,16 +68,15 @@ Several Sutra UI components use colocated hooks for interactivity:
 | `tooltip` | `.Tooltip` | Extracted | Tooltip visibility and positioning (imports `sutra_ui/fit`) |
 | `tree_view` | `SutraUI.TreeView.TreeView` | Runtime | Keyboard navigation when `id` is set |
 
-Extracted hooks without `runtime` are exceptions. If you use one, merge the
-generated `phoenix-colocated/sutra_ui` hooks into your LiveSocket.
+The extracted ones do nothing until the generated `phoenix-colocated/sutra_ui` hooks are in your
+LiveSocket. `mix sutra_ui.install` adds them.
 
 ## Library Modules (`sutra_ui/<widget>`)
 
 Small behaviour (open/close, focus, keys, up to a few hundred lines) stays in the colocated
 hook. A widget with real logic gets one source module in the library's `assets/js/<widget>/`,
-with its own tests, and a thin hook that imports it. `relative_time` and `local_time`
-(`sutra_ui/time`), the command palette (`sutra_ui/commands`), the toast stack (`sutra_ui/toast`) and
-`data-confirm` (`sutra_ui/confirm`) use it.
+with its own tests, and a thin hook that imports it. Every extracted hook but `dialog` uses one:
+`commands`, `confirm`, `dates`, `fit`, `forms`, `markdown`, `select`, `sort`, `time` and `toast`.
 
 A runtime hook is an inline `<script>` and cannot import, so a hook that uses a module is an
 **extracted** hook: your app's esbuild bundles it, and resolves `sutra_ui/time` through `deps`
@@ -119,8 +120,8 @@ Runtime hooks render an inline `<script>` that registers the hook, so a strict
 renders a runtime hook accepts a `nonce` attribute and puts it on that script:
 
 ```heex
-<.dropdown_menu id="actions" nonce={@csp_nonce}>...</.dropdown_menu>
-<.popover id="info" nonce={@csp_nonce}>...</.popover>
+<.dropdown_menu id="actions" nonce={@csp_nonce}><:trigger>Actions</:trigger>...</.dropdown_menu>
+<.popover id="info" nonce={@csp_nonce}><:trigger>Info</:trigger>...</.popover>
 ```
 
 Generate a nonce per request in a plug, put it in `conn.assigns`, send the same value in the
@@ -150,14 +151,14 @@ positions, upload progress) are rendered as `data-pct` attributes (an integer 0-
 stylesheet maps to a `--pct` custom property; hooks that move things while you drag set styles
 through the DOM (`el.style.left = ...`), which a CSP allows. Collapsed accordion panels use the
 `hidden` class, and the popover trigger shows its open or closed content by `aria-expanded`.
-`skeleton` (`width`, `height`) and `carousel` (`width`, `height`, `gap`) take Tailwind classes only; the CSS-length form (`"200px"`) was removed in 0.5. Extracted hooks (`dialog`, `response`) are bundled into your JavaScript and need
+`skeleton` (`width`, `height`) and `carousel` (`width`, `height`, `gap`) take Tailwind classes only; the CSS-length form (`"200px"`) was removed in 0.5. Extracted hooks are bundled into your JavaScript and need
 no nonce.
 
 ### Where the nonce goes
 
 - Components with a runtime hook take `nonce={@csp_nonce}` themselves: `dropdown_menu`, `popover`, `chat_log`, `chat_composer`, `avatar` (with an `id`), `command`, `command_dialog`, `tree_view`, `input` with `type="range"` and so on.
 - `SutraUI.LiveSelect` is a LiveComponent: pass it on the `live_component` call, `<.live_component module={SutraUI.LiveSelect} id="tags" nonce={@csp_nonce} ... />`.
-- Extracted hooks (`dialog`, `select`, `confirm_host`, `form_guard`, `rows_for`, `sortable`, `tooltip`, `toast_group`, `response`, `command_palette`, `hover_card`, the pickers) are bundled into your JavaScript and need no nonce.
+- Extracted hooks (`dialog`, `select`, `confirm_host`, `form_guard`, `rows_for`, `sortable`, `tooltip`, `toast_group`, `response`, `command_palette`, `hover_card`, `relative_time`, `local_time`, the pickers) are bundled into your JavaScript and need no nonce.
 
 ### Getting the nonce to LiveViews
 
@@ -222,7 +223,7 @@ that short name:
 
 ```heex
 <!-- The phx-hook value matches the script name -->
-<div id="my-dialog" phx-hook=".Dialog" class="dialog">
+<div id="my-dialog" phx-hook=".Dialog" class="dialog">...</div>
 ```
 
 Phoenix also generates a fully qualified hook name such as
@@ -242,7 +243,7 @@ document.dispatchEvent(new CustomEvent('sutra-ui:drawer', {
 
 ### Listening to Events
 
-Listen for Sutra UI events in your LiveView:
+Listen for Sutra UI events in your JavaScript:
 
 ```javascript
 document.addEventListener('sutra-ui:drawer', (e) => {
@@ -268,16 +269,18 @@ end
 | `sutra-ui:set-theme` | ThemeSwitcher | `{ theme }` |
 | `sutra-ui:range-slide` | RangeSlider | `{ min, max }` |
 | `sutra-ui:range-change` | RangeSlider | `{ min, max }` |
+| `sutra-ui:ask` | `confirm_host` | `{ prompt, yes }`, dispatched on `window`: asks, and calls `yes` |
+| `sutra-ui:saved` | `form_guard` | Dispatch it on a `data-unsaved` form that you saved without a submit |
 
 ## Using JS Commands with Hooks
 
 Sutra UI provides helper functions that work with colocated hooks:
 
 ```heex
-<%# Show a dialog %>
+<%!-- Show a dialog --%>
 <.button phx-click={SutraUI.Dialog.show_dialog("my-dialog")}>Open</.button>
 
-<%# Hide a dialog %>
+<%!-- Hide a dialog --%>
 <.button phx-click={SutraUI.Dialog.hide_dialog("my-dialog")}>Close</.button>
 ```
 
@@ -339,11 +342,14 @@ defmodule MyAppWeb.Components.TrackedDialog do
 end
 ```
 
+The event comes from `show_dialog/2`. A dialog opened with `show` sends none: track that in your
+LiveView.
+
 ## Build Considerations
 
 ### Compilation Order
 
-Runtime hooks are compiled with the component. Ensure `mix compile` runs before asset bundling:
+Extracted hooks are written when your code compiles, so run `mix compile` before esbuild:
 
 ```elixir
 # mix.exs - custom release alias
@@ -351,7 +357,8 @@ defp aliases do
   [
     "assets.deploy": [
       "compile",  # Compile first
-      "esbuild default --minify",
+      "tailwind my_app --minify",
+      "esbuild my_app --minify",
       "phx.digest"
     ]
   ]
@@ -382,8 +389,12 @@ guide.
 **Fix:**
 ```heex
 <!-- Ensure hook is specified -->
-<div id="my-id" phx-hook=".HookName">
+<div id="my-id" phx-hook=".HookName">...</div>
 ```
+
+A `phx-hook` given as an expression (`phx-hook={@src && ".Avatar"}`) is not rewritten to the
+module-prefixed name, and LiveView logs "unknown hook". Use a literal `phx-hook=".Name"`, or the full name
+(`SutraUI.Avatar.Avatar`) when the value is computed.
 
 ### "Hook not found" errors
 
@@ -417,7 +428,7 @@ For special cases, Phoenix also supports extracted colocated hooks without the
 `runtime` attribute:
 
 ```heex
-<script :type={ColocatedHook} name=".ExtractedHook">
+<script :type={Phoenix.LiveView.ColocatedHook} name=".ExtractedHook">
   export default {
     mounted() {
       // Bundled into app JavaScript by Phoenix
@@ -435,7 +446,3 @@ is runtime hooks.
 - [Components Cheatsheet](components.cheatmd) - All components with examples
 - [Accessibility Guide](accessibility.md) - Keyboard navigation patterns
 - [Installation Guide](installation.md) - Setup instructions
-
-A `phx-hook` given as an expression (`phx-hook={@src && ".Avatar"}`) is not rewritten to the
-module-prefixed name, and LiveView logs "unknown hook". Use a literal `phx-hook=".Name"`, or the full name
-(`SutraUI.Avatar.Avatar`) when the value is computed.

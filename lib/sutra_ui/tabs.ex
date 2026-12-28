@@ -57,7 +57,7 @@ defmodule SutraUI.Tabs do
   | Slot | Required | Description |
   |------|----------|-------------|
   | `tab` | Yes | Tab trigger buttons |
-  | `panel` | Yes | Content panels (matched by `value`) |
+  | `panel` | Unless the tabs `navigate` | Content panels (matched by `value`) |
 
   ### Tab Slot Attributes
 
@@ -65,6 +65,8 @@ defmodule SutraUI.Tabs do
   |-----------|------|-------------|
   | `value` | string | **Required.** Unique identifier, matches panel |
   | `disabled` | boolean | Prevents tab from being selected |
+  | `patch` | string | The tab's own address in this LiveView (see "URL tabs") |
+  | `navigate` | string | The address of another LiveView |
 
   ### Panel Slot Attributes
 
@@ -83,7 +85,7 @@ defmodule SutraUI.Tabs do
 
   ## How It Works
 
-  Tab switching is handled entirely client-side using `Phoenix.LiveView.JS`:
+  Without an address, tabs switch entirely client-side using `Phoenix.LiveView.JS`:
   - No server round-trip for tab changes
   - Instant panel switching
   - Keyboard navigation via colocated hook
@@ -120,7 +122,7 @@ defmodule SutraUI.Tabs do
   and a reload or a direct link lands on the right tab.
 
   **`patch`: tabs as routes (or params) of one LiveView.** The app sets `value` from the URL in
-  `handle_params`. A click first switches on the client, in the same tick as the patch starts:
+  `handle_params`, and starts with `visited: []` in `mount`. A click first switches on the client, in the same tick as the patch starts:
   the tab turns active (`aria-selected`, `data-state`) and its panel shows at once, or, when the
   server has not rendered that panel yet, a loading state; then the URL patches and the server
   renders the active tab. The server's render is the same state, so nothing flickers back.

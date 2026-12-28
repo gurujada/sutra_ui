@@ -68,8 +68,8 @@ defmodule SutraUI.Input do
     * `type="switch"` - Delegates to `SutraUI.Switch` (toggle with role="switch")
     * `type="date"`, `type="time"`, and `type="datetime-local"` with a `zone` - Render the
     `SutraUI.DatePicker` pickers (`native` keeps the browser's own control; a `datetime-local`
-    without a `zone` stays native, because a wall time needs a place). `min`/`max`, `step`,
-    `rules`, `locale` and `zone` are passed on
+    without a `zone` stays native, because a wall time needs a place). `min`/`max` (dates), `step`
+    (times), `rules`, `locale` and `zone` are passed on
   * `type="select"` - Renders `SutraUI.Select`: a real `<select>` with SutraUI's list on top
     * `type="textarea"` - Delegates to `SutraUI.Textarea`
     * `type="range"` - Delegates to `SutraUI.Slider` with colocated hook
@@ -207,7 +207,7 @@ defmodule SutraUI.Input do
 
   ## Accessibility
 
-  - Labels are properly associated with inputs via wrapping `<label>` elements
+  - Labels are properly associated with inputs by a `<label>` around them or by its `for`
   - Description and error text are linked via `aria-describedby` when an input id is available
   - `aria-invalid` is automatically set when errors are present
   - Error messages are displayed below inputs with destructive styling
@@ -668,10 +668,10 @@ defmodule SutraUI.Input do
   @doc """
   Turns a changeset error into text.
 
-  In English by default. To translate errors, name your app's own function; Phoenix generates
-  one in `CoreComponents`:
+  In English by default. To translate errors, name your app's own function. Phoenix generates
+  one in `core_components.ex`; copy it to a module that stays:
 
-      config :sutra_ui, error_translator: {MyAppWeb.CoreComponents, :translate_error}
+      config :sutra_ui, error_translator: {MyAppWeb.Errors, :translate_error}
   """
   def translate_error({msg, opts} = error) do
     case Application.get_env(:sutra_ui, :error_translator) do

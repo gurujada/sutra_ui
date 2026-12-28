@@ -46,6 +46,11 @@ defmodule SutraUI.LiveSelect do
   |-----------|------|---------|-------------|
   | `id` | `string` | required | Unique identifier for the component |
   | `field` | `Phoenix.HTML.FormField.t()` | required | Form field for the hidden input |
+  | `label` | `string` | `nil` | Visible label |
+  | `description` | `string` | `nil` | Text under the label |
+  | `errors` | `list` | `[]` | Messages; a `field`'s own show once it is used |
+  | `value` | any | the field's | The first choice |
+  | `nonce` | `string` | `nil` | CSP nonce for the inline hook script |
   | `mode` | `:single \| :tags \| :quick_tags` | `:single` | Selection mode |
   | `placeholder` | `string` | `nil` | Placeholder text for the input |
   | `disabled` | `boolean` | `false` | Disable the input |
@@ -344,19 +349,19 @@ defmodule SutraUI.LiveSelect do
       /* Custom dropdown styling */
       .live-select-dropdown {
         max-height: 300px;
-        border: 1px solid var(--border-color);
+        border: 1px solid var(--border);
         border-radius: 8px;
       }
 
       /* Custom option hover state */
       .live-select-option[data-active="true"] {
-        background-color: var(--primary-100);
+        background-color: var(--accent);
       }
 
       /* Custom tag styling */
       .live-select-tag {
-        background-color: var(--primary-500);
-        color: white;
+        background-color: var(--primary);
+        color: var(--primary-foreground);
         border-radius: 9999px;
         padding: 2px 8px;
       }
@@ -430,12 +435,8 @@ defmodule SutraUI.LiveSelect do
 
         # Simulate selection by submitting the structured hidden input shape
         view
-        |> form("#city-form", %{
-          "form" => %{
-            "city" => %{"value" => "nyc"}
-          }
-        })
-        |> render_submit()
+        |> form("#city-form")
+        |> render_submit(%{"form" => %{"city" => %{"value" => "nyc"}}})
 
         # Assert the selection was processed
         assert render(view) =~ "Selected: NYC"
@@ -566,8 +567,8 @@ defmodule SutraUI.LiveSelect do
   Normalizes a list of options into a consistent format.
 
   This is useful for pre-processing options before passing them to
-  `send_update/2`. Each option is normalized to a map with `:label`,
-  `:value`, `:disabled`, `:sticky`, and `:tag_label` keys.
+  `send_update/2`. Each option is normalized to a map with `:label`, `:value` and
+  `:disabled`, and for maps and keyword lists `:sticky` and `:tag_label`.
 
   ## Examples
 
@@ -965,6 +966,8 @@ defmodule SutraUI.LiveSelect do
 
   # A value back from the browser is text: "1" is the option whose value is 1.
   defp same?(value, value), do: true
+  # A `{label, value}` pair is an option, never a value.
+  defp same?(_value, pair) when is_tuple(pair), do: false
   defp same?(a, b), do: encode_value(%{value: a}) == encode_value(%{value: b})
 
   defp tag_label(option) do

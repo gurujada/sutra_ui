@@ -15,9 +15,6 @@ defmodule SutraUI.Label do
       # Label with custom styling
       <.label for="terms" class="font-bold">Accept Terms</.label>
 
-      # Required field indicator (styled via CSS)
-      <.label for="name" class="required">Full Name</.label>
-
       # Label with additional attributes
       <.label for="phone" id="phone-label">Phone Number</.label>
 

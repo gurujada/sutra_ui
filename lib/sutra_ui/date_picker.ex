@@ -14,8 +14,6 @@ defmodule SutraUI.DatePicker do
       <.time_picker field={@form[:opens]} label="Opens" step={15} />
       <.datetime_picker field={@form[:starts_at]} label="Starts" zone="Asia/Kolkata" />
 
-  ## How it works
-
   ## The field group
 
   Like `<.input>`, a picker draws its own field group (`fieldset mb-5 gap-1.5`): the visible
@@ -25,6 +23,8 @@ defmodule SutraUI.DatePicker do
   layout (then no label, description or errors are drawn; `label` still names the segments).
   `<.input type="date">`, `type="time"` and `type="datetime-local"` with a `zone` render these
   pickers.
+
+  ## How it works
 
   The server renders the browser's own `<input type="date">` (and `time`, `datetime-local`)
   inside the wrapper, so forms post and tests read the value with no JavaScript. The extracted
@@ -134,7 +134,7 @@ defmodule SutraUI.DatePicker do
   attr(:name, :string, default: nil, doc: "Form input name (taken from `field`)")
   attr(:value, :any, default: nil, doc: "A `Date` or an ISO 8601 string")
   attr(:field, FormField, default: nil, doc: "A form field, for example `@form[:due]`")
-  attr(:label, :string, default: nil, doc: "Accessible name, and the title of the phone sheet")
+  attr(:label, :string, default: nil, doc: "Visible label, and the title of the phone sheet")
   attr(:description, :string, default: nil, doc: "Helper text under the label")
 
   attr(:errors, :list,

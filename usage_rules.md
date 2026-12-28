@@ -83,7 +83,7 @@ Use appropriate attribute types:
 
 | Attribute | Type | Notes |
 |-----------|------|-------|
-| `class` | `:string` or `:any` | Prefer `:string`; use `:any` when list-style class values are intentional |
+| `class` | `:any` | A string or a list |
 | `id` | `:string` | Required when hook behavior needs a stable DOM target; optional only for progressive enhancements |
 | `disabled` | `:boolean` | Boolean attributes |
 | `value` | `:string` or `:any` | Depends on component needs |
@@ -165,7 +165,7 @@ defmodule SutraUI.ComponentName do
   Renders the component.
   """
   attr(:id, :string, required: true, doc: "Unique identifier")
-  attr(:class, :string, default: nil, doc: "Additional CSS classes")
+  attr(:class, :any, default: nil, doc: "Additional CSS classes")
   attr(:rest, :global, doc: "Additional HTML attributes")
 
   slot(:inner_block, required: true, doc: "Main content")
@@ -291,7 +291,7 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 
 ### AI Primitives
 - `response/1` - Text responses with optional reveal styles, or streamed Markdown
-- `chat_log/1`, `chat_message/1`, `chat_composer/1` - A conversation that follows its newest message, and the box to write in (JS hooks)
+- `chat_log/1`, `chat_message/1`, `chat_divider/1`, `chat_composer/1` - A conversation that follows its newest message, and the box to write in (JS hooks)
 - `activity/1` - Safe user-facing progress: rows with a `status` and an optional `time`; `timeline/1` is for past events
 
 ### Layout Helpers
@@ -305,6 +305,12 @@ document the generated `phoenix-colocated/sutra_ui` LiveSocket import.
 - `drawer/1` - Collapsible drawer navigation
 - `tab_nav/1` - Responsive server-side routed tab navigation
 - `theme_switcher/1` - Light/dark theme event button; `theme_script/1` - pre-paint theme script for the root layout (`nonce` attr)
+
+### Settings
+- `config :sutra_ui, labels:` - The words the components write themselves (`SutraUI.Labels`)
+- `config :sutra_ui, error_translator: {module, function}` - Translates changeset errors in every form component
+- `config :sutra_ui, locale:` - Order and names in dates
+- `useMath` from `sutra_ui/markdown` - Gives KaTeX to `response/1` for formulas
 
 ## CSS Class Naming
 
@@ -329,26 +335,27 @@ CSS classes in `sutra_ui.css` follow these conventions:
 
 ## Testing Components
 
-Tests are in `test/sutra_ui/`. Most existing tests use `ExUnit.Case` with
-`Phoenix.LiveViewTest.rendered_to_string/1`; `SutraUI.ComponentCase` is
-available when its helpers are useful:
+Tests are in `test/sutra_ui/`:
 
 ```elixir
 defmodule SutraUI.ComponentNameTest do
-  use SutraUI.ComponentCase, async: true
+  use ExUnit.Case, async: true
 
-  import SutraUI.ComponentName
+  import Phoenix.Component
+  import Phoenix.LiveViewTest
 
-  describe "component_name/1" do
-    test "renders with required attributes" do
-      html = render_component(&component_name/1, id: "test", required: "value")
-      assert html =~ ~s(id="test")
-    end
+  alias SutraUI.ComponentName
 
-    test "applies custom class" do
-      html = render_component(&component_name/1, id: "test", class: "custom")
-      assert html =~ "custom"
-    end
+  test "renders its content with a class of the caller" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <ComponentName.component_name id="test" class="custom">Hi</ComponentName.component_name>
+      """)
+
+    assert html =~ ~s(id="test")
+    assert html =~ "custom"
   end
 end
 ```
@@ -383,8 +390,8 @@ test/
 
 1. Create `lib/sutra_ui/component_name.ex` with moduledoc and examples
 2. Add CSS classes to `priv/static/sutra_ui.css`
-3. Add import to `lib/sutra_ui.ex` in `__using__` macro
-4. Update component list in `lib/sutra_ui.ex` moduledoc
+3. Add the module to `@imports` and to a table of the moduledoc in `lib/sutra_ui.ex`
+4. Add it to a group in `mix.exs` and to the list in `README.md`
 5. Create tests in `test/sutra_ui/component_name_test.exs`
 6. Update this file if the component introduces new patterns
 
@@ -487,47 +494,17 @@ end
 </.form>
 ```
 
-### Confirmation Dialog Pattern
+### Confirmation
+
+Put `<.confirm_host />` in the layout once. Then `data-confirm` opens a styled dialog:
 
 ```heex
-<.dialog
-  id="confirm-delete-dialog"
-  show={@show_delete_dialog}
-  on_cancel="cancel_delete"
->
-  <:title>Delete Item</:title>
-  <:description>This action cannot be undone. Are you sure?</:description>
-  <:footer>
-    <.button variant="outline" phx-click="cancel_delete">
-      Cancel
-    </.button>
-    <.button variant="destructive" phx-click="delete_confirmed">
-      Delete
-    </.button>
-  </:footer>
-</.dialog>
+<.button variant="destructive" phx-click="delete" phx-value-id={@item.id} data-confirm="Delete it?">
+  Delete
+</.button>
 ```
 
-```elixir
-# In your LiveView
-def handle_event("confirm_delete", %{"id" => id}, socket) do
-  {:noreply, assign(socket, delete_target_id: id, show_delete_dialog: true)}
-end
-
-def handle_event("cancel_delete", _, socket) do
-  {:noreply, assign(socket, show_delete_dialog: false)}
-end
-
-def handle_event("delete_confirmed", _, socket) do
-  MyApp.delete_item(socket.assigns.delete_target_id)
-
-  {:noreply,
-   socket
-   |> assign(show_delete_dialog: false)
-   |> put_flash(:info, "Item deleted")
-   |> push_navigate(to: ~p"/items")}
-end
-```
+With fields or an explanation, use `confirm_dialog/1` and open it with `open_confirm/1`.
 
 ### Tabs with Dynamic Content
 
@@ -618,10 +595,10 @@ stay until dismissed; info and success leave after 5 s. Never `window.confirm()`
 
 2. **Check component ID** - many hook-based components require unique IDs:
    ```heex
-   <%# Wrong - no id, name or field %>
+   <%!-- Wrong - no id, name or field --%>
    <.select options={["us"]} />
 
-   <%# Correct %>
+   <%!-- Correct --%>
    <.select id="country-select" name="country" options={[{"United States", "us"}]} />
    ```
 
@@ -658,7 +635,7 @@ stay until dismissed; info and success leave after 5 s. Never `window.confirm()`
 
 3. **Clear cache** - After changing CSS config:
    ```bash
-   mix assets.clean
+   mix phx.digest.clean --all
    mix phx.server
    ```
 
@@ -675,7 +652,7 @@ stay until dismissed; info and success leave after 5 s. Never `window.confirm()`
 
 2. **Check phx-change** - Form needs `phx-change` for live validation:
    ```heex
-   <.form for={@form} class="form" phx-change="validate" phx-submit="save">
+   <.form for={@form} class="form" phx-change="validate" phx-submit="save">...</.form>
    ```
 
 ### Dialog not opening/closing
@@ -707,13 +684,13 @@ stay until dismissed; info and success leave after 5 s. Never `window.confirm()`
 2. **Or use JS commands** - If using `show_dialog`/`hide_dialog`:
    ```heex
    <%!-- Use correct module path --%>
-   <.button phx-click={SutraUI.Dialog.show_dialog("my-dialog")}>
+   <.button phx-click={SutraUI.Dialog.show_dialog("my-dialog")}>Open</.button>
 
    <%!-- ID must match exactly --%>
-   <.dialog id="my-dialog" on_cancel="close">
+   <.dialog id="my-dialog" on_cancel="close">...</.dialog>
    ```
 
-3. **Check on_cancel handler** - Close button only renders when `on_cancel` is set
+3. **Check on_cancel handler** - The close button shows with `on_cancel`, or with `close_button`
 
 ### LiveView disconnects on component interaction
 
@@ -761,17 +738,11 @@ stay until dismissed; info and success leave after 5 s. Never `window.confirm()`
 
 **Solutions:**
 
-1. **Import correctly** - Test files need explicit imports:
-   ```elixir
-   defmodule SutraUI.ButtonTest do
-     use SutraUI.ComponentCase, async: true
-     import SutraUI.Button
-   ```
+1. **Import what the test uses** - `Phoenix.Component` for `~H`, `Phoenix.LiveViewTest` for
+   `rendered_to_string/1`, and an `assigns` variable, as under "Testing Components".
 
-2. **Use render_component** - Not `render`:
-   ```elixir
-   html = render_component(&button/1, variant: "primary")
-   ```
+2. **Slots** - `render_component(&button/1, variant: "primary")` fails, as the content is a
+   required slot. Use `~H`.
 
 ## Migration Notes
 

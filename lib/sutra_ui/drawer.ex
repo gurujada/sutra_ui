@@ -103,8 +103,8 @@ defmodule SutraUI.Drawer do
   ## CSS Variables
 
   The drawer uses these CSS variables:
-  - `--drawer-width`: Desktop drawer width (default: 16rem)
-  - `--drawer-mobile-width`: Mobile drawer width (default: 18rem)
+  - `--drawer-width`: Desktop drawer width (default: 18rem)
+  - `--drawer-mobile-width`: Mobile drawer width (default: 20rem)
 
   Its colours are the theme's `--sidebar`, `--sidebar-foreground`, `--sidebar-accent` and
   `--sidebar-border`.
@@ -437,7 +437,7 @@ defmodule SutraUI.Drawer do
 
   ## Attributes
 
-  - `href` (required) - URL for the link
+  - `navigate`, `patch` or `href` - Where it goes
   - `variant` - Visual variant ("default" or "outline")
   - `size` - Size variant ("default", "sm", or "lg")
   - `current` - Whether this is the current page
@@ -565,7 +565,7 @@ defmodule SutraUI.Drawer do
 
   - `for` (required) - The ID of the drawer to toggle
   - `variant` - Visual variant. One of `primary`, `secondary`, `destructive`, `outline`, `ghost`, `link`. Defaults to `ghost`.
-  - `size` - Size variant. One of `default`, `sm`, `lg`, `icon`. Defaults to `icon`.
+  - `size` - Size variant. One of `default`, `sm`, `lg`, `icon`. Defaults to `icon`, or to `default` with words in it.
   - `class` - Additional CSS classes
 
   ## Examples

@@ -86,7 +86,7 @@ Browse live form and component examples at [sutraui.gurujada.com](https://sutrau
 
 ```heex
 <.textarea name="bio" />
-<.textarea name="bio" rows="6" />
+<.textarea name="bio" rows={6} />
 <.textarea name="bio" placeholder="Tell us about yourself..." />
 ```
 
@@ -257,7 +257,7 @@ A real `<select>` underneath, SutraUI's list on top (a bottom sheet on phones).
 
 ```heex
 <.date_picker field={@form[:due]} label="Due" rules={%SutraUI.DateRules{min: :today, disabled_weekdays: [7]}} />
-<.date_range_picker field={@form[:period]} label="Period" rules={%SutraUI.DateRules{max_length: 14}} preset_key />
+<.date_range_picker field={@form[:period]} label="Period" rules={%SutraUI.DateRules{max_length: 14}} presets={[:last_7_days, :this_month]} preset_key />
 <.time_picker field={@form[:opens]} label="Opens" step={15} />
 <.datetime_picker field={@form[:starts_at]} label="Starts" zone="Asia/Kolkata" />
 ```
@@ -341,7 +341,9 @@ end
     <.label for="volume">Volume</.label>
     <output for="volume">{@volume}%</output>
   </div>
-  <.slider id="volume" name="volume" min="0" max="100" value={@volume} phx-change="update_volume" />
+  <.form for={%{}} id="volume-form" phx-change="update_volume">
+    <.slider id="volume" name="volume" min="0" max="100" value={@volume} />
+  </.form>
 </div>
 ```
 
@@ -401,9 +403,6 @@ end
 </.form>
 ```
 
-## Filter Forms
-{: .col-2}
-
 ### Rows of a Form
 
 ```heex
@@ -424,6 +423,9 @@ cast_embed(changeset, :lines, sort_param: :lines_sort, drop_param: :lines_drop)
 
 <.form for={@form} id="post" data-unsaved phx-submit="save">...</.form>
 ```
+
+## Filter Forms
+{: .col-2}
 
 ### Filters in a Row
 
@@ -465,7 +467,7 @@ cast_embed(changeset, :lines, sort_param: :lines_sort, drop_param: :lines_drop)
 ### Async Validation
 
 ```elixir
-def handle_event("validate_email", %{"email" => email}, socket) do
+def handle_event("validate_email", %{"value" => email}, socket) do
   case Accounts.email_available?(email) do
     true -> {:noreply, assign(socket, email_error: nil)}
     false -> {:noreply, assign(socket, email_error: "Email already taken")}

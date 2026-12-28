@@ -2,8 +2,8 @@ defmodule SutraUI.ThemeSwitcher do
   @moduledoc """
   A component that allows users to toggle between light and dark themes.
 
-  The theme switcher dispatches `sutra-ui:set-theme` events. With the
-  recommended root-layout listener, theme preference is persisted in
+  The theme switcher dispatches `sutra-ui:set-theme` events. With
+  `theme_script/1` in the root layout, theme preference is persisted in
   localStorage and system preference is used as the initial fallback.
 
   ## Theme Management
@@ -45,7 +45,7 @@ defmodule SutraUI.ThemeSwitcher do
 
   It sets the `dark` class from `localStorage` (key `sutra-ui:theme`, falling back to the
   system preference) and saves the choice when the switcher dispatches `sutra-ui:set-theme`.
-  Pass `nonce` when your Content-Security-Policy uses nonces (see `usage_rules.md`).
+  Pass `nonce` when your Content-Security-Policy uses nonces (see the JavaScript Hooks guide).
   """
 
   use Phoenix.Component

@@ -24,9 +24,9 @@ defmodule SutraUI.Sortable do
 
   The items lie as your classes put them, and the dragging follows:
 
-      <.sortable ...>                                       one under the other
-      <.sortable class="flex gap-3 overflow-x-auto" ...>    side by side; scrolls along
-      <.sortable class="grid grid-cols-3 gap-3" ...>        on several lines
+      class={nil}                               one under the other
+      class="flex gap-3 overflow-x-auto"        side by side; scrolls along
+      class="grid grid-cols-3 gap-3"            on several lines
 
   On several lines the items should be of about one size. For cards, `handle="corner"` puts the
   handle in the corner, over what is in them.

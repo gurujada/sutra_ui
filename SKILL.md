@@ -61,8 +61,9 @@ writing HEEx.
   `id`, `name`, `value`, and touched-field errors from the form field.
 - Use `Phoenix.Component.used_input?/1` behavior for live validation. Do not
   show all empty-field errors just because one field was edited.
-- Use native inputs for native jobs. `<.input type="date">` is the browser date
-  input; `<.calendar>` is a composable calendar grid for custom date flows.
+- `<.input type="date">` and `type="time"` draw Sutra's pickers; `native` keeps the
+  browser's own. `type="datetime-local"` needs a `zone` for the picker. `<.calendar>` is a
+  calendar that stays on the page.
 - Hook-based components need stable ids. Do not auto-generate changing ids.
 - Under a Content-Security-Policy, pass `nonce` to components that render runtime
   hooks and render `<SutraUI.ThemeSwitcher.theme_script nonce={@csp_nonce} />` in
@@ -87,16 +88,16 @@ writing HEEx.
   `SutraUI.DateRules`; datetime needs a `zone`), `input`, `textarea`, `checkbox`, `switch`, `radio_group`, `select` (real
   `<select>` + SutraUI list; `options`, `field`, `multiple`, `searchable`, `native`),
   `slider`, `range_slider`, `live_select` (LiveComponent), `input_otp`, `rows_for` (`inputs_for` with add, remove, reorder), `file_upload`,
-  `input_group`, `label` (`simple_form` and `filter_bar` are deprecated: use `<.form>`)
-- Layout/data: `card`, `header`, `table`, `item`, `sortable` (a list people put in order, saved as they go), `separator`, `marquee`,
+  `form_guard` (once in the layout: first error, unsaved changes), `input_group`, `label` (`simple_form` and `filter_bar` are deprecated: use `<.form>`)
+- Layout/data: `card`, `header`, `table`, `data_table` (rows and columns), `item`, `sortable` (a list people put in order, saved as they go), `separator`, `marquee`,
   `calendar`, `timeline`, `tree_view`, `stepper`, `stepper_wizard`, `drawer`
 - Feedback: `alert`, `flash`, `progress`, `skeleton`, `empty`,
   `async` (for `assign_async`), `loading_state`, `toast_group` (+ `SutraUI.Toast.send/3`), `toast`
-- Overlays/actions: `dialog`, `popover`, `tooltip`, `hover_card`,
-  `dropdown_menu`, `context_menu`, `command`, `command_palette`
+- Overlays/actions: `dialog`, `confirm_host` (once in the layout, for `data-confirm`), `confirm_dialog`, `popover`, `tooltip`, `hover_card`,
+  `dropdown_menu`, `context_menu`, `command`, `command_dialog`, `command_palette` (the app's Cmd+K)
 - Navigation: `tabs` (client-only, `patch` URL tabs, `navigate` tab bar), `segmented`, `filter_tabs`, `accordion`, `breadcrumb`, `pagination`,
   `tab_nav`
-- Display: `avatar` (`status` presence), `avatar_group`, `carousel`, `theme_switcher`, `relative_time`,
+- Display: `avatar` (`status` presence), `avatar_group`, `carousel`, `theme_switcher`, `theme_script` (in the root `<head>`), `relative_time`,
   `local_time`
 - Chat and AI: `chat_log`, `chat_message`, `chat_divider`, `chat_composer`, `response`, `activity`
 
@@ -126,8 +127,8 @@ end
 - Passing a callback prop when Phoenix should use `phx-click`, `phx-change`,
   `phx-submit`, `JS`, or parent LiveView state.
 - Using `calendar/1` as a drop-in replacement for `<input type="date">`.
-- Building a separate date picker component before composing `popover/1`,
-  `calendar/1`, and a parent LiveView.
+- Building a date picker from `popover/1` and `calendar/1`: use `date_picker`,
+  `date_range_picker`, `time_picker` or `datetime_picker`.
 - Showing all form errors immediately instead of respecting touched input state.
 - Writing a hook to focus the first error, warn about unsaved changes or clear a chat box:
   `form_guard` (layout, `data-unsaved` on the form) and `chat_composer` do it.

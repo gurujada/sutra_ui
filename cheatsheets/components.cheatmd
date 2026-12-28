@@ -1,6 +1,6 @@
 # Components Cheatsheet
 
-Quick reference for all 59 Sutra UI components.
+Quick reference for the Sutra UI components. Forms have their own: `forms.cheatmd`.
 
 For design rules and composition guidance, see `SKILL.md`,
 `skill/patterns.md`, and `skill/recipes.md`. For form-specific patterns, use
@@ -65,7 +65,7 @@ has one, otherwise use inline accessible SVG.
 <.badge variant="success"><:icon><.my_icon name="check" /></:icon>Verified</.badge>
 ```
 
-Variants: `default secondary destructive success outline info warning brand ai`. Styles: `solid` (default), `soft`, `dashed`.
+Variants: `default secondary destructive success outline info warning brand ai`. Appearances: `solid` (default), `soft`, `dashed`.
 
 ### Time
 
@@ -121,14 +121,14 @@ Formats: `:date :short :long :day :time :date_time :day_time :full :month`. 24-h
 | `tel` | Phone numbers |
 | `url` | URLs |
 | `search` | Search fields |
-| `date` | Native date input |
-| `time` | Native time input |
-| `datetime-local` | Native date/time input |
+| `date` | Date picker (`native` for the browser's) |
+| `time` | Time picker (`native` for the browser's) |
+| `datetime-local` | Date and time picker, with a `zone`; without one the browser's |
 
 ### Textarea
 
 ```heex
-<.textarea name="bio" rows="4" />
+<.textarea name="bio" rows={4} />
 <.textarea name="notes" placeholder="Enter notes..." />
 ```
 
@@ -307,10 +307,26 @@ end
 </.item>
 ```
 
+### Sortable
+
+```heex
+<.sortable :let={page} id="pages" items={@pages} item_label={& &1.title} on_move="move_page">
+  {page.title}
+</.sortable>
+```
+
+```elixir
+def handle_event("move_page", %{"id" => id, "to" => to}, socket) do
+  {:noreply, assign(socket, pages: Book.move_page!(id, to))}
+end
+```
+
+`class="flex gap-3"` lays it out in a row, `class="grid grid-cols-3 gap-3"` on several lines.
+
 ### Drawer
 
 ```heex
-<%# Basic drawer with toggle button %>
+<%!-- Basic drawer with toggle button --%>
 <.drawer_trigger for="main-drawer" />
 <.drawer id="main-drawer">
   <:header>
@@ -325,7 +341,7 @@ end
   </:footer>
 </.drawer>
 
-<%# Initially open on desktop %>
+<%!-- Initially open on desktop --%>
 <.drawer_trigger for="app-drawer" />
 <.drawer id="app-drawer" open>
   <.drawer_group label="Main">
@@ -334,7 +350,7 @@ end
   </.drawer_group>
 </.drawer>
 
-<%# Right-side drawer with custom trigger %>
+<%!-- Right-side drawer with custom trigger --%>
 <.drawer_trigger for="filter-drawer" variant="outline">
   Filters
 </.drawer_trigger>
@@ -460,6 +476,16 @@ Only the close button dismisses a flash; the message is a `div`, so it can hold 
 <.empty variant="inline"><:title>No comments</:title>Be the first to reply.</.empty>
 ```
 
+### Async
+
+```heex
+<%!-- the states of an assign_async value --%>
+<.async :let={people} assign={@people} retry="load">
+  <.item :for={person <- people}><:title>{person.name}</:title></.item>
+  <:empty>Nobody has joined yet.</:empty>
+</.async>
+```
+
 ### Loading State
 
 ```heex
@@ -572,7 +598,7 @@ conn |> Toast.put_toast(:success, "Published") |> redirect(to: ~p"/")   # surviv
 
 <%!-- Icon-only trigger: no chevron --%>
 <.dropdown_menu id="row-menu" chevron={false}>
-  <:trigger><.icon name="lucide:ellipsis" /><span class="sr-only">Row actions</span></:trigger>
+  <:trigger><svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg><span class="sr-only">Row actions</span></:trigger>
   ...
 </.dropdown_menu>
 ```
@@ -740,7 +766,7 @@ Use `collapse="never"` when the tab row should stay visible on small screens.
 
 ```heex
 <.avatar src="/avatar.jpg" alt="User" />
-<.avatar src={nil} initials="JD" />
+<.avatar initials="JD" />
 <.avatar size="sm" src="/avatar.jpg" />
 <.avatar size="lg" src="/avatar.jpg" />
 <.avatar initials="AR" status="online" />   <%!-- online | away | offline: a dot and a screen-reader word --%>
@@ -821,8 +847,22 @@ Use `collapse="never"` when the tab row should stay visible on small screens.
 <.theme_switcher id="theme-toggle" />
 ```
 
-## AI
+```heex
+<%!-- in the <head> of root.html.heex --%>
+<SutraUI.ThemeSwitcher.theme_script />
+```
+
+## Chat and AI
 {: .col-2}
+
+### Chat
+
+```heex
+<.chat_log id="messages" stream>
+  <.chat_message :for={{id, m} <- @streams.messages} id={id} from={m.from}>{m.text}</.chat_message>
+</.chat_log>
+<.chat_composer id="composer" phx-submit="send" placeholder="Write a message" />
+```
 
 ### Response
 

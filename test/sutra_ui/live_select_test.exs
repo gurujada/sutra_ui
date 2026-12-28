@@ -1072,4 +1072,17 @@ defmodule SutraUI.LiveSelectFieldTest do
     assert socket.assigns.selection == []
     refute Map.has_key?(socket.private[:live_temp] || %{}, :push_events)
   end
+
+  test "a choice may be given as an option in any of its forms" do
+    given = [{"Paper", ["paper", ""]}, %{label: "Glue", value: "glue"}]
+    first = %{id: "s", mode: :tags, options: [{"Paper", ["paper", ""]}, {"Glue", "glue"}]}
+
+    for assigns <- [%{value: given}, %{restore_selection: given}, %{reset_value: given}] do
+      {:ok, socket} = LiveSelect.mount(%Phoenix.LiveView.Socket{})
+      {:ok, socket} = LiveSelect.update(Map.merge(first, assigns), socket)
+
+      assert [%{label: "Paper", value: ["paper", ""]}, %{label: "Glue"}] =
+               socket.assigns.selection
+    end
+  end
 end

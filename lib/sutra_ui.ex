@@ -2,7 +2,7 @@ defmodule SutraUI do
   @moduledoc """
   Sutra UI - We define the rules, so you don't have to.
 
-  A pure Phoenix LiveView UI component library with **63 components**,
+  A pure Phoenix LiveView UI component library with **64 components**,
   CSS-first theming, and colocated JavaScript hooks. Built for Phoenix 1.8+ and
   Phoenix LiveView 1.2+ with Tailwind CSS v4.
 
@@ -23,7 +23,9 @@ defmodule SutraUI do
       @source "../../deps/sutra_ui/lib";
       @import "../../deps/sutra_ui/priv/static/sutra_ui.css";
 
-  See the [Installation Guide](installation.md) for detailed setup instructions.
+  Then `mix sutra_ui.install` adds the JavaScript hooks and says what goes in your layout; without
+  them selects, dialogs and toasts do nothing. The [Installation Guide](installation.md) has every
+  step.
 
   ## Requirements
 
@@ -37,8 +39,8 @@ defmodule SutraUI do
   > #### Why Phoenix 1.8+? {: .info}
   >
   > Sutra UI uses [colocated hooks](colocated-hooks.md) - JavaScript hooks defined
-  > alongside components. Runtime hooks need no app-side hook file; extracted
-  > hooks such as `dialog` and animated `response` are merged into LiveSocket.
+  > alongside components. Most come with their component; the
+  > extracted ones are merged into your LiveSocket.
 
   ## Components by Category
 
@@ -124,6 +126,7 @@ defmodule SutraUI do
   | `SutraUI.ContextMenu` | Right-click action menus (hook) |
   | `SutraUI.HoverCard` | Hover preview cards (hook) |
   | `SutraUI.Command` | Command menu: a searchable list in a page or a dialog (hook) |
+  | `SutraUI.Commands` | The actions and searches of the command palette |
   | `SutraUI.Commands.Palette` | Command palette: the app's Cmd+K, with shortcuts and server search (hook) |
 
   ### Navigation
@@ -151,6 +154,7 @@ defmodule SutraUI do
   | `SutraUI.Marquee` | Scrolling content banners |
   | `SutraUI.Calendar` | Monthly calendar grid |
   | `SutraUI.DatePicker` | Date, range, time and datetime pickers (hook) |
+  | `SutraUI.DateRules` | Which days a picker offers, checked again on the server |
   | `SutraUI.Timeline` | Chronological event lists |
 
   ### Chat and AI
@@ -160,6 +164,11 @@ defmodule SutraUI do
   | `SutraUI.Chat` | A conversation and the box to write in (hook) |
   | `SutraUI.Response` | Text responses with reveal styles, or streamed Markdown |
   | `SutraUI.Activity` | Safe user-facing agent progress with slot-owned rows |
+
+  ## Testing
+
+  `SutraUI.Test` has helpers for LiveView tests: pick a date, answer a confirmation, run a command,
+  assert a toast.
 
   ## Theming
 
